@@ -1,0 +1,89 @@
+[
+  {
+    "sha": "f25b80850a7fc9736310496b64faf9903c01ac97",
+    "node_id": "C_kwDOKfFn2doAKGYyNWI4MDg1MGE3ZmM5NzM2MzEwNDk2YjY0ZmFmOTkwM2MwMWFjOTc",
+    "commit": {
+      "author": {
+        "name": "Michael Feil",
+        "email": "63565275+michaelfeil@users.noreply.github.com",
+        "date": "2026-11-12T20:48:35Z"
+      },
+      "committer": {
+        "name": "GitHub",
+        "email": "noreply@github.com",
+        "date": "2026-11-12T20:48:35Z"
+      },
+      "message": "Merge pull request #933 from Totara-thib/ci-hardening\n\nci: name the secrets the lint, test and Docker Hub callees receive, declare read-only tokens and lock the actions",
+      "tree": {
+        "sha": "94d1579ee318371628976b965f8fafcfb72d5d8c",
+        "url": "https://api.github.com/repos/michaelfeil/infinity/git/trees/94d1579ee318371628976b965f8fafcfb72d5d8c"
+      },
+      "url": "https://api.github.com/repos/michaelfeil/infinity/git/commits/f25b80850a7fc9736310496b64faf9903c01ac97",
+      "comment_count": 0,
+      "verification": {
+        "verified": true,
+        "reason": "valid",
+        "signature": "-----BEGIN PGP SIGNATURE-----\n\nwsFcBAABCAAQBQJq9iYjCRC1aQ7uu5UhlAAAYXMQAIYzh6fcrmvERvQ6vvyzIczY\nWfkk/HxTqujA8N+FQ/OuyTGKPVmttWbKpaelp1e/gy90DLGSshPD6x3Jggv9OLiM\nty7ghUqeX0WEpogF+0c3DOF1nBSh4XHsyuPXe8IXrxOfltpiLlQbntema8au8Jtd\neI/R/lvssj40W5pdjznqnJL/SeW5JjPAMwbJnOhhc8s0wsSwVCBlqYMBv2p6Egqs\nD2a64NGP4AfGw60leCKUizww6e8iVMu0YmZjrSkWoKpScGqEisVY1BEAcFIT35tO\nF1mFFHWmaZzg6QNp979HMzQNknJ+XEPQH6xDpYYnVzcAy8pXrFv9gJrsUs1c7MKO\nquQa3qC2NCHM13sawBwhrx7MlwYNy4lbXrLSvzPwj5H+MEnZ/GxGANOgbXrk5n+n\nHEFLWEhMLHDl1qsU7FrFcoHjYSpwCDdG+LDOJS1NBdGzKu3HYegVnrL0SHmpHtVi\nJVaR0lhSAdCya7GsNHu32X2p+V2NazjXEok283LQwHY2rUMx50ohzP5A7mdVBf6v\nhhj5SfHlk6ueHxCMQOMxEAV7zj5ZRGa+uM6Gxzgs7ZuQfEyWwCKLFdkIxA1kwd/c\n4p2Vw1Kiv1OQ3PZELQPdWtQa6ES7nk6eGeGOuO7ykmjtrFflLlEBXm17O7Wst1dw\nnHYq0o8EXg/+469DIhVz\n=jMOe\n-----END PGP SIGNATURE-----\n",
+        "payload": "tree 94d1579ee318371628976b965f8fafcfb72d5d8c\nparent ff8e918ec326a7d93ff802fbd66ff3fe80015cb2\nparent cee769f648817e49cffd5524b68219036c31ba4b\nauthor Michael Feil <63565275+michaelfeil@users.noreply.github.com> 1794516515 -0800\ncommitter GitHub <noreply@github.com> 1794516515 -0800\n\nMerge pull request #933 from Totara-thib/ci-hardening\n\nci: name the secrets the lint, test and Docker Hub callees receive, declare read-only tokens and lock the actions",
+        "verified_at": "2026-11-12T20:48:35Z"
+      }
+    },
+    "url": "https://api.github.com/repos/michaelfeil/infinity/commits/f25b80850a7fc9736310496b64faf9903c01ac97",
+    "html_url": "https://github.com/michaelfeil/infinity/commit/f25b80850a7fc9736310496b64faf9903c01ac97",
+    "comments_url": "https://api.github.com/repos/michaelfeil/infinity/commits/f25b80850a7fc9736310496b64faf9903c01ac97/comments",
+    "author": {
+      "login": "michaelfeil",
+      "id": 63565275,
+      "node_id": "MDQ6VXNlcjYzNTY1Mjc1",
+      "avatar_url": "https://avatars.githubusercontent.com/u/63565275?v=4",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/michaelfeil",
+      "html_url": "https://github.com/michaelfeil",
+      "followers_url": "https://api.github.com/users/michaelfeil/followers",
+      "following_url": "https://api.github.com/users/michaelfeil/following{/other_user}",
+      "gists_url": "https://api.github.com/users/michaelfeil/gists{/gist_id}",
+      "starred_url": "https://api.github.com/users/michaelfeil/starred{/owner}{/repo}",
+      "subscriptions_url": "https://api.github.com/users/michaelfeil/subscriptions",
+      "organizations_url": "https://api.github.com/users/michaelfeil/orgs",
+      "repos_url": "https://api.github.com/users/michaelfeil/repos",
+      "events_url": "https://api.github.com/users/michaelfeil/events{/privacy}",
+      "received_events_url": "https://api.github.com/users/michaelfeil/received_events",
+      "type": "User",
+      "user_view_type": "public",
+      "site_admin": false
+    },
+    "committer": {
+      "login": "web-flow",
+      "id": 19864447,
+      "node_id": "MDQ6VXNlcjE5ODY0NDQ3",
+      "avatar_url": "https://avatars.githubusercontent.com/u/19864447?v=4",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/web-flow",
+      "html_url": "https://github.com/web-flow",
+      "followers_url": "https://api.github.com/users/web-flow/followers",
+      "following_url": "https://api.github.com/users/web-flow/following{/other_user}",
+      "gists_url": "https://api.github.com/users/web-flow/gists{/gist_id}",
+      "starred_url": "https://api.github.com/users/web-flow/starred{/owner}{/repo}",
+      "subscriptions_url": "https://api.github.com/users/web-flow/subscriptions",
+      "organizations_url": "https://api.github.com/users/web-flow/orgs",
+      "repos_url": "https://api.github.com/users/web-flow/repos",
+      "events_url": "https://api.github.com/users/web-flow/events{/privacy}",
+      "received_events_url": "https://api.github.com/users/web-flow/received_events",
+      "type": "User",
+      "user_view_type": "public",
+      "site_admin": false
+    },
+    "parents": [
+      {
+        "sha": "ff8e918ec326a7d93ff802fbd66ff3fe80015cb2",
+        "url": "https://api.github.com/repos/michaelfeil/infinity/commits/ff8e918ec326a7d93ff802fbd66ff3fe80015cb2",
+        "html_url": "https://github.com/michaelfeil/infinity/commit/ff8e918ec326a7d93ff802fbd66ff3fe80015cb2"
+      },
+      {
+        "sha": "cee769f648817e49cffd5524b68219036c31ba4b",
+        "url": "https://api.github.com/repos/michaelfeil/infinity/commits/cee769f648817e49cffd5524b68219036c31ba4b",
+        "html_url": "https://github.com/michaelfeil/infinity/commit/cee769f648817e49cffd5524b68219036c31ba4b"
+      }
+    ]
+  }
+]

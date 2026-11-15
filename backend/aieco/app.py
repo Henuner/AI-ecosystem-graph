@@ -1,0 +1,111 @@
+from pathlib import Path
+from fastapi import FastAPI, HTTPException, Query
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+from sqlalchemy import select
+from .database import ROOT, Entity, Evidence, Relation, Snapshot, make_engine, session_factory
+from .service import (ALL_KINDS, ALL_ROLES, analysis_data, entity_dict, filtered_entities,
+                      graph_data, load_data, relation_dict, snapshot_summary)
+
+
+def create_app(database_url: str | None = None):
+    application = FastAPI(title='AI 生态图谱 API', version='0.1.0')
+    engine = make_engine(database_url)
+    factory = session_factory(engine)
+    application.state.engine = engine
+
+    def split_values(value: str | None, allowed: set[str]):
+        if value is None:
+            return None
+        values = {v for v in value.split(',') if v}
+        if not values <= allowed:
+            raise HTTPException(422, 'Unsupported filter value')
+        return values
+
+    @application.get('/api/snapshot')
+    def snapshot():
+        with factory() as session:
+            return snapshot_summary(session)
+
+    @application.get('/api/entities')
+    def entities(q: str = '', kind: str | None = None, task: str = '', namespace: str = '',
+                 sort: str = Query('name', pattern='^(name|stars|connections)$'),
+                 page: int = Query(1, ge=1), page_size: int = Query(20, ge=1, le=100)):
+        with factory() as session:
+            return filtered_entities(session, q, split_values(kind, ALL_KINDS), task, namespace, sort, page, page_size)
+
+    @application.get('/api/entities/{entity_id}')
+    def detail(entity_id: str):
+        with factory() as session:
+            entity = session.get(Entity, entity_id)
+            if entity is None:
+                raise HTTPException(404, '未找到该资源')
+            _, relations = load_data(session)
+            snaps = list(session.scalars(select(Snapshot).where(Snapshot.entity_id == entity_id)))
+            return {**entity_dict(entity, relations), 'snapshots': [
+                {key: getattr(s, key) for key in ['id', 'revision', 'collected_at', 'source_url', 'status']} for s in snaps]}
+
+    @application.get('/api/entities/{entity_id}/relations')
+    def relationships(entity_id: str, role: str | None = None,
+                      review_status: str = Query('reviewed', pattern='^(reviewed|pending|all)$')):
+        roles = split_values(role, ALL_ROLES)
+        with factory() as session:
+            entities, relations = load_data(session)
+            lookup = {e.id: e for e in entities}
+            if entity_id not in lookup:
+                raise HTTPException(404, '未找到该资源')
+            result = []
+            for r in relations:
+                if entity_id not in (r.source_id, r.target_id) or roles and r.role not in roles:
+                    continue
+                if review_status != 'all' and r.review_status != review_status:
+                    continue
+                neighbor = r.target_id if r.source_id == entity_id else r.source_id
+                result.append({**relation_dict(r), 'neighbor': entity_dict(lookup[neighbor], relations)})
+            return {'items': result, 'total': len(result), 'review_status': review_status}
+
+    @application.get('/api/graph')
+    def graph(center_id: str | None = None, role: str | None = None, kind: str | None = None,
+              task: str = '', namespace: str = '', review_status: str = Query('reviewed', pattern='^(reviewed|pending|all)$'),
+              limit: int = Query(100, ge=1, le=100)):
+        roles, kinds = split_values(role, ALL_ROLES), split_values(kind, ALL_KINDS)
+        with factory() as session:
+            if center_id and not session.get(Entity, center_id):
+                raise HTTPException(404, '未找到中心节点')
+            return graph_data(session, center_id, roles, kinds, task, namespace, review_status, limit)
+
+    @application.get('/api/relations/{relation_id}/evidence')
+    def evidence(relation_id: str):
+        with factory() as session:
+            rel = session.get(Relation, relation_id)
+            if rel is None:
+                raise HTTPException(404, '未找到该关系')
+            items = []
+            for ev in session.scalars(select(Evidence).where(Evidence.relation_id == relation_id)):
+                snap = session.get(Snapshot, ev.snapshot_id)
+                items.append({**{key: getattr(ev, key) for key in ['id', 'source_url', 'section', 'line_start', 'line_end', 'excerpt', 'rationale']},
+                              'revision': snap.revision, 'collected_at': snap.collected_at, 'snapshot_id': snap.id})
+            return {'relation': relation_dict(rel), 'source': entity_dict(session.get(Entity, rel.source_id), []),
+                    'target': entity_dict(session.get(Entity, rel.target_id), []), 'items': items}
+
+    @application.get('/api/analysis')
+    def analysis():
+        with factory() as session:
+            return analysis_data(session)
+
+    dist = ROOT / 'frontend/dist'
+    if (dist / 'assets').is_dir():
+        application.mount('/assets', StaticFiles(directory=dist / 'assets'), name='assets')
+
+    @application.get('/{path:path}', include_in_schema=False)
+    def frontend(path: str):
+        if path.startswith('api/'):
+            raise HTTPException(404, 'API not found')
+        if not (dist / 'index.html').exists():
+            raise HTTPException(503, '前端尚未构建，请运行 setup.ps1')
+        return FileResponse(dist / 'index.html')
+
+    return application
+
+
+app = create_app()

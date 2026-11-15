@@ -1,0 +1,89 @@
+[
+  {
+    "sha": "ed813dec48e6a146f35425b01fc33f9ee0f3aa78",
+    "node_id": "C_kwDOGBz0L9oAKGVkODEzZGVjNDhlNmExNDZmMzU0MjViMDFmYzMzZjllZTBmM2FhNzg",
+    "commit": {
+      "author": {
+        "name": "Shengyao Zhuang",
+        "email": "46237844+ArvinZhuang@users.noreply.github.com",
+        "date": "2026-10-24T10:37:45Z"
+      },
+      "committer": {
+        "name": "GitHub",
+        "email": "noreply@github.com",
+        "date": "2026-10-24T10:37:45Z"
+      },
+      "message": "Merge pull request #234 from zhichaoxu-shufe/main\n\ndocs: refresh README for rerankers, Megatron, and vLLM",
+      "tree": {
+        "sha": "9e1192fa51bbdb850986e2af5aeb71293bf0a989",
+        "url": "https://api.github.com/repos/texttron/tevatron/git/trees/9e1192fa51bbdb850986e2af5aeb71293bf0a989"
+      },
+      "url": "https://api.github.com/repos/texttron/tevatron/git/commits/ed813dec48e6a146f35425b01fc33f9ee0f3aa78",
+      "comment_count": 0,
+      "verification": {
+        "verified": true,
+        "reason": "valid",
+        "signature": "-----BEGIN PGP SIGNATURE-----\n\nwsFcBAABCAAQBQJq3Ip5CRC1aQ7uu5UhlAAAlmQQACJsUOxYmL2I96mJbtHLDQsM\nM0rTCq1jk9vD/zm/7uT8Dy2NPWOkOFve+dEXzQ/ugvAj3DPaWEJogcahRnqqnAba\nPlH4jHNwTawq4bMiBZpLoDPXuZcVQ5nntYtfKPJxFJFwBjxTgTm7sQwUCedT9y22\nKY+p2POxaksplNMEZC8PEfGLNd1SvUThVeVtZ0hKMMf6/nZ2OM1eqy0Cpo3ddJWk\nODGVa6V89tqRyktynNCSPb8TIFNfleaPOrSFEyrovw4mz+HRfa1PRYDQ8KVU0gjl\nQUJKgAHaysbptAYlfGwBpY08f8s15ra3JWtpkJ79t9ZHmMVxIi2ifSjvrA1HHTvr\nyvP1bw1lVeCDNVVMxj6bfPbtOFyV6O1xyInCXbom/CUQ/EBpJ9SuP+EDBFKZrevn\nL1vAlhxPa+4J1rnflKsD3jLPGafNkZMi0AaBoVft4q0/EgcK06H/1f9+0F90+KJ6\nHhhBtFLCpMlxypGgIw7Qpe6MZV29qtMb0p3f25mhBSf4uSHGpggnAAdCjyXfzawF\npfqHfjuix6i0lLl/EWd6JGWR/Yrt9ubJ3bcSc916uSR71DdtyNmNODUKbS+l0FV4\nS1BRG4SZQhiBOcABLLBXFkkRsjeyEiPS2M5N64N/MilbHuxpcWw/uReFOfWMvTs7\nOnn2Ci6lBsNBYwDerZWs\n=N0ME\n-----END PGP SIGNATURE-----\n",
+        "payload": "tree 9e1192fa51bbdb850986e2af5aeb71293bf0a989\nparent dd063104c81a76d6a77c845f667b46b9e5abd625\nparent 8b292b0b13a81c74efe482e1436e456eb1fb99fb\nauthor Shengyao Zhuang <46237844+ArvinZhuang@users.noreply.github.com> 1792838265 +1000\ncommitter GitHub <noreply@github.com> 1792838265 +1000\n\nMerge pull request #234 from zhichaoxu-shufe/main\n\ndocs: refresh README for rerankers, Megatron, and vLLM",
+        "verified_at": "2026-10-24T10:37:46Z"
+      }
+    },
+    "url": "https://api.github.com/repos/texttron/tevatron/commits/ed813dec48e6a146f35425b01fc33f9ee0f3aa78",
+    "html_url": "https://github.com/texttron/tevatron/commit/ed813dec48e6a146f35425b01fc33f9ee0f3aa78",
+    "comments_url": "https://api.github.com/repos/texttron/tevatron/commits/ed813dec48e6a146f35425b01fc33f9ee0f3aa78/comments",
+    "author": {
+      "login": "ArvinZhuang",
+      "id": 46237844,
+      "node_id": "MDQ6VXNlcjQ2MjM3ODQ0",
+      "avatar_url": "https://avatars.githubusercontent.com/u/46237844?v=4",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/ArvinZhuang",
+      "html_url": "https://github.com/ArvinZhuang",
+      "followers_url": "https://api.github.com/users/ArvinZhuang/followers",
+      "following_url": "https://api.github.com/users/ArvinZhuang/following{/other_user}",
+      "gists_url": "https://api.github.com/users/ArvinZhuang/gists{/gist_id}",
+      "starred_url": "https://api.github.com/users/ArvinZhuang/starred{/owner}{/repo}",
+      "subscriptions_url": "https://api.github.com/users/ArvinZhuang/subscriptions",
+      "organizations_url": "https://api.github.com/users/ArvinZhuang/orgs",
+      "repos_url": "https://api.github.com/users/ArvinZhuang/repos",
+      "events_url": "https://api.github.com/users/ArvinZhuang/events{/privacy}",
+      "received_events_url": "https://api.github.com/users/ArvinZhuang/received_events",
+      "type": "User",
+      "user_view_type": "public",
+      "site_admin": false
+    },
+    "committer": {
+      "login": "web-flow",
+      "id": 19864447,
+      "node_id": "MDQ6VXNlcjE5ODY0NDQ3",
+      "avatar_url": "https://avatars.githubusercontent.com/u/19864447?v=4",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/web-flow",
+      "html_url": "https://github.com/web-flow",
+      "followers_url": "https://api.github.com/users/web-flow/followers",
+      "following_url": "https://api.github.com/users/web-flow/following{/other_user}",
+      "gists_url": "https://api.github.com/users/web-flow/gists{/gist_id}",
+      "starred_url": "https://api.github.com/users/web-flow/starred{/owner}{/repo}",
+      "subscriptions_url": "https://api.github.com/users/web-flow/subscriptions",
+      "organizations_url": "https://api.github.com/users/web-flow/orgs",
+      "repos_url": "https://api.github.com/users/web-flow/repos",
+      "events_url": "https://api.github.com/users/web-flow/events{/privacy}",
+      "received_events_url": "https://api.github.com/users/web-flow/received_events",
+      "type": "User",
+      "user_view_type": "public",
+      "site_admin": false
+    },
+    "parents": [
+      {
+        "sha": "dd063104c81a76d6a77c845f667b46b9e5abd625",
+        "url": "https://api.github.com/repos/texttron/tevatron/commits/dd063104c81a76d6a77c845f667b46b9e5abd625",
+        "html_url": "https://github.com/texttron/tevatron/commit/dd063104c81a76d6a77c845f667b46b9e5abd625"
+      },
+      {
+        "sha": "8b292b0b13a81c74efe482e1436e456eb1fb99fb",
+        "url": "https://api.github.com/repos/texttron/tevatron/commits/8b292b0b13a81c74efe482e1436e456eb1fb99fb",
+        "html_url": "https://github.com/texttron/tevatron/commit/8b292b0b13a81c74efe482e1436e456eb1fb99fb"
+      }
+    ]
+  }
+]

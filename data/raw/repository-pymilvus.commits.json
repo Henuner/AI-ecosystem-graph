@@ -1,0 +1,84 @@
+[
+  {
+    "sha": "081122114ae38f226c0e4f8c0c1792feb17a9a02",
+    "node_id": "C_kwDOC23lUdoAKDA4MTEyMjExNGFlMzhmMjI2YzBlNGY4YzBjMTc5MmZlYjE3YTlhMDI",
+    "commit": {
+      "author": {
+        "name": "zhenshan.cao",
+        "email": "zhenshan.cao@zilliz.com",
+        "date": "2026-11-12T04:03:54Z"
+      },
+      "committer": {
+        "name": "GitHub",
+        "email": "noreply@github.com",
+        "date": "2026-11-12T04:03:54Z"
+      },
+      "message": "feat: add list_running_requests and cancel_requests to MilvusClient (#3884)\n\nExpose the `ListRunningRequests` and `CancelRequests` RPCs\n(milvus-io/milvus-proto#670 and #696, served by milvus-io/milvus#54276,\nmerged) on `MilvusClient` and `AsyncMilvusClient`, so an operator can\nsee which search / hybrid search / query requests the cluster is\nexecuting and stop one by id.\n\n```python\nres = client.list_running_requests(collection_name=\"c1\", min_elapsed_ms=5000)\n# ListRunningRequestsResult(requests=[RunningRequest(request_id=25-to03zu-rs, type='Search', db_name='default',\n#     collection_name='c1', user='alice', state='Running', elapsed_ms=5230, proxy_id=25)], unanswered=[])\nresult = client.cancel_requests([res.requests[0].request_id], reason=\"runaway query\")\n# CancelRequestsResult(canceled=['25-to03zu-rs'], not_found=[], undetermined=[])\n```\n\nThree commits:\n\n1. **The API**:\n- `list_running_requests(db_name=None, collection_name=None, user=None,\nmin_elapsed_ms=0, timeout=None)`. Filters are ANDed; `None` / `0` is no\nconstraint, so `db_name=None` lists every database rather than the\nclient's current one.\n- `cancel_requests(request_ids, reason=\"\", user=None, timeout=None) ->\nCancelRequestsResult` with `canceled` (the rows as they were when\nstopped), `not_found`, `undetermined` (a proxy did not answer, the id\nmay still be running there) and the per-proxy `node_results`. An empty\nid list is rejected client side with `ParamError`.\n   - Same two methods on `AsyncMilvusClient`.\n2. **String request ids**: Milvus names a running request `\"<proxy\nid>-<proxy start>-<sequence>\"` (milvus-io/milvus-proto#696), so\n`request_id`, `request_ids`, `not_found` and `undetermined` are `str`;\nthe proto submodule moves to that commit and is regenerated.\n3. **Per-proxy results from the list**: `list_running_requests` returns\n`ListRunningRequestsResult(requests, node_results)` with a `complete`\nproperty, instead of only the rows. The call succeeds as long as one\nproxy answered, so without `node_results` a caller could not tell a\ncomplete answer from one missing the requests of a proxy that did not\nanswer (or that predates the feature during a rolling upgrade). This\nmatches `cancel_requests` and the Go (milvus-io/milvus#55250) and Java\n(milvus-io/milvus-sdk-java#2180) SDKs. A warning per unanswered proxy is\nstill logged.\n\nNew types `RunningRequest`, `RequestNodeResult`,\n`ListRunningRequestsResult`, `CancelRequestsResult` in\n`pymilvus.client.types`, exported from `pymilvus`.\n\nVerification (head bd9f886a):\n\n- `ruff check pymilvus tests` clean; `tests/unit`: 5728 passed, 1\nskipped. Dropping `node_results` from the list result makes 3 tests\nfail.\n- Against standalone instances built from milvus-io/milvus#54276: the\ncross-SDK live checks in the comment below (self-service, filters and\nfields, Query / HybridSearch, partial answer with a killed proxy,\nrolling upgrade, async client) pass again with this change; the\npartial-answer and rolling-upgrade checks now read `node_results` /\n`complete` instead of the log. The string-id end-to-end check (gRPC,\nREST read through Node `JSON.parse`, `cause=\"cancel\"` metrics) passes\n14/14.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n---------\n\nSigned-off-by: czs007 <caozhenshan007@gmail.com>\nCo-authored-by: czs007 <caozhenshan007@gmail.com>\nCo-authored-by: Claude Fable 5.1 <noreply@anthropic.com>",
+      "tree": {
+        "sha": "31374bedc8d1a5295bbe404c8b346220c5863a0e",
+        "url": "https://api.github.com/repos/milvus-io/pymilvus/git/trees/31374bedc8d1a5295bbe404c8b346220c5863a0e"
+      },
+      "url": "https://api.github.com/repos/milvus-io/pymilvus/git/commits/081122114ae38f226c0e4f8c0c1792feb17a9a02",
+      "comment_count": 0,
+      "verification": {
+        "verified": true,
+        "reason": "valid",
+        "signature": "-----BEGIN PGP SIGNATURE-----\n\nwsFcBAABCAAQBQJq9TqqCRC1aQ7uu5UhlAAARaoQADTtZGnJDJnTbn4CoOgswVwn\nEFjZ1vnm/QGJ6+B3pRGiHNfIqHie0VVvuFVhklzjgKyZ6mjgn7YdyH1tRx9LhobV\nkbknyCcxXyg2e/ftvxBK6j2y52NRGBdKV9x958A/niIro/oo1SXck8I5QlIH+jhT\np3/8m/E9y8h+GQAjBmCfjrCyQQioosVrcpVj1IxujcGfzuW7/4qsCjnSxSTbLiQS\nL7mgJTqQUfsZ2j3NBLA7X15lU4tcbrtk2XVAlkyrBI+QrExCwbC0R7fIZnyOLhyT\nDv7rWQJf73eoqu655GQ7lrAH0P+Bw1us0WSNsJz5RQc7WZbXRfIXy3p/m3w3QBmU\n4e4Bj3A4jWTv3c7385AywZc/HLYMYMiL3LfxJRYWLtNrLgpFrQI+6hedq0v7JA9W\nkGH1/djxDHA8vQosuIs3etSY5AAdDcXABCMNho2UI76tPD3Q3yzQ+DeMJGPNPWq8\nFnn0VD2SZgw5rG09pQynb8KBbPdR8Esr1XDwd22JSFRZPg3ry4HeuN8q/0B0mGeb\nuiV/8lzav5Ad1znufRn1PFQHAnHwGIrtjcf/yGu2izx/Nrsq0oG3klMECl660501\nks89jaYxUzeh2uWF/Vb4MujaHRzodQnTHqM0KeqkiEgng3CmFrizC7ZVLxObZzeJ\nqskm+BgNhgDjx+GPX5be\n=jr9s\n-----END PGP SIGNATURE-----\n",
+        "payload": "tree 31374bedc8d1a5295bbe404c8b346220c5863a0e\nparent 1988124c45fec0633877db8d626da23132b7a52c\nauthor zhenshan.cao <zhenshan.cao@zilliz.com> 1794456234 -0800\ncommitter GitHub <noreply@github.com> 1794456234 +0800\n\nfeat: add list_running_requests and cancel_requests to MilvusClient (#3884)\n\nExpose the `ListRunningRequests` and `CancelRequests` RPCs\n(milvus-io/milvus-proto#670 and #696, served by milvus-io/milvus#54276,\nmerged) on `MilvusClient` and `AsyncMilvusClient`, so an operator can\nsee which search / hybrid search / query requests the cluster is\nexecuting and stop one by id.\n\n```python\nres = client.list_running_requests(collection_name=\"c1\", min_elapsed_ms=5000)\n# ListRunningRequestsResult(requests=[RunningRequest(request_id=25-to03zu-rs, type='Search', db_name='default',\n#     collection_name='c1', user='alice', state='Running', elapsed_ms=5230, proxy_id=25)], unanswered=[])\nresult = client.cancel_requests([res.requests[0].request_id], reason=\"runaway query\")\n# CancelRequestsResult(canceled=['25-to03zu-rs'], not_found=[], undetermined=[])\n```\n\nThree commits:\n\n1. **The API**:\n- `list_running_requests(db_name=None, collection_name=None, user=None,\nmin_elapsed_ms=0, timeout=None)`. Filters are ANDed; `None` / `0` is no\nconstraint, so `db_name=None` lists every database rather than the\nclient's current one.\n- `cancel_requests(request_ids, reason=\"\", user=None, timeout=None) ->\nCancelRequestsResult` with `canceled` (the rows as they were when\nstopped), `not_found`, `undetermined` (a proxy did not answer, the id\nmay still be running there) and the per-proxy `node_results`. An empty\nid list is rejected client side with `ParamError`.\n   - Same two methods on `AsyncMilvusClient`.\n2. **String request ids**: Milvus names a running request `\"<proxy\nid>-<proxy start>-<sequence>\"` (milvus-io/milvus-proto#696), so\n`request_id`, `request_ids`, `not_found` and `undetermined` are `str`;\nthe proto submodule moves to that commit and is regenerated.\n3. **Per-proxy results from the list**: `list_running_requests` returns\n`ListRunningRequestsResult(requests, node_results)` with a `complete`\nproperty, instead of only the rows. The call succeeds as long as one\nproxy answered, so without `node_results` a caller could not tell a\ncomplete answer from one missing the requests of a proxy that did not\nanswer (or that predates the feature during a rolling upgrade). This\nmatches `cancel_requests` and the Go (milvus-io/milvus#55250) and Java\n(milvus-io/milvus-sdk-java#2180) SDKs. A warning per unanswered proxy is\nstill logged.\n\nNew types `RunningRequest`, `RequestNodeResult`,\n`ListRunningRequestsResult`, `CancelRequestsResult` in\n`pymilvus.client.types`, exported from `pymilvus`.\n\nVerification (head bd9f886a):\n\n- `ruff check pymilvus tests` clean; `tests/unit`: 5728 passed, 1\nskipped. Dropping `node_results` from the list result makes 3 tests\nfail.\n- Against standalone instances built from milvus-io/milvus#54276: the\ncross-SDK live checks in the comment below (self-service, filters and\nfields, Query / HybridSearch, partial answer with a killed proxy,\nrolling upgrade, async client) pass again with this change; the\npartial-answer and rolling-upgrade checks now read `node_results` /\n`complete` instead of the log. The string-id end-to-end check (gRPC,\nREST read through Node `JSON.parse`, `cause=\"cancel\"` metrics) passes\n14/14.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n---------\n\nSigned-off-by: czs007 <caozhenshan007@gmail.com>\nCo-authored-by: czs007 <caozhenshan007@gmail.com>\nCo-authored-by: Claude Fable 5.1 <noreply@anthropic.com>",
+        "verified_at": "2026-11-12T04:03:54Z"
+      }
+    },
+    "url": "https://api.github.com/repos/milvus-io/pymilvus/commits/081122114ae38f226c0e4f8c0c1792feb17a9a02",
+    "html_url": "https://github.com/milvus-io/pymilvus/commit/081122114ae38f226c0e4f8c0c1792feb17a9a02",
+    "comments_url": "https://api.github.com/repos/milvus-io/pymilvus/commits/081122114ae38f226c0e4f8c0c1792feb17a9a02/comments",
+    "author": {
+      "login": "czs007",
+      "id": 59249785,
+      "node_id": "MDQ6VXNlcjU5MjQ5Nzg1",
+      "avatar_url": "https://avatars.githubusercontent.com/u/59249785?v=4",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/czs007",
+      "html_url": "https://github.com/czs007",
+      "followers_url": "https://api.github.com/users/czs007/followers",
+      "following_url": "https://api.github.com/users/czs007/following{/other_user}",
+      "gists_url": "https://api.github.com/users/czs007/gists{/gist_id}",
+      "starred_url": "https://api.github.com/users/czs007/starred{/owner}{/repo}",
+      "subscriptions_url": "https://api.github.com/users/czs007/subscriptions",
+      "organizations_url": "https://api.github.com/users/czs007/orgs",
+      "repos_url": "https://api.github.com/users/czs007/repos",
+      "events_url": "https://api.github.com/users/czs007/events{/privacy}",
+      "received_events_url": "https://api.github.com/users/czs007/received_events",
+      "type": "User",
+      "user_view_type": "public",
+      "site_admin": false
+    },
+    "committer": {
+      "login": "web-flow",
+      "id": 19864447,
+      "node_id": "MDQ6VXNlcjE5ODY0NDQ3",
+      "avatar_url": "https://avatars.githubusercontent.com/u/19864447?v=4",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/web-flow",
+      "html_url": "https://github.com/web-flow",
+      "followers_url": "https://api.github.com/users/web-flow/followers",
+      "following_url": "https://api.github.com/users/web-flow/following{/other_user}",
+      "gists_url": "https://api.github.com/users/web-flow/gists{/gist_id}",
+      "starred_url": "https://api.github.com/users/web-flow/starred{/owner}{/repo}",
+      "subscriptions_url": "https://api.github.com/users/web-flow/subscriptions",
+      "organizations_url": "https://api.github.com/users/web-flow/orgs",
+      "repos_url": "https://api.github.com/users/web-flow/repos",
+      "events_url": "https://api.github.com/users/web-flow/events{/privacy}",
+      "received_events_url": "https://api.github.com/users/web-flow/received_events",
+      "type": "User",
+      "user_view_type": "public",
+      "site_admin": false
+    },
+    "parents": [
+      {
+        "sha": "1988124c45fec0633877db8d626da23132b7a52c",
+        "url": "https://api.github.com/repos/milvus-io/pymilvus/commits/1988124c45fec0633877db8d626da23132b7a52c",
+        "html_url": "https://github.com/milvus-io/pymilvus/commit/1988124c45fec0633877db8d626da23132b7a52c"
+      }
+    ]
+  }
+]

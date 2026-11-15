@@ -1,0 +1,809 @@
+{
+  "source_snapshot": "seed-20261114",
+  "relations": [
+    {
+      "id": "relation-001",
+      "source_id": "model-bge-m3",
+      "target_id": "repository-flagembedding",
+      "role": "implementation",
+      "method": "manual",
+      "review_status": "reviewed"
+    },
+    {
+      "id": "relation-002",
+      "source_id": "model-bge-m3",
+      "target_id": "repository-flagembedding",
+      "role": "training_tool",
+      "method": "manual",
+      "review_status": "reviewed"
+    },
+    {
+      "id": "relation-003",
+      "source_id": "model-bge-m3",
+      "target_id": "repository-flagembedding",
+      "role": "evaluation_tool",
+      "method": "manual",
+      "review_status": "reviewed"
+    },
+    {
+      "id": "relation-004",
+      "source_id": "model-bge-m3",
+      "target_id": "dataset-mldr",
+      "role": "uses_dataset",
+      "method": "manual",
+      "review_status": "reviewed",
+      "dataset_usage": "train"
+    },
+    {
+      "id": "relation-005",
+      "source_id": "model-bge-m3",
+      "target_id": "dataset-bge-m3-data",
+      "role": "uses_dataset",
+      "method": "manual",
+      "review_status": "reviewed",
+      "dataset_usage": "train"
+    },
+    {
+      "id": "relation-006",
+      "source_id": "model-bge-m3",
+      "target_id": "repository-multilingual-embeddings",
+      "role": "reference",
+      "method": "manual",
+      "review_status": "reviewed"
+    },
+    {
+      "id": "relation-007",
+      "source_id": "model-bge-m3",
+      "target_id": "repository-tevatron",
+      "role": "reference",
+      "method": "manual",
+      "review_status": "reviewed"
+    },
+    {
+      "id": "relation-008",
+      "source_id": "model-bge-m3",
+      "target_id": "repository-pyserini",
+      "role": "evaluation_tool",
+      "method": "manual",
+      "review_status": "reviewed"
+    },
+    {
+      "id": "relation-009",
+      "source_id": "model-bge-m3",
+      "target_id": "repository-pyvespa",
+      "role": "implementation",
+      "method": "rule",
+      "review_status": "pending"
+    },
+    {
+      "id": "relation-010",
+      "source_id": "model-bge-m3",
+      "target_id": "repository-pymilvus",
+      "role": "implementation",
+      "method": "rule",
+      "review_status": "pending"
+    },
+    {
+      "id": "relation-011",
+      "source_id": "model-bge-small-en-v1-5",
+      "target_id": "repository-flagembedding",
+      "role": "implementation",
+      "method": "manual",
+      "review_status": "reviewed"
+    },
+    {
+      "id": "relation-012",
+      "source_id": "model-bge-small-en-v1-5",
+      "target_id": "repository-flagembedding",
+      "role": "training_tool",
+      "method": "manual",
+      "review_status": "reviewed"
+    },
+    {
+      "id": "relation-013",
+      "source_id": "model-bge-small-en-v1-5",
+      "target_id": "repository-flagembedding",
+      "role": "evaluation_tool",
+      "method": "manual",
+      "review_status": "reviewed"
+    },
+    {
+      "id": "relation-014",
+      "source_id": "model-bge-small-en-v1-5",
+      "target_id": "repository-retromae",
+      "role": "training_tool",
+      "method": "manual",
+      "review_status": "reviewed"
+    },
+    {
+      "id": "relation-015",
+      "source_id": "model-bge-small-en-v1-5",
+      "target_id": "repository-infinity",
+      "role": "implementation",
+      "method": "manual",
+      "review_status": "reviewed"
+    },
+    {
+      "id": "relation-016",
+      "source_id": "model-bge-base-en-v1-5",
+      "target_id": "repository-flagembedding",
+      "role": "implementation",
+      "method": "manual",
+      "review_status": "reviewed"
+    },
+    {
+      "id": "relation-017",
+      "source_id": "model-bge-base-en-v1-5",
+      "target_id": "repository-flagembedding",
+      "role": "training_tool",
+      "method": "manual",
+      "review_status": "reviewed"
+    },
+    {
+      "id": "relation-018",
+      "source_id": "model-bge-base-en-v1-5",
+      "target_id": "repository-flagembedding",
+      "role": "evaluation_tool",
+      "method": "manual",
+      "review_status": "reviewed"
+    },
+    {
+      "id": "relation-019",
+      "source_id": "model-bge-base-en-v1-5",
+      "target_id": "repository-retromae",
+      "role": "training_tool",
+      "method": "manual",
+      "review_status": "reviewed"
+    },
+    {
+      "id": "relation-020",
+      "source_id": "model-bge-base-en-v1-5",
+      "target_id": "repository-infinity",
+      "role": "implementation",
+      "method": "manual",
+      "review_status": "reviewed"
+    },
+    {
+      "id": "relation-021",
+      "source_id": "model-bge-large-en-v1-5",
+      "target_id": "repository-flagembedding",
+      "role": "implementation",
+      "method": "manual",
+      "review_status": "reviewed"
+    },
+    {
+      "id": "relation-022",
+      "source_id": "model-bge-large-en-v1-5",
+      "target_id": "repository-flagembedding",
+      "role": "training_tool",
+      "method": "manual",
+      "review_status": "reviewed"
+    },
+    {
+      "id": "relation-023",
+      "source_id": "model-bge-large-en-v1-5",
+      "target_id": "repository-flagembedding",
+      "role": "evaluation_tool",
+      "method": "manual",
+      "review_status": "reviewed"
+    },
+    {
+      "id": "relation-024",
+      "source_id": "model-bge-large-en-v1-5",
+      "target_id": "repository-retromae",
+      "role": "training_tool",
+      "method": "manual",
+      "review_status": "reviewed"
+    },
+    {
+      "id": "relation-025",
+      "source_id": "model-bge-large-en-v1-5",
+      "target_id": "repository-infinity",
+      "role": "implementation",
+      "method": "manual",
+      "review_status": "reviewed"
+    },
+    {
+      "id": "relation-026",
+      "source_id": "model-bge-small-zh-v1-5",
+      "target_id": "repository-flagembedding",
+      "role": "implementation",
+      "method": "manual",
+      "review_status": "reviewed"
+    },
+    {
+      "id": "relation-027",
+      "source_id": "model-bge-small-zh-v1-5",
+      "target_id": "repository-flagembedding",
+      "role": "training_tool",
+      "method": "manual",
+      "review_status": "reviewed"
+    },
+    {
+      "id": "relation-028",
+      "source_id": "model-bge-small-zh-v1-5",
+      "target_id": "repository-flagembedding",
+      "role": "evaluation_tool",
+      "method": "manual",
+      "review_status": "reviewed"
+    },
+    {
+      "id": "relation-029",
+      "source_id": "model-bge-small-zh-v1-5",
+      "target_id": "repository-retromae",
+      "role": "training_tool",
+      "method": "manual",
+      "review_status": "reviewed"
+    },
+    {
+      "id": "relation-030",
+      "source_id": "model-bge-reranker-v2-m3",
+      "target_id": "repository-flagembedding",
+      "role": "implementation",
+      "method": "manual",
+      "review_status": "reviewed"
+    },
+    {
+      "id": "relation-031",
+      "source_id": "model-bge-reranker-v2-m3",
+      "target_id": "repository-flagembedding",
+      "role": "training_tool",
+      "method": "manual",
+      "review_status": "reviewed"
+    },
+    {
+      "id": "relation-032",
+      "source_id": "model-qwen2-5-0-5b-instruct",
+      "target_id": "repository-qwen3",
+      "role": "reference",
+      "method": "manual",
+      "review_status": "reviewed"
+    },
+    {
+      "id": "relation-033",
+      "source_id": "model-qwen2-5-1-5b-instruct",
+      "target_id": "repository-qwen3",
+      "role": "reference",
+      "method": "manual",
+      "review_status": "reviewed"
+    },
+    {
+      "id": "relation-034",
+      "source_id": "model-whisper-tiny",
+      "target_id": "repository-whisper",
+      "role": "implementation",
+      "method": "manual",
+      "review_status": "reviewed"
+    },
+    {
+      "id": "relation-035",
+      "source_id": "model-whisper-small",
+      "target_id": "repository-whisper",
+      "role": "implementation",
+      "method": "manual",
+      "review_status": "reviewed"
+    },
+    {
+      "id": "relation-036",
+      "source_id": "dataset-mldr",
+      "target_id": "repository-flagembedding",
+      "role": "evaluation_tool",
+      "method": "manual",
+      "review_status": "reviewed"
+    },
+    {
+      "id": "relation-037",
+      "source_id": "dataset-mldr",
+      "target_id": "repository-mteb",
+      "role": "evaluation_tool",
+      "method": "manual",
+      "review_status": "reviewed"
+    },
+    {
+      "id": "relation-038",
+      "source_id": "dataset-gsm8k",
+      "target_id": "repository-grade-school-math",
+      "role": "implementation",
+      "method": "manual",
+      "review_status": "reviewed"
+    }
+  ],
+  "evidence": [
+    {
+      "id": "evidence-001",
+      "relation_id": "relation-001",
+      "snapshot_id": "snapshot-model-bge-m3",
+      "source_url": "https://huggingface.co/BAAI/bge-m3/blob/5617a9f61b028005a4858fdac845db406aefb181/README.md",
+      "section": "BGE-M3 ([paper](https://arxiv.org/pdf/2402.03216.pdf), [code](https://github.com/FlagOpen/FlagEmbedding/tree/master/FlagEmbedding/BGE_M3))",
+      "line_start": 12,
+      "line_end": 12,
+      "excerpt": "# BGE-M3 ([paper](https://arxiv.org/pdf/2402.03216.pdf), [code](https://github.com/FlagOpen/FlagEmbedding/tree/master/FlagEmbedding/BGE_M3))",
+      "rationale": "模型卡标题明确将 FlagEmbedding/BGE_M3 标为 code，安装段也提供该仓库克隆命令。"
+    },
+    {
+      "id": "evidence-002",
+      "relation_id": "relation-001",
+      "snapshot_id": "snapshot-model-bge-m3",
+      "source_url": "https://huggingface.co/BAAI/bge-m3/blob/5617a9f61b028005a4858fdac845db406aefb181/README.md",
+      "section": "BGE-M3 ([paper](https://arxiv.org/pdf/2402.03216.pdf), [code](https://github.com/FlagOpen/FlagEmbedding/tree/master/FlagEmbedding/BGE_M3)) / Usage",
+      "line_start": 107,
+      "line_end": 109,
+      "excerpt": "git clone https://github.com/FlagOpen/FlagEmbedding.git\ncd FlagEmbedding\npip install -e .",
+      "rationale": "模型卡标题明确将 FlagEmbedding/BGE_M3 标为 code，安装段也提供该仓库克隆命令。"
+    },
+    {
+      "id": "evidence-003",
+      "relation_id": "relation-002",
+      "snapshot_id": "snapshot-model-bge-m3",
+      "source_url": "https://huggingface.co/BAAI/bge-m3/blob/5617a9f61b028005a4858fdac845db406aefb181/README.md",
+      "section": "BGE-M3 ([paper](https://arxiv.org/pdf/2402.03216.pdf), [code](https://github.com/FlagOpen/FlagEmbedding/tree/master/FlagEmbedding/BGE_M3)) / News:",
+      "line_start": 46,
+      "line_end": 46,
+      "excerpt": "- 2024/3/2: Release unified fine-tuning [example](https://github.com/FlagOpen/FlagEmbedding/tree/master/examples/unified_finetune) and [data](https://huggingface.co/datasets/Shitao/bge-m3-data) ",
+      "rationale": "官方模型卡明确提供统一微调示例；该角色表示为模型提供微调工具，不推断所有历史训练均由此完成。"
+    },
+    {
+      "id": "evidence-004",
+      "relation_id": "relation-003",
+      "snapshot_id": "snapshot-model-bge-m3",
+      "source_url": "https://huggingface.co/BAAI/bge-m3/blob/5617a9f61b028005a4858fdac845db406aefb181/README.md",
+      "section": "BGE-M3 ([paper](https://arxiv.org/pdf/2402.03216.pdf), [code](https://github.com/FlagOpen/FlagEmbedding/tree/master/FlagEmbedding/BGE_M3)) / Evaluation",
+      "line_start": 223,
+      "line_end": 223,
+      "excerpt": "We provide the evaluation script for [MKQA](https://github.com/FlagOpen/FlagEmbedding/tree/master/C_MTEB/MKQA) and [MLDR](https://github.com/FlagOpen/FlagEmbedding/tree/master/C_MTEB/MLDR)",
+      "rationale": "Evaluation 章节明确提供 MKQA、MLDR 评估脚本，链接均位于 FlagEmbedding。"
+    },
+    {
+      "id": "evidence-005",
+      "relation_id": "relation-004",
+      "snapshot_id": "snapshot-model-bge-m3",
+      "source_url": "https://huggingface.co/BAAI/bge-m3/blob/5617a9f61b028005a4858fdac845db406aefb181/README.md",
+      "section": "BGE-M3 ([paper](https://arxiv.org/pdf/2402.03216.pdf), [code](https://github.com/FlagOpen/FlagEmbedding/tree/master/FlagEmbedding/BGE_M3)) / Evaluation / Our results",
+      "line_start": 243,
+      "line_end": 246,
+      "excerpt": "  Please note that [MLDR](https://huggingface.co/datasets/Shitao/MLDR) is a document retrieval dataset we constructed via LLM, \n  covering 13 languages, including test set, validation set, and training set. \n  We utilized the training set from MLDR to enhance the model's long document retrieval capabilities. \n  Therefore, comparing baselines with `Dense w.o.long`(fine-tuning without long document dataset) is more equitable. ",
+      "rationale": "同段明确说明使用 MLDR 训练集增强长文档检索；依据正文明确用途标注 train。"
+    },
+    {
+      "id": "evidence-006",
+      "relation_id": "relation-005",
+      "snapshot_id": "snapshot-model-bge-m3",
+      "source_url": "https://huggingface.co/BAAI/bge-m3/blob/5617a9f61b028005a4858fdac845db406aefb181/README.md",
+      "section": "BGE-M3 ([paper](https://arxiv.org/pdf/2402.03216.pdf), [code](https://github.com/FlagOpen/FlagEmbedding/tree/master/FlagEmbedding/BGE_M3)) / Specs",
+      "line_start": 69,
+      "line_end": 69,
+      "excerpt": "| [bge-m3-data](https://huggingface.co/datasets/Shitao/bge-m3-data) |          Fine-tuning data used by bge-m3          |",
+      "rationale": "Data 表格将 bge-m3-data 明确描述为 BGE-M3 使用的微调数据。"
+    },
+    {
+      "id": "evidence-007",
+      "relation_id": "relation-006",
+      "snapshot_id": "snapshot-model-bge-m3",
+      "source_url": "https://huggingface.co/BAAI/bge-m3/blob/5617a9f61b028005a4858fdac845db406aefb181/README.md",
+      "section": "BGE-M3 ([paper](https://arxiv.org/pdf/2402.03216.pdf), [code](https://github.com/FlagOpen/FlagEmbedding/tree/master/FlagEmbedding/BGE_M3)) / Evaluation / Benchmarks from the open-source community",
+      "line_start": 228,
+      "line_end": 228,
+      "excerpt": "  For more details, please refer to the [article](https://towardsdatascience.com/openai-vs-open-source-multilingual-embedding-models-e5ccb7c90f05) and [Github Repo](https://github.com/Yannael/multilingual-embeddings)",
+      "rationale": "该链接位于社区基准展示中，用于查阅第三方结果，不据此认定为模型实现或训练依赖。"
+    },
+    {
+      "id": "evidence-008",
+      "relation_id": "relation-007",
+      "snapshot_id": "snapshot-model-bge-m3",
+      "source_url": "https://huggingface.co/BAAI/bge-m3/blob/5617a9f61b028005a4858fdac845db406aefb181/README.md",
+      "section": "BGE-M3 ([paper](https://arxiv.org/pdf/2402.03216.pdf), [code](https://github.com/FlagOpen/FlagEmbedding/tree/master/FlagEmbedding/BGE_M3)) / Acknowledgement",
+      "line_start": 283,
+      "line_end": 283,
+      "excerpt": "Thanks to the open-sourced libraries like [Tevatron](https://github.com/texttron/tevatron), [Pyserini](https://github.com/castorini/pyserini).",
+      "rationale": "Acknowledgement 仅致谢 Tevatron；没有明确任务角色，因此作为一般引用单列。"
+    },
+    {
+      "id": "evidence-009",
+      "relation_id": "relation-008",
+      "snapshot_id": "snapshot-model-bge-m3",
+      "source_url": "https://huggingface.co/BAAI/bge-m3/blob/5617a9f61b028005a4858fdac845db406aefb181/README.md",
+      "section": "BGE-M3 ([paper](https://arxiv.org/pdf/2402.03216.pdf), [code](https://github.com/FlagOpen/FlagEmbedding/tree/master/FlagEmbedding/BGE_M3)) / Evaluation / Our results",
+      "line_start": 255,
+      "line_end": 255,
+      "excerpt": "We utilized Pyserini to implement BM25, and the test results can be reproduced by this [script](https://github.com/FlagOpen/FlagEmbedding/tree/master/C_MTEB/MLDR#bm25-baseline).",
+      "rationale": "模型卡明确说明以 Pyserini 实现 BM25 比较基线，并在致谢中给出其 GitHub 仓库。"
+    },
+    {
+      "id": "evidence-010",
+      "relation_id": "relation-008",
+      "snapshot_id": "snapshot-model-bge-m3",
+      "source_url": "https://huggingface.co/BAAI/bge-m3/blob/5617a9f61b028005a4858fdac845db406aefb181/README.md",
+      "section": "BGE-M3 ([paper](https://arxiv.org/pdf/2402.03216.pdf), [code](https://github.com/FlagOpen/FlagEmbedding/tree/master/FlagEmbedding/BGE_M3)) / Acknowledgement",
+      "line_start": 283,
+      "line_end": 283,
+      "excerpt": "Thanks to the open-sourced libraries like [Tevatron](https://github.com/texttron/tevatron), [Pyserini](https://github.com/castorini/pyserini).",
+      "rationale": "模型卡明确说明以 Pyserini 实现 BM25 比较基线，并在致谢中给出其 GitHub 仓库。"
+    },
+    {
+      "id": "evidence-011",
+      "relation_id": "relation-009",
+      "snapshot_id": "snapshot-model-bge-m3",
+      "source_url": "https://huggingface.co/BAAI/bge-m3/blob/5617a9f61b028005a4858fdac845db406aefb181/README.md",
+      "section": "BGE-M3 ([paper](https://arxiv.org/pdf/2402.03216.pdf), [code](https://github.com/FlagOpen/FlagEmbedding/tree/master/FlagEmbedding/BGE_M3))",
+      "line_start": 28,
+      "line_end": 29,
+      "excerpt": "To use hybrid retrieval, you can refer to [Vespa](https://github.com/vespa-engine/pyvespa/blob/master/docs/sphinx/source/examples/mother-of-all-embedding-models-cloud.ipynb\n) and [Milvus](https://github.com/milvus-io/pymilvus/blob/master/examples/hello_hybrid_sparse_dense.py).",
+      "rationale": "规则发现兼容检索示例，但尚未确认该工具与模型实现的确切边界，保留候选供后续复核。"
+    },
+    {
+      "id": "evidence-012",
+      "relation_id": "relation-010",
+      "snapshot_id": "snapshot-model-bge-m3",
+      "source_url": "https://huggingface.co/BAAI/bge-m3/blob/5617a9f61b028005a4858fdac845db406aefb181/README.md",
+      "section": "BGE-M3 ([paper](https://arxiv.org/pdf/2402.03216.pdf), [code](https://github.com/FlagOpen/FlagEmbedding/tree/master/FlagEmbedding/BGE_M3))",
+      "line_start": 28,
+      "line_end": 29,
+      "excerpt": "To use hybrid retrieval, you can refer to [Vespa](https://github.com/vespa-engine/pyvespa/blob/master/docs/sphinx/source/examples/mother-of-all-embedding-models-cloud.ipynb\n) and [Milvus](https://github.com/milvus-io/pymilvus/blob/master/examples/hello_hybrid_sparse_dense.py).",
+      "rationale": "规则发现 Milvus 兼容检索示例，不能直接证明原模型实际依赖该仓库，标记待核验。"
+    },
+    {
+      "id": "evidence-013",
+      "relation_id": "relation-011",
+      "snapshot_id": "snapshot-model-bge-small-en-v1-5",
+      "source_url": "https://huggingface.co/BAAI/bge-small-en-v1.5/blob/5c38ec7c405ec4b44b94cc5a9bb96e735b38267a/README.md",
+      "section": "Model List",
+      "line_start": 2680,
+      "line_end": 2680,
+      "excerpt": "|  [BAAI/bge-small-en-v1.5](https://huggingface.co/BAAI/bge-small-en-v1.5) |   English | [Inference](#usage-for-embedding-model) [Fine-tune](https://github.com/FlagOpen/FlagEmbedding/tree/master/examples/finetune) | version 1.5 with more reasonable similarity distribution  | `Represent this sentence for searching relevant passages: `  |",
+      "rationale": "该模型在官方 Model List 中有推理入口，Usage 章节通过 FlagEmbedding 载入模型；联合两处证据确认实现工具。"
+    },
+    {
+      "id": "evidence-014",
+      "relation_id": "relation-011",
+      "snapshot_id": "snapshot-model-bge-small-en-v1-5",
+      "source_url": "https://huggingface.co/BAAI/bge-small-en-v1.5/blob/5c38ec7c405ec4b44b94cc5a9bb96e735b38267a/README.md",
+      "section": "Usage / Usage for Embedding Model / Using FlagEmbedding",
+      "line_start": 2763,
+      "line_end": 2764,
+      "excerpt": "from FlagEmbedding import FlagModel\nsentences_1 = [\"样例数据-1\", \"样例数据-2\"]",
+      "rationale": "该模型在官方 Model List 中有推理入口，Usage 章节通过 FlagEmbedding 载入模型；联合两处证据确认实现工具。"
+    },
+    {
+      "id": "evidence-015",
+      "relation_id": "relation-012",
+      "snapshot_id": "snapshot-model-bge-small-en-v1-5",
+      "source_url": "https://huggingface.co/BAAI/bge-small-en-v1.5/blob/5c38ec7c405ec4b44b94cc5a9bb96e735b38267a/README.md",
+      "section": "Model List",
+      "line_start": 2680,
+      "line_end": 2680,
+      "excerpt": "|  [BAAI/bge-small-en-v1.5](https://huggingface.co/BAAI/bge-small-en-v1.5) |   English | [Inference](#usage-for-embedding-model) [Fine-tune](https://github.com/FlagOpen/FlagEmbedding/tree/master/examples/finetune) | version 1.5 with more reasonable similarity distribution  | `Represent this sentence for searching relevant passages: `  |",
+      "rationale": "该模型对应表格行提供指向 FlagEmbedding 的 Fine-tune 入口，确认微调工具关系。"
+    },
+    {
+      "id": "evidence-016",
+      "relation_id": "relation-013",
+      "snapshot_id": "snapshot-model-bge-small-en-v1-5",
+      "source_url": "https://huggingface.co/BAAI/bge-small-en-v1.5/blob/5c38ec7c405ec4b44b94cc5a9bb96e735b38267a/README.md",
+      "section": "Evaluation",
+      "line_start": 2962,
+      "line_end": 2962,
+      "excerpt": "For more details and evaluation tools see our [scripts](https://github.com/FlagOpen/FlagEmbedding/blob/master/C_MTEB/README.md). ",
+      "rationale": "模型卡说明评估工具由 C_MTEB 脚本提供；脚本位于同一 FlagEmbedding 仓库。"
+    },
+    {
+      "id": "evidence-017",
+      "relation_id": "relation-014",
+      "snapshot_id": "snapshot-model-bge-small-en-v1-5",
+      "source_url": "https://huggingface.co/BAAI/bge-small-en-v1.5/blob/5c38ec7c405ec4b44b94cc5a9bb96e735b38267a/README.md",
+      "section": "Train / BAAI Embedding",
+      "line_start": 3034,
+      "line_end": 3034,
+      "excerpt": "We pre-train the models using [retromae](https://github.com/staoxiao/RetroMAE) and train them on large-scale pairs data using contrastive learning. ",
+      "rationale": "Training 章节明确说明使用 RetroMAE 预训练模型，属于训练工具关系。"
+    },
+    {
+      "id": "evidence-018",
+      "relation_id": "relation-015",
+      "snapshot_id": "snapshot-model-bge-small-en-v1-5",
+      "source_url": "https://huggingface.co/BAAI/bge-small-en-v1.5/blob/5c38ec7c405ec4b44b94cc5a9bb96e735b38267a/README.md",
+      "section": "Usage / Usage for Reranker / Usage via infinity",
+      "line_start": 2940,
+      "line_end": 2940,
+      "excerpt": "Its also possible to deploy the onnx files with the [infinity_emb](https://github.com/michaelfeil/infinity) pip package.",
+      "rationale": "ONNX 部署说明明确给出 infinity_emb 实现入口，按公开兼容部署工具归为 implementation。"
+    },
+    {
+      "id": "evidence-019",
+      "relation_id": "relation-016",
+      "snapshot_id": "snapshot-model-bge-base-en-v1-5",
+      "source_url": "https://huggingface.co/BAAI/bge-base-en-v1.5/blob/a5beb1e3e68b9ab74eb54cfd186867f64f240e1a/README.md",
+      "section": "Model List",
+      "line_start": 2679,
+      "line_end": 2679,
+      "excerpt": "|  [BAAI/bge-base-en-v1.5](https://huggingface.co/BAAI/bge-base-en-v1.5) |   English | [Inference](#usage-for-embedding-model) [Fine-tune](https://github.com/FlagOpen/FlagEmbedding/tree/master/examples/finetune) | version 1.5 with more reasonable similarity distribution | `Represent this sentence for searching relevant passages: `  |",
+      "rationale": "该模型在官方 Model List 中有推理入口，Usage 章节通过 FlagEmbedding 载入模型；联合两处证据确认实现工具。"
+    },
+    {
+      "id": "evidence-020",
+      "relation_id": "relation-016",
+      "snapshot_id": "snapshot-model-bge-base-en-v1-5",
+      "source_url": "https://huggingface.co/BAAI/bge-base-en-v1.5/blob/a5beb1e3e68b9ab74eb54cfd186867f64f240e1a/README.md",
+      "section": "Usage / Usage for Embedding Model / Using FlagEmbedding",
+      "line_start": 2764,
+      "line_end": 2765,
+      "excerpt": "from FlagEmbedding import FlagModel\nsentences_1 = [\"样例数据-1\", \"样例数据-2\"]",
+      "rationale": "该模型在官方 Model List 中有推理入口，Usage 章节通过 FlagEmbedding 载入模型；联合两处证据确认实现工具。"
+    },
+    {
+      "id": "evidence-021",
+      "relation_id": "relation-017",
+      "snapshot_id": "snapshot-model-bge-base-en-v1-5",
+      "source_url": "https://huggingface.co/BAAI/bge-base-en-v1.5/blob/a5beb1e3e68b9ab74eb54cfd186867f64f240e1a/README.md",
+      "section": "Model List",
+      "line_start": 2679,
+      "line_end": 2679,
+      "excerpt": "|  [BAAI/bge-base-en-v1.5](https://huggingface.co/BAAI/bge-base-en-v1.5) |   English | [Inference](#usage-for-embedding-model) [Fine-tune](https://github.com/FlagOpen/FlagEmbedding/tree/master/examples/finetune) | version 1.5 with more reasonable similarity distribution | `Represent this sentence for searching relevant passages: `  |",
+      "rationale": "该模型对应表格行提供指向 FlagEmbedding 的 Fine-tune 入口，确认微调工具关系。"
+    },
+    {
+      "id": "evidence-022",
+      "relation_id": "relation-018",
+      "snapshot_id": "snapshot-model-bge-base-en-v1-5",
+      "source_url": "https://huggingface.co/BAAI/bge-base-en-v1.5/blob/a5beb1e3e68b9ab74eb54cfd186867f64f240e1a/README.md",
+      "section": "Evaluation",
+      "line_start": 2961,
+      "line_end": 2961,
+      "excerpt": "For more details and evaluation tools see our [scripts](https://github.com/FlagOpen/FlagEmbedding/blob/master/C_MTEB/README.md). ",
+      "rationale": "模型卡说明评估工具由 C_MTEB 脚本提供；脚本位于同一 FlagEmbedding 仓库。"
+    },
+    {
+      "id": "evidence-023",
+      "relation_id": "relation-019",
+      "snapshot_id": "snapshot-model-bge-base-en-v1-5",
+      "source_url": "https://huggingface.co/BAAI/bge-base-en-v1.5/blob/a5beb1e3e68b9ab74eb54cfd186867f64f240e1a/README.md",
+      "section": "Train / BAAI Embedding",
+      "line_start": 3033,
+      "line_end": 3033,
+      "excerpt": "We pre-train the models using [retromae](https://github.com/staoxiao/RetroMAE) and train them on large-scale pairs data using contrastive learning. ",
+      "rationale": "Training 章节明确说明使用 RetroMAE 预训练模型，属于训练工具关系。"
+    },
+    {
+      "id": "evidence-024",
+      "relation_id": "relation-020",
+      "snapshot_id": "snapshot-model-bge-base-en-v1-5",
+      "source_url": "https://huggingface.co/BAAI/bge-base-en-v1.5/blob/a5beb1e3e68b9ab74eb54cfd186867f64f240e1a/README.md",
+      "section": "Usage / Usage for Embedding Model / Usage via infinity",
+      "line_start": 2900,
+      "line_end": 2900,
+      "excerpt": "Its also possible to deploy the onnx files with the [infinity_emb](https://github.com/michaelfeil/infinity) pip package.",
+      "rationale": "ONNX 部署说明明确给出 infinity_emb 实现入口，按公开兼容部署工具归为 implementation。"
+    },
+    {
+      "id": "evidence-025",
+      "relation_id": "relation-021",
+      "snapshot_id": "snapshot-model-bge-large-en-v1-5",
+      "source_url": "https://huggingface.co/BAAI/bge-large-en-v1.5/blob/d4aa6901d3a41ba39fb536a557fa166f842b0e09/README.md",
+      "section": "Model List",
+      "line_start": 2677,
+      "line_end": 2677,
+      "excerpt": "|  [BAAI/bge-large-en-v1.5](https://huggingface.co/BAAI/bge-large-en-v1.5) |   English | [Inference](#usage-for-embedding-model) [Fine-tune](https://github.com/FlagOpen/FlagEmbedding/tree/master/examples/finetune) | version 1.5 with more reasonable similarity distribution | `Represent this sentence for searching relevant passages: `  |",
+      "rationale": "该模型在官方 Model List 中有推理入口，Usage 章节通过 FlagEmbedding 载入模型；联合两处证据确认实现工具。"
+    },
+    {
+      "id": "evidence-026",
+      "relation_id": "relation-021",
+      "snapshot_id": "snapshot-model-bge-large-en-v1-5",
+      "source_url": "https://huggingface.co/BAAI/bge-large-en-v1.5/blob/d4aa6901d3a41ba39fb536a557fa166f842b0e09/README.md",
+      "section": "Usage / Usage for Embedding Model / Using FlagEmbedding",
+      "line_start": 2762,
+      "line_end": 2763,
+      "excerpt": "from FlagEmbedding import FlagModel\nsentences_1 = [\"样例数据-1\", \"样例数据-2\"]",
+      "rationale": "该模型在官方 Model List 中有推理入口，Usage 章节通过 FlagEmbedding 载入模型；联合两处证据确认实现工具。"
+    },
+    {
+      "id": "evidence-027",
+      "relation_id": "relation-022",
+      "snapshot_id": "snapshot-model-bge-large-en-v1-5",
+      "source_url": "https://huggingface.co/BAAI/bge-large-en-v1.5/blob/d4aa6901d3a41ba39fb536a557fa166f842b0e09/README.md",
+      "section": "Model List",
+      "line_start": 2677,
+      "line_end": 2677,
+      "excerpt": "|  [BAAI/bge-large-en-v1.5](https://huggingface.co/BAAI/bge-large-en-v1.5) |   English | [Inference](#usage-for-embedding-model) [Fine-tune](https://github.com/FlagOpen/FlagEmbedding/tree/master/examples/finetune) | version 1.5 with more reasonable similarity distribution | `Represent this sentence for searching relevant passages: `  |",
+      "rationale": "该模型对应表格行提供指向 FlagEmbedding 的 Fine-tune 入口，确认微调工具关系。"
+    },
+    {
+      "id": "evidence-028",
+      "relation_id": "relation-023",
+      "snapshot_id": "snapshot-model-bge-large-en-v1-5",
+      "source_url": "https://huggingface.co/BAAI/bge-large-en-v1.5/blob/d4aa6901d3a41ba39fb536a557fa166f842b0e09/README.md",
+      "section": "Evaluation",
+      "line_start": 2957,
+      "line_end": 2957,
+      "excerpt": "For more details and evaluation tools see our [scripts](https://github.com/FlagOpen/FlagEmbedding/blob/master/C_MTEB/README.md). ",
+      "rationale": "模型卡说明评估工具由 C_MTEB 脚本提供；脚本位于同一 FlagEmbedding 仓库。"
+    },
+    {
+      "id": "evidence-029",
+      "relation_id": "relation-024",
+      "snapshot_id": "snapshot-model-bge-large-en-v1-5",
+      "source_url": "https://huggingface.co/BAAI/bge-large-en-v1.5/blob/d4aa6901d3a41ba39fb536a557fa166f842b0e09/README.md",
+      "section": "Train / BAAI Embedding",
+      "line_start": 3029,
+      "line_end": 3029,
+      "excerpt": "We pre-train the models using [retromae](https://github.com/staoxiao/RetroMAE) and train them on large-scale pairs data using contrastive learning. ",
+      "rationale": "Training 章节明确说明使用 RetroMAE 预训练模型，属于训练工具关系。"
+    },
+    {
+      "id": "evidence-030",
+      "relation_id": "relation-025",
+      "snapshot_id": "snapshot-model-bge-large-en-v1-5",
+      "source_url": "https://huggingface.co/BAAI/bge-large-en-v1.5/blob/d4aa6901d3a41ba39fb536a557fa166f842b0e09/README.md",
+      "section": "Usage / Usage for Embedding Model / Usage of the ONNX files",
+      "line_start": 2896,
+      "line_end": 2896,
+      "excerpt": "Its also possible to deploy the onnx files with the [infinity_emb](https://github.com/michaelfeil/infinity) pip package.",
+      "rationale": "ONNX 部署说明明确给出 infinity_emb 实现入口，按公开兼容部署工具归为 implementation。"
+    },
+    {
+      "id": "evidence-031",
+      "relation_id": "relation-026",
+      "snapshot_id": "snapshot-model-bge-small-zh-v1-5",
+      "source_url": "https://huggingface.co/BAAI/bge-small-zh-v1.5/blob/7999e1d3359715c523056ef9478215996d62a620/README.md",
+      "section": "Model List",
+      "line_start": 68,
+      "line_end": 68,
+      "excerpt": "|  [BAAI/bge-small-zh-v1.5](https://huggingface.co/BAAI/bge-small-zh-v1.5) |   Chinese | [Inference](#usage-for-embedding-model) [Fine-tune](https://github.com/FlagOpen/FlagEmbedding/tree/master/examples/finetune) | version 1.5 with more reasonable similarity distribution | `为这个句子生成表示以用于检索相关文章：`  |",
+      "rationale": "该模型在官方 Model List 中有推理入口，Usage 章节通过 FlagEmbedding 载入模型；联合两处证据确认实现工具。"
+    },
+    {
+      "id": "evidence-032",
+      "relation_id": "relation-026",
+      "snapshot_id": "snapshot-model-bge-small-zh-v1-5",
+      "source_url": "https://huggingface.co/BAAI/bge-small-zh-v1.5/blob/7999e1d3359715c523056ef9478215996d62a620/README.md",
+      "section": "Usage / Usage for Embedding Model / Using FlagEmbedding",
+      "line_start": 149,
+      "line_end": 150,
+      "excerpt": "from FlagEmbedding import FlagModel\nsentences_1 = [\"样例数据-1\", \"样例数据-2\"]",
+      "rationale": "该模型在官方 Model List 中有推理入口，Usage 章节通过 FlagEmbedding 载入模型；联合两处证据确认实现工具。"
+    },
+    {
+      "id": "evidence-033",
+      "relation_id": "relation-027",
+      "snapshot_id": "snapshot-model-bge-small-zh-v1-5",
+      "source_url": "https://huggingface.co/BAAI/bge-small-zh-v1.5/blob/7999e1d3359715c523056ef9478215996d62a620/README.md",
+      "section": "Model List",
+      "line_start": 68,
+      "line_end": 68,
+      "excerpt": "|  [BAAI/bge-small-zh-v1.5](https://huggingface.co/BAAI/bge-small-zh-v1.5) |   Chinese | [Inference](#usage-for-embedding-model) [Fine-tune](https://github.com/FlagOpen/FlagEmbedding/tree/master/examples/finetune) | version 1.5 with more reasonable similarity distribution | `为这个句子生成表示以用于检索相关文章：`  |",
+      "rationale": "该模型对应表格行提供指向 FlagEmbedding 的 Fine-tune 入口，确认微调工具关系。"
+    },
+    {
+      "id": "evidence-034",
+      "relation_id": "relation-028",
+      "snapshot_id": "snapshot-model-bge-small-zh-v1-5",
+      "source_url": "https://huggingface.co/BAAI/bge-small-zh-v1.5/blob/7999e1d3359715c523056ef9478215996d62a620/README.md",
+      "section": "Evaluation",
+      "line_start": 299,
+      "line_end": 299,
+      "excerpt": "For more details and evaluation tools see our [scripts](https://github.com/FlagOpen/FlagEmbedding/blob/master/C_MTEB/README.md). ",
+      "rationale": "模型卡说明评估工具由 C_MTEB 脚本提供；脚本位于同一 FlagEmbedding 仓库。"
+    },
+    {
+      "id": "evidence-035",
+      "relation_id": "relation-029",
+      "snapshot_id": "snapshot-model-bge-small-zh-v1-5",
+      "source_url": "https://huggingface.co/BAAI/bge-small-zh-v1.5/blob/7999e1d3359715c523056ef9478215996d62a620/README.md",
+      "section": "Train / BAAI Embedding",
+      "line_start": 371,
+      "line_end": 371,
+      "excerpt": "We pre-train the models using [retromae](https://github.com/staoxiao/RetroMAE) and train them on large-scale pairs data using contrastive learning. ",
+      "rationale": "Training 章节明确说明使用 RetroMAE 预训练模型，属于训练工具关系。"
+    },
+    {
+      "id": "evidence-036",
+      "relation_id": "relation-030",
+      "snapshot_id": "snapshot-model-bge-reranker-v2-m3",
+      "source_url": "https://huggingface.co/BAAI/bge-reranker-v2-m3/blob/953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e/README.md",
+      "section": "Reranker / Usage / Using FlagEmbedding / For normal reranker (bge-reranker-base / bge-reranker-large / bge-reranker-v2-m3 )",
+      "line_start": 59,
+      "line_end": 60,
+      "excerpt": "from FlagEmbedding import FlagReranker\nreranker = FlagReranker('BAAI/bge-reranker-v2-m3', use_fp16=True) # Setting use_fp16 to True speeds up computation with a slight performance degradation",
+      "rationale": "使用示例直接导入 FlagEmbedding 的 FlagReranker，并载入此模型。"
+    },
+    {
+      "id": "evidence-037",
+      "relation_id": "relation-031",
+      "snapshot_id": "snapshot-model-bge-reranker-v2-m3",
+      "source_url": "https://huggingface.co/BAAI/bge-reranker-v2-m3/blob/953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e/README.md",
+      "section": "Reranker / Fine-tune / Data Format",
+      "line_start": 258,
+      "line_end": 262,
+      "excerpt": "\n`query` is the query, and `pos` is a list of positive texts, `neg` is a list of negative texts, `prompt` indicates the relationship between query and texts. If you have no negative texts for a query, you can random sample some from the entire corpus as the negatives.\n\nSee [toy_finetune_data.jsonl](https://github.com/FlagOpen/FlagEmbedding/tree/master/FlagEmbedding/llm_reranker/toy_finetune_data.jsonl) for a toy data file.\n",
+      "rationale": "Fine-tune 章节给出官方 FlagEmbedding 训练数据示例和微调命令。"
+    },
+    {
+      "id": "evidence-038",
+      "relation_id": "relation-032",
+      "snapshot_id": "snapshot-model-qwen2-5-0-5b-instruct",
+      "source_url": "https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct/blob/7ae557604adf67be50417f59c2c2f167def9a775/README.md",
+      "section": "Qwen2.5-0.5B-Instruct / Introduction",
+      "line_start": 34,
+      "line_end": 34,
+      "excerpt": "For more details, please refer to our [blog](https://qwenlm.github.io/blog/qwen2.5/), [GitHub](https://github.com/QwenLM/Qwen2.5), and [Documentation](https://qwen.readthedocs.io/en/latest/).",
+      "rationale": "模型卡给出官方项目资料入口，但未直接声明该链接提供此模型的实现；旧 Qwen2.5 地址已重定向到同一数字仓库的 Qwen3 名称，保留别名。"
+    },
+    {
+      "id": "evidence-039",
+      "relation_id": "relation-033",
+      "snapshot_id": "snapshot-model-qwen2-5-1-5b-instruct",
+      "source_url": "https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct/blob/989aa7980e4cf806f80c7fef2b1adb7bc71aa306/README.md",
+      "section": "Qwen2.5-1.5B-Instruct / Introduction",
+      "line_start": 34,
+      "line_end": 34,
+      "excerpt": "For more details, please refer to our [blog](https://qwenlm.github.io/blog/qwen2.5/), [GitHub](https://github.com/QwenLM/Qwen2.5), and [Documentation](https://qwen.readthedocs.io/en/latest/).",
+      "rationale": "模型卡给出官方项目资料入口，但未直接声明该链接提供此模型的实现；旧 Qwen2.5 地址已重定向到同一数字仓库的 Qwen3 名称，保留别名。"
+    },
+    {
+      "id": "evidence-040",
+      "relation_id": "relation-034",
+      "snapshot_id": "snapshot-model-whisper-tiny",
+      "source_url": "https://huggingface.co/openai/whisper-tiny/blob/169d4a4341b33bc18d8881c4b69c2e104e1cc0af/README.md",
+      "section": "Whisper",
+      "line_start": 167,
+      "line_end": 167,
+      "excerpt": "by Alec Radford et al from OpenAI. The original code repository can be found [here](https://github.com/openai/whisper).",
+      "rationale": "模型卡明确称该链接为 original code repository，确认代码实现关联。"
+    },
+    {
+      "id": "evidence-041",
+      "relation_id": "relation-035",
+      "snapshot_id": "snapshot-model-whisper-small",
+      "source_url": "https://huggingface.co/openai/whisper-small/blob/973afd24965f72e36ca33b3055d56a652f456b4d/README.md",
+      "section": "Whisper",
+      "line_start": 181,
+      "line_end": 181,
+      "excerpt": "by Alec Radford et al from OpenAI. The original code repository can be found [here](https://github.com/openai/whisper).",
+      "rationale": "模型卡明确称该链接为 original code repository，确认代码实现关联。"
+    },
+    {
+      "id": "evidence-042",
+      "relation_id": "relation-036",
+      "snapshot_id": "snapshot-dataset-mldr",
+      "source_url": "https://huggingface.co/datasets/Shitao/MLDR/blob/d67138e705d963e346253a80e59676ddb418810a/README.md",
+      "section": "Evaluation Pipeline",
+      "line_start": 53,
+      "line_end": 53,
+      "excerpt": "We also provide some [scripts](https://github.com/FlagOpen/FlagEmbedding/tree/master/C_MTEB/MLDR) to test dense retrieval, sparse retrieval and colbert retrieval.",
+      "rationale": "数据集卡明确提供 FlagEmbedding/MLDR 中的脚本来测试 dense、sparse 和 ColBERT 检索。"
+    },
+    {
+      "id": "evidence-043",
+      "relation_id": "relation-037",
+      "snapshot_id": "snapshot-dataset-mldr",
+      "source_url": "https://huggingface.co/datasets/Shitao/MLDR/blob/d67138e705d963e346253a80e59676ddb418810a/README.md",
+      "section": "Evaluation Pipeline",
+      "line_start": 52,
+      "line_end": 52,
+      "excerpt": "This task has been merged into [MTEB](https://github.com/embeddings-benchmark/mteb), you can easily use mteb tool to do the evaluation.   ",
+      "rationale": "数据集卡明确说明可以使用 MTEB 工具执行该任务的评估。"
+    },
+    {
+      "id": "evidence-044",
+      "relation_id": "relation-038",
+      "snapshot_id": "snapshot-dataset-gsm8k",
+      "source_url": "https://huggingface.co/datasets/openai/gsm8k/blob/740312add88f781978c0658806c59bc2815b9866/README.md",
+      "section": "Dataset Card for GSM8K / Dataset Description",
+      "line_start": 97,
+      "line_end": 97,
+      "excerpt": "- **Repository:** https://github.com/openai/grade-school-math",
+      "rationale": "数据集卡将该地址列为 Repository，并在数据结构中引用其标注规则，作为数据集实现/配套代码入口。"
+    },
+    {
+      "id": "evidence-045",
+      "relation_id": "relation-005",
+      "snapshot_id": "snapshot-dataset-bge-m3-data",
+      "source_url": "https://huggingface.co/datasets/Shitao/bge-m3-data/blob/a69db8b86e9c1767d193ee0de95e5c4001a71eae/README.md",
+      "section": "Dataset Summary",
+      "line_start": 5,
+      "line_end": 5,
+      "excerpt": "This depository contains all the fine-tuning data for the [bge-m3](https://huggingface.co/BAAI/bge-m3) model, including:",
+      "rationale": "数据集卡反向明确声明这些是 BGE-M3 的微调数据，印证模型卡。"
+    }
+  ],
+  "notes": "manual/reviewed records were explicitly checked against literal primary-source README text; rule/pending records are candidates only."
+}

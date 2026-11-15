@@ -1,0 +1,59 @@
+import {useEffect,useMemo,useRef,useState} from 'react';
+import {Link} from 'react-router-dom';
+import {ArrowRight,ArrowUpRight,ChevronRight,Code2,ExternalLink,FileText,Info,Network,X} from 'lucide-react';
+import {useApi} from './api';
+import {date,number,roleLabels} from './types';
+import type {Entity,EvidenceData,GraphData,Relation} from './types';
+import {Empty,ErrorState,KindBadge,KindIcon,Loading,ReviewBadge,taskName} from './ui';
+
+export function NodeInspector({entity,graph,onClose,onNode,onEvidence,onFocus}:{entity:Entity;graph:GraphData;onClose:()=>void;onNode:(e:Entity)=>void;onEvidence:(id:string)=>void;onFocus:()=>void}){
+ const incident=graph.edges.filter(r=>r.source_id===entity.id||r.target_id===entity.id);
+ const lookup=new Map(graph.nodes.map(e=>[e.id,e]));
+ const grouped=new Map<string,Relation[]>();
+ incident.forEach(r=>{const key=r.source_id===entity.id?r.target_id:r.source_id;grouped.set(key,[...(grouped.get(key)||[]),r]);});
+ return <><div className="inspector-heading"><span>资源详情</span><button className="icon-button" aria-label="关闭详情" onClick={onClose}><X size={17}/></button></div>
+ <div className="inspector-content node-content"><KindBadge kind={entity.kind}/><h2 className="entity-title">{entity.external_id}</h2><p className="entity-description">{entity.description||'暂无公开描述'}</p>
+ <div className="metadata-grid"><span>发布者<strong>{entity.namespace}</strong></span><span>{entity.kind==='repository'?'Stars':'任务类型'}<strong>{entity.kind==='repository'?number(entity.metadata.stars):taskName(entity.task)}</strong></span></div>
+ <div className="node-actions"><Link className="button primary" to={`/entities/${entity.id}`}>完整详情<ArrowUpRight size={15}/></Link><button className="button" onClick={onFocus}><Network size={15}/>聚焦资源</button></div>
+ <div className="panel-section-title">关联资源<span>{grouped.size} 个 · {incident.length} 条关系</span></div>
+ {grouped.size?[...grouped].map(([key,relations])=>{const neighbor=lookup.get(key)!;return <div className="neighbor-row" key={key}><button className="neighbor-name" onClick={()=>onNode(neighbor)}><span className={`mini-kind ${neighbor.kind}`}><KindIcon kind={neighbor.kind} size={15}/></span><strong>{neighbor.external_id}</strong><ChevronRight size={14}/></button><div className="neighbor-meta"><span>{[...new Set(relations.map(r=>roleLabels[r.role]))].join(' · ')}</span><button onClick={()=>onEvidence(relations[0].id)} aria-label={`查看与 ${neighbor.external_id} 的关联证据`}>查看证据<ArrowRight size={12}/></button></div></div>;}):<Empty text="当前视图中没有关联" hint="可以调整筛选条件或查看完整资源详情。"/>}
+ <a className="source-link" href={entity.url} target="_blank" rel="noreferrer">打开原始资源<ExternalLink size={13}/></a></div></>;
+}
+
+export function EvidencePanel({id,onClose,relations,onRoleChange}:{id:string;onClose:()=>void;relations?:Relation[];onRoleChange?:(id:string)=>void}){
+ const [activeId,setActiveId]=useState(id);
+ useEffect(()=>setActiveId(id),[id]);
+ const effectiveId=onRoleChange?id:activeId;
+ const evidence=useApi<EvidenceData>(`/api/relations/${encodeURIComponent(effectiveId)}/evidence`);
+ const keyboardTarget=useRef<string|null>(null);
+ useEffect(()=>{if(!evidence.loading&&evidence.data&&keyboardTarget.current){document.getElementById(`relation-tab-${keyboardTarget.current}`)?.focus();keyboardTarget.current=null;}},[evidence.loading,evidence.data]);
+ const sourceRelations=useApi<{items:Relation[]}>(!relations&&evidence.data?`/api/entities/${evidence.data.source.id}/relations?review_status=all`:null);
+ const pair=useMemo(()=>{
+  if(!evidence.data)return [];
+  const current=evidence.data.relation;
+  const all=relations??sourceRelations.data?.items??[current];
+  const order=Object.keys(roleLabels);
+  return all.filter(r=>r.source_id===current.source_id&&r.target_id===current.target_id).sort((a,b)=>order.indexOf(a.role)-order.indexOf(b.role));
+ },[evidence.data,relations,sourceRelations.data]);
+ const changeRole=(next:string)=>{setActiveId(next);onRoleChange?.(next);};
+ const items=useMemo(()=>[...(evidence.data?.items??[])].sort((a,b)=>{
+  const score=(e:typeof a)=>/git clone|from .+ import|pip install/.test(e.excerpt)?10:0;
+  return score(b)-score(a)||a.line_start-b.line_start;
+ }),[evidence.data]);
+ return <><div className="inspector-heading"><span>关联详情</span><button className="icon-button" aria-label="关闭证据" onClick={onClose}><X size={17}/></button></div>
+ {evidence.loading?<Loading/>:evidence.error?<ErrorState message={evidence.error} retry={evidence.retry}/>:evidence.data&&<div className="evidence-content">
+  <div className="relation-overview"><div className="relation-route"><span className={`mini-kind ${evidence.data.source.kind}`}><KindIcon kind={evidence.data.source.kind}/></span><Link to={`/entities/${evidence.data.source.id}`} title={evidence.data.source.external_id}>{evidence.data.source.name}</Link><ArrowRight size={16}/><span className={`mini-kind ${evidence.data.target.kind}`}><KindIcon kind={evidence.data.target.kind}/></span><Link to={`/entities/${evidence.data.target.id}`} title={evidence.data.target.external_id}>{evidence.data.target.name}</Link></div>
+  <div className="relation-tabs" role="tablist" aria-label="关联角色">{pair.map((r,index)=><button id={`relation-tab-${r.id}`} key={r.id} role="tab" aria-selected={effectiveId===r.id} aria-controls="relation-evidence-body" tabIndex={effectiveId===r.id?0:-1} className={effectiveId===r.id?'active':''} onClick={()=>changeRole(r.id)} onKeyDown={event=>{if(event.key==='ArrowRight'||event.key==='ArrowLeft'){event.preventDefault();const next=pair[(index+(event.key==='ArrowRight'?1:pair.length-1))%pair.length];keyboardTarget.current=next.id;changeRole(next.id);}}}>{roleLabels[r.role]}</button>)}</div>
+  <p className="relationship-explanation">{items[0]?.rationale}</p></div>
+  <div id="relation-evidence-body" role="tabpanel" aria-labelledby={`relation-tab-${effectiveId}`} className="evidence-body"><div className="evidence-body-heading"><span><FileText size={14}/>原文证据</span><ReviewBadge status={evidence.data.relation.review_status}/></div>
+  {items[0]&&<EvidenceExcerpt item={items[0]}/>}
+  {items.length>1&&<details className="more-evidence"><summary>另有 {items.length-1} 条原文依据</summary>{items.slice(1).map(item=><EvidenceExcerpt key={item.id} item={item}/>)}</details>}
+  <div className="evidence-method"><Info size={14}/><span>{evidence.data.relation.method==='manual'?'已按原文逐条核验':'规则识别候选，待进一步核验'}。证据来自本地保存的公开文档快照。</span></div>
+  <Link className="button full target-detail" to={`/entities/${evidence.data.target.id}`}>{evidence.data.target.kind==='repository'?<Code2 size={15}/>:<KindIcon kind={evidence.data.target.kind}/>}查看{evidence.data.target.kind==='repository'?'仓库':'资源'}详情<ArrowUpRight size={14}/></Link>
+  </div></div>}</>;
+}
+
+function EvidenceExcerpt({item}:{item:EvidenceData['items'][number]}){
+ const section=item.section.split(' / ').at(-1)?.replace(/\[([^\]]+)\]\([^)]*\)/g,'$1')||'README';
+ return <section className="evidence-item"><pre>{item.excerpt}</pre><div className="evidence-source-line"><span><FileText size={13}/>README.md</span><span title={item.section}>{section}</span></div><dl className="source-details"><dt>原文位置</dt><dd>第 {item.line_start}{item.line_end!==item.line_start?`–${item.line_end}`:''} 行</dd><dt>来源版本</dt><dd className="mono" title={item.revision||''}>{item.revision?.slice(0,12)||'未获取'}</dd><dt>采集日期</dt><dd>{date(item.collected_at)}</dd></dl><a className="read-original" href={item.source_url} target="_blank" rel="noreferrer">阅读原始文档<ExternalLink size={13}/></a></section>;
+}

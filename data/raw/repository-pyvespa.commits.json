@@ -1,0 +1,89 @@
+[
+  {
+    "sha": "50805651fc213c28323b0a74e6d7cacfc17282ee",
+    "node_id": "C_kwDOECr2wtoAKDUwODA1NjUxZmMyMTNjMjgzMjNiMGE3NGU2ZDdjYWNmYzE3MjgyZWU",
+    "commit": {
+      "author": {
+        "name": "Brage Kvamme",
+        "email": "91749638+BrageHK@users.noreply.github.com",
+        "date": "2026-11-13T11:18:38Z"
+      },
+      "committer": {
+        "name": "GitHub",
+        "email": "noreply@github.com",
+        "date": "2026-11-13T11:18:38Z"
+      },
+      "message": "Merge pull request #1403 from vespa-engine/bragehk/bump",
+      "tree": {
+        "sha": "ed3403e4f46343b77721a93248a339f1102b05e7",
+        "url": "https://api.github.com/repos/vespa-engine/pyvespa/git/trees/ed3403e4f46343b77721a93248a339f1102b05e7"
+      },
+      "url": "https://api.github.com/repos/vespa-engine/pyvespa/git/commits/50805651fc213c28323b0a74e6d7cacfc17282ee",
+      "comment_count": 0,
+      "verification": {
+        "verified": true,
+        "reason": "valid",
+        "signature": "-----BEGIN PGP SIGNATURE-----\n\nwsFcBAABCAAQBQJq9vIOCRC1aQ7uu5UhlAAA71QQAHg3qcgADKHWc4KrW75o94vS\n0dhTDGOx3pnQw9H6/1rBN5L0nqd+Lthj2H6uyVEaqHB5bO4ZOFD3uhVeU0a3b/r8\nP59y0xLNczygEE47tZt7XMPCAduH0tGfRlBHeHcKhZ7jtIkF4sH76ac9WESJb/nI\nkJcDS/64AqmsOkHEhxM9wsFwW+6XIwRlpGhGmoZuCavHmS2sLINYciNd1uXc44+E\nRJVXXOBFanW0fgZoJZrKPeHEhbzmt8WYADRO02fiRaW2BAn6wQdbKKO1RFVSYMjX\ncyqlezpYwHb7TvCwS6wRlCcHMuk0cJl0r41OnX6ztiEBv8QUseY+7u0BuSAhsmNQ\nhrt0Uke0CBmJon10pUANEJ8Ehu4D+wwTEFgY3Il2hhhrgTTYzCIf/q7AaPpd7p7v\nOLgton5yLl0YYdZY7mFPrf3ySvxP9OpXYzwfU9nflnNpnr5VClU47ISieH45iXcZ\nxgA1gfTciUJRyP+LNtBQnj6ATzwDyRMRDJ3ijO9S8OptSCy0Hb/qMKcQlxg4zsPi\n/rPaCFhyWUNVC8U7zUz2hwgbjFcdiIqHZmlLe3c8EWmWGVGWndD2M1UXx01SWRgL\nnrCwp8qD/V/Dv1KVs0JceQeVU/SE7Po8XSFxoT5WfU7ryh5UGhHwUUSLRcKsyvP4\nJNKKJcRu7Rf8hQavxepa\n=rWxk\n-----END PGP SIGNATURE-----\n",
+        "payload": "tree ed3403e4f46343b77721a93248a339f1102b05e7\nparent b597db1d09b8ae6678c9af73d5f57da4500e10c9\nparent 97042ea1c91997cbfa17b086e327ad76d7cb0974\nauthor Brage Kvamme <91749638+BrageHK@users.noreply.github.com> 1794568718 +0100\ncommitter GitHub <noreply@github.com> 1794568718 +0100\n\nMerge pull request #1403 from vespa-engine/bragehk/bump",
+        "verified_at": "2026-11-13T11:18:38Z"
+      }
+    },
+    "url": "https://api.github.com/repos/vespa-engine/pyvespa/commits/50805651fc213c28323b0a74e6d7cacfc17282ee",
+    "html_url": "https://github.com/vespa-engine/pyvespa/commit/50805651fc213c28323b0a74e6d7cacfc17282ee",
+    "comments_url": "https://api.github.com/repos/vespa-engine/pyvespa/commits/50805651fc213c28323b0a74e6d7cacfc17282ee/comments",
+    "author": {
+      "login": "BrageHK",
+      "id": 91749638,
+      "node_id": "U_kgDOBXf9Bg",
+      "avatar_url": "https://avatars.githubusercontent.com/u/91749638?v=4",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/BrageHK",
+      "html_url": "https://github.com/BrageHK",
+      "followers_url": "https://api.github.com/users/BrageHK/followers",
+      "following_url": "https://api.github.com/users/BrageHK/following{/other_user}",
+      "gists_url": "https://api.github.com/users/BrageHK/gists{/gist_id}",
+      "starred_url": "https://api.github.com/users/BrageHK/starred{/owner}{/repo}",
+      "subscriptions_url": "https://api.github.com/users/BrageHK/subscriptions",
+      "organizations_url": "https://api.github.com/users/BrageHK/orgs",
+      "repos_url": "https://api.github.com/users/BrageHK/repos",
+      "events_url": "https://api.github.com/users/BrageHK/events{/privacy}",
+      "received_events_url": "https://api.github.com/users/BrageHK/received_events",
+      "type": "User",
+      "user_view_type": "public",
+      "site_admin": false
+    },
+    "committer": {
+      "login": "web-flow",
+      "id": 19864447,
+      "node_id": "MDQ6VXNlcjE5ODY0NDQ3",
+      "avatar_url": "https://avatars.githubusercontent.com/u/19864447?v=4",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/web-flow",
+      "html_url": "https://github.com/web-flow",
+      "followers_url": "https://api.github.com/users/web-flow/followers",
+      "following_url": "https://api.github.com/users/web-flow/following{/other_user}",
+      "gists_url": "https://api.github.com/users/web-flow/gists{/gist_id}",
+      "starred_url": "https://api.github.com/users/web-flow/starred{/owner}{/repo}",
+      "subscriptions_url": "https://api.github.com/users/web-flow/subscriptions",
+      "organizations_url": "https://api.github.com/users/web-flow/orgs",
+      "repos_url": "https://api.github.com/users/web-flow/repos",
+      "events_url": "https://api.github.com/users/web-flow/events{/privacy}",
+      "received_events_url": "https://api.github.com/users/web-flow/received_events",
+      "type": "User",
+      "user_view_type": "public",
+      "site_admin": false
+    },
+    "parents": [
+      {
+        "sha": "b597db1d09b8ae6678c9af73d5f57da4500e10c9",
+        "url": "https://api.github.com/repos/vespa-engine/pyvespa/commits/b597db1d09b8ae6678c9af73d5f57da4500e10c9",
+        "html_url": "https://github.com/vespa-engine/pyvespa/commit/b597db1d09b8ae6678c9af73d5f57da4500e10c9"
+      },
+      {
+        "sha": "97042ea1c91997cbfa17b086e327ad76d7cb0974",
+        "url": "https://api.github.com/repos/vespa-engine/pyvespa/commits/97042ea1c91997cbfa17b086e327ad76d7cb0974",
+        "html_url": "https://github.com/vespa-engine/pyvespa/commit/97042ea1c91997cbfa17b086e327ad76d7cb0974"
+      }
+    ]
+  }
+]

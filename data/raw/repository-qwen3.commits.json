@@ -1,0 +1,84 @@
+[
+  {
+    "sha": "7a2f61ffc7a20d47efcd2bf97f6f2bf52729042e",
+    "node_id": "C_kwDOLOC78toAKDdhMmY2MWZmYzdhMjBkNDdlZmNkMmJmOTdmNmYyYmY1MjcyOTA0MmU",
+    "commit": {
+      "author": {
+        "name": "kaydenlms",
+        "email": "kayden@lmstudio.ai",
+        "date": "2026-01-09T03:05:46Z"
+      },
+      "committer": {
+        "name": "GitHub",
+        "email": "noreply@github.com",
+        "date": "2026-01-09T03:05:46Z"
+      },
+      "message": "Add LM Studio md file and add link into navigation (#1800)\n\n* Add LM Studio md file and add link into navigation\n\n* Minor phrasing revisions\n\n* Update lmstudio.md\n\n---------\n\nCo-authored-by: Ren Xuancheng <jklj077@users.noreply.github.com>",
+      "tree": {
+        "sha": "92f96469eca1cf019d72be28bf5fed4a9600a164",
+        "url": "https://api.github.com/repos/QwenLM/Qwen3/git/trees/92f96469eca1cf019d72be28bf5fed4a9600a164"
+      },
+      "url": "https://api.github.com/repos/QwenLM/Qwen3/git/commits/7a2f61ffc7a20d47efcd2bf97f6f2bf52729042e",
+      "comment_count": 0,
+      "verification": {
+        "verified": true,
+        "reason": "valid",
+        "signature": "-----BEGIN PGP SIGNATURE-----\n\nwsFcBAABCAAQBQJpYHCKCRC1aQ7uu5UhlAAAiQ0QAHzZIk7A7S5sfPMjTeu0EdJU\nQJtg4r3+bvE0efWC1O5CgO8BSVx2ubH10CicnM9m03Q9NtQXZg1KOAC4w8wbRYBJ\nvL1jLyUxs/ycoAp3QOobhLvpWaiOKm4XS6GcEyKGpbiYs2Y453T+BNOTSWW/MLOn\nc4BQWCLJOJYGFE1gSNXFMPaCj4nvz4gkBvYFcj/WzmbBYCe+GUqSHjXKI4gBCr0k\nyLrXs0vKgg2VbIdpJHfhL9lePLKLvqX3FLtsILhOndNwjNAiBxEeEZAgogog+WF+\nsm2PyRd7l1gCPYlB9iAegw83L/DgnlFa1+vAXTn0inJ4vmdeT3/ua8wDT6FLE5wR\nlbERz3aNDpC/n60wA06dmhGx7USUjDyF55dufQNAEi/y59uHIHX0q9JprbDaR5Q7\nolQ9UhuLepe4H87dlxtpl9b8q8HzZXM5wtCtddQi80To3Ayw5Xcj/cg1Ciwpm6bN\nzhuAJoYE5EvokKOVdlMDuS8s0FR2RwTBpJtDg0tRyMFhcqHyrQ1+KBhfnRzZcBpp\nuZwC8H/QYdYeI+r7kdPVZNzunpP46wdA706YNn1eINCOxmmIILiSuQUAHUUvfxwL\n8t6Oj4lOluGwYOEVkikfj4eoenG2pBB2uIGQdQsMB2aVT6X4g8LtLHIuBesDed2E\nh74Qwu0+PnnPnFLyUp2f\n=B4Zl\n-----END PGP SIGNATURE-----\n",
+        "payload": "tree 92f96469eca1cf019d72be28bf5fed4a9600a164\nparent fbf3bc853789c8a948b223c2b9dc22494a264d70\nauthor kaydenlms <kayden@lmstudio.ai> 1767927946 -0500\ncommitter GitHub <noreply@github.com> 1767927946 +0800\n\nAdd LM Studio md file and add link into navigation (#1800)\n\n* Add LM Studio md file and add link into navigation\n\n* Minor phrasing revisions\n\n* Update lmstudio.md\n\n---------\n\nCo-authored-by: Ren Xuancheng <jklj077@users.noreply.github.com>",
+        "verified_at": "2026-01-09T03:05:47Z"
+      }
+    },
+    "url": "https://api.github.com/repos/QwenLM/Qwen3/commits/7a2f61ffc7a20d47efcd2bf97f6f2bf52729042e",
+    "html_url": "https://github.com/QwenLM/Qwen3/commit/7a2f61ffc7a20d47efcd2bf97f6f2bf52729042e",
+    "comments_url": "https://api.github.com/repos/QwenLM/Qwen3/commits/7a2f61ffc7a20d47efcd2bf97f6f2bf52729042e/comments",
+    "author": {
+      "login": "kaydenlms",
+      "id": 249368256,
+      "node_id": "U_kgDODt0OwA",
+      "avatar_url": "https://avatars.githubusercontent.com/u/249368256?v=4",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/kaydenlms",
+      "html_url": "https://github.com/kaydenlms",
+      "followers_url": "https://api.github.com/users/kaydenlms/followers",
+      "following_url": "https://api.github.com/users/kaydenlms/following{/other_user}",
+      "gists_url": "https://api.github.com/users/kaydenlms/gists{/gist_id}",
+      "starred_url": "https://api.github.com/users/kaydenlms/starred{/owner}{/repo}",
+      "subscriptions_url": "https://api.github.com/users/kaydenlms/subscriptions",
+      "organizations_url": "https://api.github.com/users/kaydenlms/orgs",
+      "repos_url": "https://api.github.com/users/kaydenlms/repos",
+      "events_url": "https://api.github.com/users/kaydenlms/events{/privacy}",
+      "received_events_url": "https://api.github.com/users/kaydenlms/received_events",
+      "type": "User",
+      "user_view_type": "public",
+      "site_admin": false
+    },
+    "committer": {
+      "login": "web-flow",
+      "id": 19864447,
+      "node_id": "MDQ6VXNlcjE5ODY0NDQ3",
+      "avatar_url": "https://avatars.githubusercontent.com/u/19864447?v=4",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/web-flow",
+      "html_url": "https://github.com/web-flow",
+      "followers_url": "https://api.github.com/users/web-flow/followers",
+      "following_url": "https://api.github.com/users/web-flow/following{/other_user}",
+      "gists_url": "https://api.github.com/users/web-flow/gists{/gist_id}",
+      "starred_url": "https://api.github.com/users/web-flow/starred{/owner}{/repo}",
+      "subscriptions_url": "https://api.github.com/users/web-flow/subscriptions",
+      "organizations_url": "https://api.github.com/users/web-flow/orgs",
+      "repos_url": "https://api.github.com/users/web-flow/repos",
+      "events_url": "https://api.github.com/users/web-flow/events{/privacy}",
+      "received_events_url": "https://api.github.com/users/web-flow/received_events",
+      "type": "User",
+      "user_view_type": "public",
+      "site_admin": false
+    },
+    "parents": [
+      {
+        "sha": "fbf3bc853789c8a948b223c2b9dc22494a264d70",
+        "url": "https://api.github.com/repos/QwenLM/Qwen3/commits/fbf3bc853789c8a948b223c2b9dc22494a264d70",
+        "html_url": "https://github.com/QwenLM/Qwen3/commit/fbf3bc853789c8a948b223c2b9dc22494a264d70"
+      }
+    ]
+  }
+]

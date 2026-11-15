@@ -1,0 +1,17 @@
+.venv/
+frontend/node_modules/
+frontend/dist/
+__pycache__/
+.pytest_cache/
+*.pyc
+data/*.db-wal
+data/*.db-shm
+.env
+logs/
+.sites-runtime/
+frontend/.sites-runtime/
+frontend/*.tsbuildinfo
+data/cache/
+data/validation/
+.ui-backup/
+

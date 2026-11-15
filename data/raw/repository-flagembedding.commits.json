@@ -1,0 +1,89 @@
+[
+  {
+    "sha": "897baa67c0ffddbfccf4e6776ff55310d67809d4",
+    "node_id": "C_kwDOKCZFA9oAKDg5N2JhYTY3YzBmZmRkYmZjY2Y0ZTY3NzZmZjU1MzEwZDY3ODA5ZDQ",
+    "commit": {
+      "author": {
+        "name": "Jianlyu Chen",
+        "email": "2512674094@qq.com",
+        "date": "2026-10-27T09:47:45Z"
+      },
+      "committer": {
+        "name": "GitHub",
+        "email": "noreply@github.com",
+        "date": "2026-10-27T09:47:45Z"
+      },
+      "message": "Merge pull request #1618 from lnxtree/master\n\nfeat: Add hard negative mining script",
+      "tree": {
+        "sha": "26a2b9c47559a88a4ef976afde63f65ed6361270",
+        "url": "https://api.github.com/repos/FlagOpen/FlagEmbedding/git/trees/26a2b9c47559a88a4ef976afde63f65ed6361270"
+      },
+      "url": "https://api.github.com/repos/FlagOpen/FlagEmbedding/git/commits/897baa67c0ffddbfccf4e6776ff55310d67809d4",
+      "comment_count": 0,
+      "verification": {
+        "verified": true,
+        "reason": "valid",
+        "signature": "-----BEGIN PGP SIGNATURE-----\n\nwsFcBAABCAAQBQJq4HNBCRC1aQ7uu5UhlAAAkwAQACWaHpn+eUDvRhCT2XWv7Hdf\n+zzzXZhf2Sfh4n0tw1i9ycWJJZvaVFn2tRKmindCs/Gvgj3o6r7rr81ynppN3aNI\nZLl8JNgkhrJSGGWhdZZ71ETdy+v5zYaDLStuVaHDW9312kJ76eCeKvNkNSQswuaB\nfuFduQe6TvDR5azIKCRTP2k0vDFjdYnFmuVrPqJjPH0ZSDoUkD8wV0SZ14ipnu03\n3waNvOwRtpsEIiM7XziUiXl7jGIecqsCcKLz5PJugsILYPuml3en5uhpA1kzB4gV\nfC5tIwLbSCOmhOk0tyy4EL31sVHSmGgImPz8dDekGHr130hKS1D8MXrxxxsiFL0E\nQ9CvwVAaNVa0oFi1FDfWPG14t/PgMLet0a3neMvEqqXPCLF44Vumf0TCS9pZsPUb\n2say0cUhx1gHc68bx2KbLGFY/Eysb4B/bdM+GTBAteM5F67vjObAUCBMAygA27xf\nz3JknHpz9AxJhEFLFoUQONw83y9xbuocz6OcvEHEPTSaNQK08fzcO43Kh9FSpaGs\n7V1EkquvpDyk2fk6Ic8iNA0NXJ4rBVDwsJ3tPDJoWyDgEeX0llmU58tkcRIFB80b\nYiyYLghHGh03z+mgrPfbffvVDTMxDLsA5aFoxehMxg/n03jUylD6tN6iyRmix6GN\ng6JNP/TS0cbUV/u/27g/\n=pGzM\n-----END PGP SIGNATURE-----\n",
+        "payload": "tree 26a2b9c47559a88a4ef976afde63f65ed6361270\nparent fd1a2bdf69488ffebe0327999d4400d8c8058a0b\nparent c6e3a062a1841f47f73cb944374cc775f5a9fe0d\nauthor Jianlyu Chen <2512674094@qq.com> 1793094465 +0800\ncommitter GitHub <noreply@github.com> 1793094465 +0800\n\nMerge pull request #1618 from lnxtree/master\n\nfeat: Add hard negative mining script",
+        "verified_at": "2026-10-27T09:47:45Z"
+      }
+    },
+    "url": "https://api.github.com/repos/FlagOpen/FlagEmbedding/commits/897baa67c0ffddbfccf4e6776ff55310d67809d4",
+    "html_url": "https://github.com/FlagOpen/FlagEmbedding/commit/897baa67c0ffddbfccf4e6776ff55310d67809d4",
+    "comments_url": "https://api.github.com/repos/FlagOpen/FlagEmbedding/commits/897baa67c0ffddbfccf4e6776ff55310d67809d4/comments",
+    "author": {
+      "login": "hanhainebula",
+      "id": 84890383,
+      "node_id": "MDQ6VXNlcjg0ODkwMzgz",
+      "avatar_url": "https://avatars.githubusercontent.com/u/84890383?v=4",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/hanhainebula",
+      "html_url": "https://github.com/hanhainebula",
+      "followers_url": "https://api.github.com/users/hanhainebula/followers",
+      "following_url": "https://api.github.com/users/hanhainebula/following{/other_user}",
+      "gists_url": "https://api.github.com/users/hanhainebula/gists{/gist_id}",
+      "starred_url": "https://api.github.com/users/hanhainebula/starred{/owner}{/repo}",
+      "subscriptions_url": "https://api.github.com/users/hanhainebula/subscriptions",
+      "organizations_url": "https://api.github.com/users/hanhainebula/orgs",
+      "repos_url": "https://api.github.com/users/hanhainebula/repos",
+      "events_url": "https://api.github.com/users/hanhainebula/events{/privacy}",
+      "received_events_url": "https://api.github.com/users/hanhainebula/received_events",
+      "type": "User",
+      "user_view_type": "public",
+      "site_admin": false
+    },
+    "committer": {
+      "login": "web-flow",
+      "id": 19864447,
+      "node_id": "MDQ6VXNlcjE5ODY0NDQ3",
+      "avatar_url": "https://avatars.githubusercontent.com/u/19864447?v=4",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/web-flow",
+      "html_url": "https://github.com/web-flow",
+      "followers_url": "https://api.github.com/users/web-flow/followers",
+      "following_url": "https://api.github.com/users/web-flow/following{/other_user}",
+      "gists_url": "https://api.github.com/users/web-flow/gists{/gist_id}",
+      "starred_url": "https://api.github.com/users/web-flow/starred{/owner}{/repo}",
+      "subscriptions_url": "https://api.github.com/users/web-flow/subscriptions",
+      "organizations_url": "https://api.github.com/users/web-flow/orgs",
+      "repos_url": "https://api.github.com/users/web-flow/repos",
+      "events_url": "https://api.github.com/users/web-flow/events{/privacy}",
+      "received_events_url": "https://api.github.com/users/web-flow/received_events",
+      "type": "User",
+      "user_view_type": "public",
+      "site_admin": false
+    },
+    "parents": [
+      {
+        "sha": "fd1a2bdf69488ffebe0327999d4400d8c8058a0b",
+        "url": "https://api.github.com/repos/FlagOpen/FlagEmbedding/commits/fd1a2bdf69488ffebe0327999d4400d8c8058a0b",
+        "html_url": "https://github.com/FlagOpen/FlagEmbedding/commit/fd1a2bdf69488ffebe0327999d4400d8c8058a0b"
+      },
+      {
+        "sha": "c6e3a062a1841f47f73cb944374cc775f5a9fe0d",
+        "url": "https://api.github.com/repos/FlagOpen/FlagEmbedding/commits/c6e3a062a1841f47f73cb944374cc775f5a9fe0d",
+        "html_url": "https://github.com/FlagOpen/FlagEmbedding/commit/c6e3a062a1841f47f73cb944374cc775f5a9fe0d"
+      }
+    ]
+  }
+]

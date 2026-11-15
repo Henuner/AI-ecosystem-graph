@@ -1,0 +1,152 @@
+{
+  "model-bge-m3": [
+    "https://github.com/FlagOpen/FlagEmbedding",
+    "https://github.com/FlagOpen/FlagEmbedding.git",
+    "https://github.com/FlagOpen/FlagEmbedding/tree/master/C_MTEB/MKQA",
+    "https://github.com/FlagOpen/FlagEmbedding/tree/master/C_MTEB/MLDR",
+    "https://github.com/FlagOpen/FlagEmbedding/tree/master/C_MTEB/MLDR#bm25-baseline",
+    "https://github.com/FlagOpen/FlagEmbedding/tree/master/FlagEmbedding/BGE_M3",
+    "https://github.com/FlagOpen/FlagEmbedding/tree/master/FlagEmbedding/baai_general_embedding#usage",
+    "https://github.com/FlagOpen/FlagEmbedding/tree/master/FlagEmbedding/llm_reranker",
+    "https://github.com/FlagOpen/FlagEmbedding/tree/master/FlagEmbedding/reranker",
+    "https://github.com/FlagOpen/FlagEmbedding/tree/master/examples/finetune",
+    "https://github.com/FlagOpen/FlagEmbedding/tree/master/examples/unified_finetune",
+    "https://github.com/Yannael/multilingual-embeddings",
+    "https://github.com/castorini/pyserini",
+    "https://github.com/milvus-io/pymilvus/blob/master/examples/hello_hybrid_sparse_dense.py",
+    "https://github.com/staoxiao/RetroMAE",
+    "https://github.com/texttron/tevatron",
+    "https://github.com/vespa-engine/pyvespa/blob/master/docs/sphinx/source/examples/mother-of-all-embedding-models-cloud.ipynb"
+  ],
+  "model-bge-large-en-v1-5": [
+    "https://github.com/FlagOpen/FlagEmbedding",
+    "https://github.com/FlagOpen/FlagEmbedding/blob/master/C_MTEB",
+    "https://github.com/FlagOpen/FlagEmbedding/blob/master/C_MTEB/",
+    "https://github.com/FlagOpen/FlagEmbedding/blob/master/C_MTEB/README.md",
+    "https://github.com/FlagOpen/FlagEmbedding/blob/master/FlagEmbedding/BGE_M3/BGE_M3.pdf",
+    "https://github.com/FlagOpen/FlagEmbedding/blob/master/FlagEmbedding/baai_general_embedding/README.md",
+    "https://github.com/FlagOpen/FlagEmbedding/blob/master/LICENSE",
+    "https://github.com/FlagOpen/FlagEmbedding/blob/master/README_zh.md",
+    "https://github.com/FlagOpen/FlagEmbedding/tree/master#model-list",
+    "https://github.com/FlagOpen/FlagEmbedding/tree/master/C_MTEB",
+    "https://github.com/FlagOpen/FlagEmbedding/tree/master/FlagEmbedding/BGE_M3",
+    "https://github.com/FlagOpen/FlagEmbedding/tree/master/FlagEmbedding/BGE_M3#usage",
+    "https://github.com/FlagOpen/FlagEmbedding/tree/master/FlagEmbedding/baai_general_embedding",
+    "https://github.com/FlagOpen/FlagEmbedding/tree/master/FlagEmbedding/llm_embedder",
+    "https://github.com/FlagOpen/FlagEmbedding/tree/master/FlagEmbedding/reranker",
+    "https://github.com/FlagOpen/FlagEmbedding/tree/master/LM_Cocktail",
+    "https://github.com/FlagOpen/FlagEmbedding/tree/master/Long_LLM/activation_beacon",
+    "https://github.com/FlagOpen/FlagEmbedding/tree/master/examples/finetune",
+    "https://github.com/FlagOpen/FlagEmbedding/tree/master/examples/finetune#hard-negatives",
+    "https://github.com/FlagOpen/FlagEmbedding/tree/master/examples/pretrain",
+    "https://github.com/FlagOpen/FlagEmbedding/tree/master/examples/reranker",
+    "https://github.com/michaelfeil/infinity",
+    "https://github.com/staoxiao/RetroMAE"
+  ],
+  "model-bge-small-en-v1-5": [
+    "https://github.com/FlagOpen/FlagEmbedding",
+    "https://github.com/FlagOpen/FlagEmbedding/blob/master/C_MTEB",
+    "https://github.com/FlagOpen/FlagEmbedding/blob/master/C_MTEB/",
+    "https://github.com/FlagOpen/FlagEmbedding/blob/master/C_MTEB/README.md",
+    "https://github.com/FlagOpen/FlagEmbedding/blob/master/FlagEmbedding/BGE_M3/BGE_M3.pdf",
+    "https://github.com/FlagOpen/FlagEmbedding/blob/master/FlagEmbedding/baai_general_embedding/README.md",
+    "https://github.com/FlagOpen/FlagEmbedding/blob/master/LICENSE",
+    "https://github.com/FlagOpen/FlagEmbedding/blob/master/README_zh.md",
+    "https://github.com/FlagOpen/FlagEmbedding/tree/master#model-list",
+    "https://github.com/FlagOpen/FlagEmbedding/tree/master/C_MTEB",
+    "https://github.com/FlagOpen/FlagEmbedding/tree/master/FlagEmbedding/BGE_M3",
+    "https://github.com/FlagOpen/FlagEmbedding/tree/master/FlagEmbedding/BGE_M3#usage",
+    "https://github.com/FlagOpen/FlagEmbedding/tree/master/FlagEmbedding/baai_general_embedding",
+    "https://github.com/FlagOpen/FlagEmbedding/tree/master/FlagEmbedding/llm_embedder",
+    "https://github.com/FlagOpen/FlagEmbedding/tree/master/FlagEmbedding/reranker",
+    "https://github.com/FlagOpen/FlagEmbedding/tree/master/LM_Cocktail",
+    "https://github.com/FlagOpen/FlagEmbedding/tree/master/Long_LLM/activation_beacon",
+    "https://github.com/FlagOpen/FlagEmbedding/tree/master/examples/finetune",
+    "https://github.com/FlagOpen/FlagEmbedding/tree/master/examples/finetune#hard-negatives",
+    "https://github.com/FlagOpen/FlagEmbedding/tree/master/examples/pretrain",
+    "https://github.com/FlagOpen/FlagEmbedding/tree/master/examples/reranker",
+    "https://github.com/michaelfeil/infinity",
+    "https://github.com/staoxiao/RetroMAE"
+  ],
+  "model-bge-base-en-v1-5": [
+    "https://github.com/FlagOpen/FlagEmbedding",
+    "https://github.com/FlagOpen/FlagEmbedding/blob/master/C_MTEB",
+    "https://github.com/FlagOpen/FlagEmbedding/blob/master/C_MTEB/",
+    "https://github.com/FlagOpen/FlagEmbedding/blob/master/C_MTEB/README.md",
+    "https://github.com/FlagOpen/FlagEmbedding/blob/master/FlagEmbedding/BGE_M3/BGE_M3.pdf",
+    "https://github.com/FlagOpen/FlagEmbedding/blob/master/FlagEmbedding/baai_general_embedding/README.md",
+    "https://github.com/FlagOpen/FlagEmbedding/blob/master/LICENSE",
+    "https://github.com/FlagOpen/FlagEmbedding/blob/master/README_zh.md",
+    "https://github.com/FlagOpen/FlagEmbedding/tree/master#model-list",
+    "https://github.com/FlagOpen/FlagEmbedding/tree/master/C_MTEB",
+    "https://github.com/FlagOpen/FlagEmbedding/tree/master/FlagEmbedding/BGE_M3",
+    "https://github.com/FlagOpen/FlagEmbedding/tree/master/FlagEmbedding/BGE_M3#usage",
+    "https://github.com/FlagOpen/FlagEmbedding/tree/master/FlagEmbedding/baai_general_embedding",
+    "https://github.com/FlagOpen/FlagEmbedding/tree/master/FlagEmbedding/llm_embedder",
+    "https://github.com/FlagOpen/FlagEmbedding/tree/master/FlagEmbedding/reranker",
+    "https://github.com/FlagOpen/FlagEmbedding/tree/master/LM_Cocktail",
+    "https://github.com/FlagOpen/FlagEmbedding/tree/master/Long_LLM/activation_beacon",
+    "https://github.com/FlagOpen/FlagEmbedding/tree/master/examples/finetune",
+    "https://github.com/FlagOpen/FlagEmbedding/tree/master/examples/finetune#hard-negatives",
+    "https://github.com/FlagOpen/FlagEmbedding/tree/master/examples/pretrain",
+    "https://github.com/FlagOpen/FlagEmbedding/tree/master/examples/reranker",
+    "https://github.com/michaelfeil/infinity",
+    "https://github.com/staoxiao/RetroMAE"
+  ],
+  "model-bge-small-zh-v1-5": [
+    "https://github.com/FlagOpen/FlagEmbedding",
+    "https://github.com/FlagOpen/FlagEmbedding/blob/master/C_MTEB",
+    "https://github.com/FlagOpen/FlagEmbedding/blob/master/C_MTEB/",
+    "https://github.com/FlagOpen/FlagEmbedding/blob/master/C_MTEB/README.md",
+    "https://github.com/FlagOpen/FlagEmbedding/blob/master/FlagEmbedding/baai_general_embedding/README.md",
+    "https://github.com/FlagOpen/FlagEmbedding/blob/master/LICENSE",
+    "https://github.com/FlagOpen/FlagEmbedding/blob/master/README_zh.md",
+    "https://github.com/FlagOpen/FlagEmbedding/tree/master#model-list",
+    "https://github.com/FlagOpen/FlagEmbedding/tree/master/C_MTEB",
+    "https://github.com/FlagOpen/FlagEmbedding/tree/master/FlagEmbedding/reranker",
+    "https://github.com/FlagOpen/FlagEmbedding/tree/master/examples/finetune",
+    "https://github.com/FlagOpen/FlagEmbedding/tree/master/examples/finetune#hard-negatives",
+    "https://github.com/FlagOpen/FlagEmbedding/tree/master/examples/pretrain",
+    "https://github.com/FlagOpen/FlagEmbedding/tree/master/examples/reranker",
+    "https://github.com/staoxiao/RetroMAE"
+  ],
+  "model-bge-reranker-v2-m3": [
+    "https://github.com/FlagOpen/FlagEmbedding/tree/master",
+    "https://github.com/FlagOpen/FlagEmbedding/tree/master/FlagEmbedding/llm_reranker/toy_finetune_data.jsonl"
+  ],
+  "model-qwen2-5-1-5b-instruct": [
+    "https://github.com/QwenLM/Qwen2.5"
+  ],
+  "model-qwen2-5-0-5b-instruct": [
+    "https://github.com/QwenLM/Qwen2.5"
+  ],
+  "model-whisper-small": [
+    "https://github.com/openai/whisper"
+  ],
+  "model-whisper-tiny": [
+    "https://github.com/openai/whisper"
+  ],
+  "dataset-bge-m3-data": [],
+  "dataset-mldr": [
+    "https://github.com/FlagOpen/FlagEmbedding/tree/master/C_MTEB/MLDR",
+    "https://github.com/embeddings-benchmark/mteb"
+  ],
+  "dataset-gsm8k": [
+    "https://github.com/jon-tow",
+    "https://github.com/openai/grade-school-math",
+    "https://github.com/openai/grade-school-math#calculation-annotations"
+  ],
+  "dataset-ai2-arc": [
+    "https://github.com/huggingface/datasets/blob/master/CONTRIBUTING.md#how-to-contribute-to-the-dataset-cards",
+    "https://github.com/lewtun",
+    "https://github.com/patrickvonplaten",
+    "https://github.com/thomwolf"
+  ],
+  "dataset-squad": [
+    "https://github.com/albertvillanova",
+    "https://github.com/huggingface/datasets/blob/master/CONTRIBUTING.md#how-to-contribute-to-the-dataset-cards",
+    "https://github.com/lewtun",
+    "https://github.com/patrickvonplaten",
+    "https://github.com/thomwolf"
+  ]
+}

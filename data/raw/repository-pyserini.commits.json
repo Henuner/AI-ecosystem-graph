@@ -1,0 +1,84 @@
+[
+  {
+    "sha": "33712371e8964c42fe83faaac4b8f36ebb077839",
+    "node_id": "C_kwDODQ7dxNoAKDMzNzEyMzcxZTg5NjRjNDJmZTgzZmFhYWM0YjhmMzZlYmIwNzc4Mzk",
+    "commit": {
+      "author": {
+        "name": "Jimmy Lin",
+        "email": "jimmylin@uwaterloo.ca",
+        "date": "2026-11-13T16:15:35Z"
+      },
+      "committer": {
+        "name": "GitHub",
+        "email": "noreply@github.com",
+        "date": "2026-11-13T16:15:35Z"
+      },
+      "message": "Add MS MARCO V2.1 document collections to 2CR (#2693)",
+      "tree": {
+        "sha": "31ba98f720573a239fade96ee8bcb2ae517dafe6",
+        "url": "https://api.github.com/repos/castorini/pyserini/git/trees/31ba98f720573a239fade96ee8bcb2ae517dafe6"
+      },
+      "url": "https://api.github.com/repos/castorini/pyserini/git/commits/33712371e8964c42fe83faaac4b8f36ebb077839",
+      "comment_count": 0,
+      "verification": {
+        "verified": true,
+        "reason": "valid",
+        "signature": "-----BEGIN PGP SIGNATURE-----\n\nwsFcBAABCAAQBQJq9zenCRC1aQ7uu5UhlAAAOCAQAG2p4K5Y6Lrke9Inq3HpDtyg\nBlq8H50ruvhHdqxY2S16OK0pAkTVdbxoAsMbyL4X0QwjQWODePwQ4/egE4GYH1Jy\nvnz+lyxfdj7qVrO6s8JAc/cPWrqy0U5UetEdBWJ+eJyjScZ+xokIAGBguaVUN1rz\nG34DOeRssPouC3wtagYD986ae8ub/mIjfE+fTGwVXA2ZqGPFzmygMk9afXlptVQt\nh6Pwb5hxPs/RiJhe8Mh6Ertlqx3YglN8KiQ0+N31kon9SNMv/f1n4r8ls+5PHjLv\n8xYrecl8gr2ND0CytuOPlQRTu/nrBuKLyBkfn4T2sPm3ECGqQ2XXfGwlxqNfCRAf\n/KurBzi4XuFzF81WZhNLwapoYTX0LoAk7dHdNwJe44/Mpn234HYEE+bFICox+6ba\noKeFz0JMv6wmRUWkdbo6KbeBHEfQwGy3eHObBIG/1+HWf3klbczQpkUqERPSa+Mp\nTyOBlANJ+NsDklme6G10R7ZMwFRArVnlsBv8FppyLy995Ie9VX01qIRgXGrLIjLS\ndfcja7/3ONRXXv3gWEiPUttpxCizCaxbDoNnsSDGx+FBGNteQfyurqL/f4VLEonC\ntz7NOJBEOhhHHAZy2StrKuYH/RHTYYMCIkdhdVPNxLCP36Ulj0Nh9f9WG+KmweDK\n5h9In0rZDd/RNh8Q2R5t\n=lyja\n-----END PGP SIGNATURE-----\n",
+        "payload": "tree 31ba98f720573a239fade96ee8bcb2ae517dafe6\nparent 70cf95da2defae71a2cab39136ed77091f781a9b\nauthor Jimmy Lin <jimmylin@uwaterloo.ca> 1794586535 -0500\ncommitter GitHub <noreply@github.com> 1794586535 -0500\n\nAdd MS MARCO V2.1 document collections to 2CR (#2693)",
+        "verified_at": "2026-11-13T16:15:35Z"
+      }
+    },
+    "url": "https://api.github.com/repos/castorini/pyserini/commits/33712371e8964c42fe83faaac4b8f36ebb077839",
+    "html_url": "https://github.com/castorini/pyserini/commit/33712371e8964c42fe83faaac4b8f36ebb077839",
+    "comments_url": "https://api.github.com/repos/castorini/pyserini/commits/33712371e8964c42fe83faaac4b8f36ebb077839/comments",
+    "author": {
+      "login": "lintool",
+      "id": 313837,
+      "node_id": "MDQ6VXNlcjMxMzgzNw==",
+      "avatar_url": "https://avatars.githubusercontent.com/u/313837?v=4",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/lintool",
+      "html_url": "https://github.com/lintool",
+      "followers_url": "https://api.github.com/users/lintool/followers",
+      "following_url": "https://api.github.com/users/lintool/following{/other_user}",
+      "gists_url": "https://api.github.com/users/lintool/gists{/gist_id}",
+      "starred_url": "https://api.github.com/users/lintool/starred{/owner}{/repo}",
+      "subscriptions_url": "https://api.github.com/users/lintool/subscriptions",
+      "organizations_url": "https://api.github.com/users/lintool/orgs",
+      "repos_url": "https://api.github.com/users/lintool/repos",
+      "events_url": "https://api.github.com/users/lintool/events{/privacy}",
+      "received_events_url": "https://api.github.com/users/lintool/received_events",
+      "type": "User",
+      "user_view_type": "public",
+      "site_admin": false
+    },
+    "committer": {
+      "login": "web-flow",
+      "id": 19864447,
+      "node_id": "MDQ6VXNlcjE5ODY0NDQ3",
+      "avatar_url": "https://avatars.githubusercontent.com/u/19864447?v=4",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/web-flow",
+      "html_url": "https://github.com/web-flow",
+      "followers_url": "https://api.github.com/users/web-flow/followers",
+      "following_url": "https://api.github.com/users/web-flow/following{/other_user}",
+      "gists_url": "https://api.github.com/users/web-flow/gists{/gist_id}",
+      "starred_url": "https://api.github.com/users/web-flow/starred{/owner}{/repo}",
+      "subscriptions_url": "https://api.github.com/users/web-flow/subscriptions",
+      "organizations_url": "https://api.github.com/users/web-flow/orgs",
+      "repos_url": "https://api.github.com/users/web-flow/repos",
+      "events_url": "https://api.github.com/users/web-flow/events{/privacy}",
+      "received_events_url": "https://api.github.com/users/web-flow/received_events",
+      "type": "User",
+      "user_view_type": "public",
+      "site_admin": false
+    },
+    "parents": [
+      {
+        "sha": "70cf95da2defae71a2cab39136ed77091f781a9b",
+        "url": "https://api.github.com/repos/castorini/pyserini/commits/70cf95da2defae71a2cab39136ed77091f781a9b",
+        "html_url": "https://github.com/castorini/pyserini/commit/70cf95da2defae71a2cab39136ed77091f781a9b"
+      }
+    ]
+  }
+]
