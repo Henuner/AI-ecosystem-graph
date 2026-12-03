@@ -89,9 +89,9 @@ def create_app(database_url: str | None = None):
                     'target': entity_dict(session.get(Entity, rel.target_id), []), 'items': items}
 
     @application.get('/api/analysis')
-    def analysis():
+    def analysis(include_reference: bool = False, dedup_by_org: bool = False):
         with factory() as session:
-            return analysis_data(session)
+            return analysis_data(session, include_reference=include_reference, dedup_by_org=dedup_by_org)
 
     dist = ROOT / 'frontend/dist'
     if (dist / 'assets').is_dir():

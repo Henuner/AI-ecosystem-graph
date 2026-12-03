@@ -1,7 +1,10 @@
 from __future__ import annotations
 
 import hashlib
+import math
+import statistics
 from collections import Counter
+from datetime import datetime, timezone
 from pathlib import Path
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
@@ -157,22 +160,189 @@ def graph_data(session: Session, center_id=None, roles=None, kinds=None, task=''
             'total_nodes': len(selected), 'truncated': len(selected) > limit, 'limit': limit, 'center_id': center_id}
 
 
-def analysis_data(session: Session):
+def _average_ranks(values: list[float]) -> list[float]:
+    indexed = sorted(enumerate(values), key=lambda pair: pair[1])
+    ranks = [0.0] * len(values)
+    i = 0
+    while i < len(indexed):
+        j = i + 1
+        while j < len(indexed) and indexed[j][1] == indexed[i][1]:
+            j += 1
+        avg_rank = (i + j - 1) / 2.0 + 1.0
+        for k in range(i, j):
+            ranks[indexed[k][0]] = avg_rank
+        i = j
+    return ranks
+
+
+def _pearson_corr(xs: list[float], ys: list[float]) -> float | None:
+    if len(xs) != len(ys) or len(xs) < 2:
+        return None
+    mean_x = sum(xs) / len(xs)
+    mean_y = sum(ys) / len(ys)
+    dx = [x - mean_x for x in xs]
+    dy = [y - mean_y for y in ys]
+    denom_x = sum(v * v for v in dx)
+    denom_y = sum(v * v for v in dy)
+    if denom_x <= 0 or denom_y <= 0:
+        return None
+    r = sum(a * b for a, b in zip(dx, dy)) / math.sqrt(denom_x * denom_y)
+    return max(-1.0, min(1.0, r))
+
+
+def _spearman_corr(xs: list[float], ys: list[float]) -> tuple[float | None, float | None]:
+    n = len(xs)
+    if n < 3 or len(ys) != n:
+        return None, None
+    rho = _pearson_corr(_average_ranks(xs), _average_ranks(ys))
+    if rho is None:
+        return None, None
+    if abs(rho) >= 1.0 - 1e-12:
+        return round(rho, 4), 0.0
+    t_stat = rho * math.sqrt((n - 2) / (1.0 - rho * rho))
+    p_val = min(1.0, max(0.0, math.erfc(abs(t_stat) / math.sqrt(2.0))))
+    return round(rho, 4), round(p_val, 4)
+
+
+def _parse_iso_dt(value: str | None) -> datetime | None:
+    if not value or not isinstance(value, str):
+        return None
+    try:
+        dt = datetime.fromisoformat(value.replace('Z', '+00:00'))
+        return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+    except ValueError:
+        return None
+
+
+def _maintenance_status(meta: dict, ref_dt: datetime) -> str:
+    if meta.get('archived') is True:
+        return 'archived'
+    commit_dt = _parse_iso_dt(meta.get('last_commit_at'))
+    if commit_dt is None:
+        return 'unknown'
+    days = max(0, (ref_dt - commit_dt).days)
+    if days <= 90:
+        return 'active'
+    if days <= 365:
+        return 'moderate'
+    return 'stale'
+
+
+def _stars_summary(rho: float | None, p_val: float | None, quadrant_counts: dict[str, int], count: int) -> str:
+    if count < 3 or rho is None:
+        return '具备 Stars 的仓库数量不足，暂无法给出稳定的秩相关检验。'
+    if rho >= 0.5:
+        trend = 'Stars 与有效支撑规模呈正相关，社区关注度与生态支撑总体较为一致'
+    elif rho >= 0.2:
+        trend = 'Stars 与有效支撑规模呈弱正相关，部分高 Star 仓库在样本中支撑资源有限'
+    elif rho > -0.2:
+        trend = 'Stars 与有效支撑规模相关性较弱，说明高关注度仓库并不总等同于高频生态底座'
+    else:
+        trend = 'Stars 与有效支撑规模未呈现正相关，需关注高支撑低 Star 的隐形基础设施'
+    hidden = quadrant_counts.get('hidden_gem', 0)
+    star_heavy = quadrant_counts.get('star_heavy', 0)
+    p_text = f'（Spearman ρ={rho:.3f}, p={p_val:.3f}）' if p_val is not None else f'（Spearman ρ={rho:.3f}）'
+    return f'{trend}{p_text}；其中识别出 {hidden} 个低 Star 高支撑仓库与 {star_heavy} 个高 Star 低支撑仓库。'
+
+
+def analysis_data(session: Session, include_reference: bool = False, dedup_by_org: bool = False):
     entities, relations = load_data(session)
     lookup = {e.id: e for e in entities}
+    run = session.scalar(select(CollectionRun))
+    ref_dt = _parse_iso_dt((run.payload or {}).get('collected_at') if run else None) or datetime.now(timezone.utc)
+    active_roles = SUPPORT_ROLES | {'reference'} if include_reference else SUPPORT_ROLES
+
     rows = []
     for e in entities:
         if e.kind != 'repository':
             continue
-        sources = {r.source_id for r in relations if r.target_id == e.id and r.review_status == 'reviewed' and r.role in SUPPORT_ROLES}
-        references = {r.source_id for r in relations if r.target_id == e.id and r.review_status == 'reviewed' and r.role == 'reference'}
-        rows.append({**entity_dict(e, relations), 'model_count': sum(lookup[s].kind == 'model' for s in sources),
-                     'dataset_count': sum(lookup[s].kind == 'dataset' for s in sources), 'reference_count': len(references)})
-    rows.sort(key=lambda e: (-e['support_count'], e['external_id']))
+        repo_rels = [r for r in relations if r.target_id == e.id and r.review_status == 'reviewed']
+        sources = {r.source_id for r in repo_rels if r.role in SUPPORT_ROLES}
+        active_sources = {r.source_id for r in repo_rels if r.role in active_roles}
+        references = {r.source_id for r in repo_rels if r.role == 'reference'}
+        effective_support = (
+            len({lookup[s].namespace or s for s in active_sources})
+            if dedup_by_org
+            else len(active_sources)
+        )
+        org_counter = Counter(lookup[s].namespace for s in active_sources if lookup[s].namespace)
+        task_counter = Counter(lookup[s].task or '未标注' for s in active_sources)
+        role_counter = Counter(r.role for r in repo_rels)
+        rows.append({
+            **entity_dict(e, relations),
+            'model_count': sum(lookup[s].kind == 'model' for s in active_sources),
+            'dataset_count': sum(lookup[s].kind == 'dataset' for s in active_sources),
+            'reference_count': len(references),
+            'effective_support': effective_support,
+            'org_count': len(org_counter),
+            'organizations': [{'name': k, 'value': v} for k, v in sorted(org_counter.items(), key=lambda kv: (-kv[1], kv[0]))],
+            'tasks': [{'name': k, 'value': v} for k, v in sorted(task_counter.items(), key=lambda kv: (-kv[1], kv[0]))],
+            'role_counts': {
+                role: role_counter.get(role, 0)
+                for role in ('implementation', 'training_tool', 'evaluation_tool', 'reference')
+            },
+            'maintenance_status': _maintenance_status(e.meta, ref_dt),
+        })
+
+    with_stars = [
+        r for r in rows
+        if isinstance(r['metadata'].get('stars'), (int, float)) and not isinstance(r['metadata'].get('stars'), bool)
+    ]
+    if with_stars:
+        median_stars = float(statistics.median(float(r['metadata']['stars']) for r in with_stars))
+        raw_median_support = float(statistics.median(float(r['effective_support']) for r in with_stars))
+        median_support = raw_median_support if raw_median_support > 0 else 1.0
+    else:
+        median_stars = 0.0
+        median_support = 1.0
+
+    quadrant_counts = Counter()
+    for r in rows:
+        stars_val = r['metadata'].get('stars')
+        if not isinstance(stars_val, (int, float)) or isinstance(stars_val, bool):
+            r['quadrant'] = 'unknown'
+        else:
+            high_stars = float(stars_val) >= median_stars
+            high_support = r['effective_support'] > 0 and float(r['effective_support']) >= median_support
+            if high_stars and high_support:
+                r['quadrant'] = 'core_hub'
+            elif not high_stars and high_support:
+                r['quadrant'] = 'hidden_gem'
+            elif high_stars and not high_support:
+                r['quadrant'] = 'star_heavy'
+            else:
+                r['quadrant'] = 'niche'
+        quadrant_counts[r['quadrant']] += 1
+
+    stars_xs = [float(r['metadata']['stars']) for r in with_stars]
+    support_ys = [float(r['effective_support']) for r in with_stars]
+    spearman_rho, spearman_p = _spearman_corr(stars_xs, support_ys)
+    log_pearson_raw = _pearson_corr([math.log10(x + 1.0) for x in stars_xs], support_ys)
+    log_pearson_r = round(log_pearson_raw, 4) if log_pearson_raw is not None else None
+
+    rows.sort(key=lambda e: (-e['effective_support'], -e['support_count'], e['external_id']))
     tasks = Counter(e.task or '未标注' for e in entities if e.kind != 'repository')
     organizations = Counter(e.namespace or '未标注' for e in entities if e.kind != 'repository')
     roles = Counter(r.role for r in relations if r.review_status == 'reviewed')
-    return {'repositories': rows, 'tasks': [{'name': k, 'value': v} for k, v in tasks.most_common()],
-            'organizations': [{'name': k, 'value': v} for k, v in organizations.most_common()],
-            'roles': dict(roles), 'sample_note': '小样本分析 · 仅统计本次采集并已核验的公开关联，不能代表全站依赖或因果关系。',
-            'support_definition': '实现、训练、评估关系下的不同资源数；同一资源多个角色只计一次，一般参考单列。'}
+    maintenance_summary = Counter(r['maintenance_status'] for r in rows)
+
+    return {
+        'repositories': rows,
+        'tasks': [{'name': k, 'value': v} for k, v in tasks.most_common()],
+        'organizations': [{'name': k, 'value': v} for k, v in organizations.most_common()],
+        'roles': dict(roles),
+        'maintenance_summary': dict(maintenance_summary),
+        'stars_correlation': {
+            'count': len(with_stars),
+            'spearman_rho': spearman_rho,
+            'spearman_p': spearman_p,
+            'log_pearson_r': log_pearson_r,
+            'median_stars': median_stars,
+            'median_support': median_support,
+            'quadrant_counts': dict(quadrant_counts),
+            'summary': _stars_summary(spearman_rho, spearman_p, dict(quadrant_counts), len(with_stars)),
+        },
+        'options': {'include_reference': include_reference, 'dedup_by_org': dedup_by_org},
+        'sample_note': '小样本分析 · 仅统计本次采集并已核验的公开关联，不能代表全站依赖或因果关系。',
+        'support_definition': '实现、训练、评估关系下的不同资源数；同一资源多个角色只计一次，一般参考单列。',
+    }
