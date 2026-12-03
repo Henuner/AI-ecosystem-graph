@@ -8,7 +8,8 @@ from sqlalchemy import select
 from backend.aieco.app import create_app
 from backend.aieco.database import ROOT, Entity, make_engine, session_factory
 from backend.aieco.service import import_snapshot
-from backend.aieco.collector import candidate_links, normalize_github
+from backend.aieco.collector import candidate_links, guess_roles, normalize_github
+from backend.aieco.evaluation import compute_cohens_kappa, evaluate_predictions, export_annotation_template, load_csv_labels
 
 
 @pytest.fixture()
@@ -142,3 +143,76 @@ def test_parser_covers_reference_links_and_code():
     candidates = candidate_links(source)
     assert any(c['slug'] == 'org/code' for c in candidates)
     assert any(c['line'] == 6 and 'git clone' in c['excerpt'] for c in candidates)
+
+
+def test_section_aware_links_and_multi_role():
+    source = (
+        '# Model Card\n'
+        '## Usage\n'
+        '### Fine-tuning and Evaluation\n'
+        '```bash\n'
+        '# ignore heading inside code\n'
+        'git clone https://github.com/FlagOpen/FlagEmbedding.git\n'
+        '```\n'
+        'See https://github.com/FlagOpen/FlagEmbedding for benchmark evaluation.\n'
+    )
+    candidates = candidate_links(source)
+    assert len(candidates) >= 2
+    assert all(c['section'] == 'Model Card > Usage > Fine-tuning and Evaluation' for c in candidates)
+    roles = guess_roles('git clone and benchmark evaluation', candidates[0]['section'])
+    assert roles == ['implementation', 'training_tool', 'evaluation_tool']
+
+
+def test_evaluation_kappa_and_metrics(tmp_path):
+    kappa = compute_cohens_kappa(
+        ['implementation', 'training_tool', 'reference', 'evaluation_tool'],
+        ['implementation', 'training_tool', 'reference', 'implementation'],
+    )
+    assert kappa['n'] == 4
+    assert kappa['disagreements'] == 1
+    assert 0.0 < kappa['kappa'] < 1.0
+
+    metrics = evaluate_predictions(
+        ['implementation', 'training_tool', 'evaluation_tool', 'reference'],
+        ['implementation', 'training_tool', 'implementation', 'reference'],
+        labels=['implementation', 'training_tool', 'evaluation_tool', 'reference'],
+    )
+    assert metrics['n'] == 4
+    assert metrics['accuracy'] == 0.75
+    assert metrics['per_class']['training_tool']['f1'] == 1.0
+    assert metrics['confusion_matrix']['evaluation_tool']['implementation'] == 1
+
+    csv_path = tmp_path / 'anno.csv'
+    export_res = export_annotation_template(ROOT / 'data/seed.snapshot.json', csv_path, sample_size=5)
+    assert export_res['exported'] == 5
+    loaded = load_csv_labels(csv_path, label_col='predicted_role')
+    assert len(loaded) == 5
+
+
+def test_analysis_deep_metrics_and_sensitivity(prototype):
+    client, _ = prototype
+    base = client.get('/api/analysis').json()
+    assert 'stars_correlation' in base
+    assert 'maintenance_summary' in base
+    corr = base['stars_correlation']
+    assert corr['count'] >= 3
+    assert isinstance(corr['spearman_rho'], float)
+    assert isinstance(corr['log_pearson_r'], float)
+    assert 'quadrant_counts' in corr
+
+    flag = next(r for r in base['repositories'] if r['id'] == 'repository-flagembedding')
+    assert flag['effective_support'] == flag['support_count'] == 7
+    assert flag['org_count'] >= 2
+    assert flag['tasks'] and flag['organizations']
+    assert flag['maintenance_status'] in {'active', 'moderate', 'stale', 'archived', 'unknown'}
+    assert flag['quadrant'] in {'core_hub', 'hidden_gem', 'star_heavy', 'niche'}
+
+    with_ref = client.get('/api/analysis', params={'include_reference': 'true'}).json()
+    flag_ref = next(r for r in with_ref['repositories'] if r['id'] == 'repository-flagembedding')
+    assert flag_ref['support_count'] == 7
+    assert flag_ref['effective_support'] >= flag['effective_support']
+
+    by_org = client.get('/api/analysis', params={'dedup_by_org': 'true'}).json()
+    flag_org = next(r for r in by_org['repositories'] if r['id'] == 'repository-flagembedding')
+    assert flag_org['effective_support'] == flag['org_count']
+    assert flag_org['effective_support'] < flag['support_count']
