@@ -22,7 +22,7 @@ class RelationInput(BaseModel):
     source_id: str
     target_id: str
     role: Role
-    method: Literal['manual', 'rule'] = 'rule'
+    method: Literal['manual', 'rule', 'llm'] = 'rule'
     review_status: Literal['reviewed', 'pending'] = 'pending'
     dataset_usage: Literal['train', 'eval', 'unspecified'] | None = None
 
