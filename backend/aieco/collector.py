@@ -6,6 +6,7 @@ import json
 import os
 import re
 import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import urlparse
@@ -36,7 +37,7 @@ def normalize_github(url: str) -> str | None:
     if parsed.hostname not in {'github.com', 'www.github.com', 'raw.githubusercontent.com'}:
         return None
     parts = [p for p in parsed.path.split('/') if p]
-    if len(parts) < 2 or parts[0].lower() in {'settings', 'topics', 'orgs', 'users', 'features', 'collections', 'sponsors', 'search'}:
+    if len(parts) < 2 or parts[0].lower() in {'settings', 'topics', 'orgs', 'users', 'features', 'collections', 'sponsors', 'search', 'user-attachments'}:
         return None
     owner, repo = parts[0], parts[1].removesuffix('.git')
     if not re.fullmatch(r'[A-Za-z0-9_.-]+', owner) or not re.fullmatch(r'[A-Za-z0-9_.-]+', repo):
@@ -135,6 +136,91 @@ def guess_role(context: str, section: str = '') -> str | None:
     return roles[0] if roles else None
 
 
+def classify_link_role(excerpt: str, context: str = '', section: str = '') -> str:
+    """Classify the primary relationship role of a GitHub link using excerpt-first structural & linguistic cues."""
+    ex = excerpt.casefold()
+    sec = section.casefold()
+    ctx = context.casefold()
+
+    # 1. Non-dependency / template / legal / contact links
+    if any(p in ex for p in ['more information needed', 'contributing.md#how-to-contribute', 'github issues:', 'badge/license']):
+        return 'none'
+    if 'license' in sec and any(p in ex for p in ['derived from', 'licensed under', 'license']):
+        return 'none'
+    if sec.strip().endswith('contact') or '📧 contact' in sec:
+        return 'none'
+
+    # 2. Explicit reference / comparison / acknowledgement / static results / upstream background
+    if any(s in sec for s in ['acknowledg', 'related work', 'citation', 'references', 'dataset creation', 'model comparison', 'used in', 'release']):
+        if 'training/evaluation code' not in ex and 'code for training' not in ex:
+            return 'reference'
+    if any(p in ex for p in [
+        'thanks to', 'we appreciate', 'achieves state-of-the-art', 'sota on', 'new sota',
+        'adapted from', 'built with', 'derived from', 'first released in', 'inspired by',
+        'previous ', 'contains a subset of', 'synthetic labels were generated',
+        'we present [', 'runs on-device in', 'resources for more information',
+        '/tree/main/results', 'benchmarks/benchmark.md', 'evaluated on',
+    ]):
+        return 'reference'
+    if re.search(r'original .+ was introduced', ex):
+        return 'reference'
+    if any(ext in ex for ext in ['.png', '.jpg', '.jpeg', '.gif']) or ('img.shields.io/badge' in ex and 'github-code' not in ex):
+        return 'reference'
+    if ex.strip().startswith('|') and not any(w in ex for w in ['sft', 'lora', 'trl', 'training script', 'fine-tuning']):
+        return 'reference'
+
+    # 3. Evaluation tools & benchmark frameworks
+    if 'framework for benchmarking' in sec or 'benchmarking' in sec:
+        return 'evaluation_tool'
+    if any(p in ex for p in [
+        'instruction_following_eval', '/evaluation/', 'lm-eval', 'mteb',
+        'eval script', 'evaluation script', 'evaluate this model',
+        'evaluation and downstream usage', 'load_metric(', 'evaluate-v',
+    ]):
+        return 'evaluation_tool'
+    if 'evaluation' in sec and any(p in ex for p in ['examples/', 'eval', 'script:', 'model repository']):
+        return 'evaluation_tool'
+
+    # 4. Training / fine-tuning code & frameworks
+    if any(p in ex for p in [
+        'training script', 'training was conducted using', 'training/evaluation code',
+        'code for training', 'fine-tuning [example]', 'finetuning process', 'to fine-tune',
+        'for pre-training, see', 'for pretraining, see', 'supervised fine-tuning',
+        'training framework', 'sft (', 'lora using', 'refusal directions removed with',
+        'notebooks and scripts', '- library:', 'to train all',
+    ]):
+        return 'training_tool'
+    if any(s in sec for s in ['training', 'fine-tuning', 'finetuning']) and any(
+        w in ex for w in ['repository', 'repo', 'training', 'fine-tun', 'finetun', 'sft', 'trl', 'after install']
+    ):
+        return 'training_tool'
+
+    # 5. Official implementation / runtime / deployment / model code
+    if any(p in ex for p in [
+        '- **repository:**', '- **original:**', '- git repo:', 'official repository',
+        'github-code', 'git clone', 'pip install', 'from_pretrained',
+        'reference implementation', 'reference inference', 'sampling code',
+        'source code', 'implementation', 'accelerated via', 'low-bit kernels',
+        'code and data are available', 'vllm works', 'inference', 'runtime',
+        'fully reproducible',
+    ]):
+        return 'implementation'
+    if any(s in sec for s in [
+        'usage', 'how to use', 'installation', 'quick start', 'getting started',
+        'run ', 'resources', 'deployment', 'ecosystem support', 'model overview',
+        'introduction', 'model description', 'model details', 'extracting embeddings',
+    ]):
+        if any(p in ex for p in ['github', 'https://github.com/']):
+            return 'implementation'
+
+    # 6. Mild fallback
+    if any(p in ex for p in ['for more details', 'this repository']) and 'github' in ex:
+        return 'implementation'
+    if any(w in ctx for w in ['git clone', 'pip install']) and 'implementation' in guess_roles(ctx, sec):
+        return 'implementation'
+    return 'reference'
+
+
 def classify_with_llm(context: str, section: str, url: str, slug: str) -> tuple[list[str], str] | None:
     """Optional OpenAI-compatible LLM classifier returning (roles, rationale), or None on fallback."""
     api_key = os.getenv('LLM_API_KEY')
@@ -208,12 +294,18 @@ def sample_seeds(
         seeds.append({'id': seed_id, 'kind': kind, 'external_id': external_id})
 
     for task in selected_tasks:
-        if models_per_task > 0:
-            for item in api.list_models(filter=task, sort='downloads', direction=-1, limit=models_per_task):
-                add_seed('model', getattr(item, 'id', ''))
-        if datasets_per_task > 0:
-            for item in api.list_datasets(filter=f'task_categories:{task}', sort='downloads', direction=-1, limit=datasets_per_task):
-                add_seed('dataset', getattr(item, 'id', ''))
+        for attempt in range(2):
+            try:
+                if models_per_task > 0:
+                    for item in api.list_models(filter=task, sort='downloads', limit=models_per_task):
+                        add_seed('model', getattr(item, 'id', ''))
+                if datasets_per_task > 0:
+                    for item in api.list_datasets(filter=f'task_categories:{task}', sort='downloads', limit=datasets_per_task):
+                        add_seed('dataset', getattr(item, 'id', ''))
+                break
+            except Exception:
+                if attempt == 0:
+                    time.sleep(1.0)
 
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(seeds, ensure_ascii=False, indent=2), encoding='utf-8')
@@ -234,171 +326,284 @@ def _find_dataset_line(lines: list[str], dataset_ext_id: str) -> tuple[int, str]
     return None
 
 
-def collect(seed_path: Path, output: Path, max_repositories: int = 200, use_llm: bool = False):
+def _save_checkpoint(checkpoint_path: Path, state: dict):
+    checkpoint_path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = checkpoint_path.with_suffix('.tmp')
+    tmp.write_text(json.dumps(state, ensure_ascii=False), encoding='utf-8')
+    tmp.replace(checkpoint_path)
+
+
+def _fetch_hf_seed(
+    seed: dict,
+    api: HfApi,
+    folder: Path,
+    run_id: str,
+    now_iso: str,
+    dataset_seed_by_ext: dict[str, str],
+) -> dict:
+    repo_type = 'model' if seed['kind'] == 'model' else 'dataset'
+    token = os.getenv('HF_TOKEN') or False
+    info = api.repo_info(seed['external_id'], repo_type=repo_type)
+    cached = hf_hub_download(
+        seed['external_id'],
+        'README.md',
+        repo_type=repo_type,
+        revision=info.sha,
+        cache_dir=str(ROOT / 'data/cache'),
+        token=token,
+    )
+    content = Path(cached).read_bytes()
+    raw = folder / f"{seed['id']}.README.md"
+    raw.write_bytes(content)
+    text = content.decode('utf-8', errors='replace')
+    lines = text.splitlines()
+    card = getattr(info, 'card_data', None)
+    card = card.to_dict() if hasattr(card, 'to_dict') else card or {}
+    task = getattr(info, 'pipeline_tag', None) or (card.get('task_categories') or [''])[0]
+    sid = f"{run_id}-{seed['id']}"
+    prefix = 'datasets/' if repo_type == 'dataset' else ''
+    source_url = f"https://huggingface.co/{prefix}{seed['external_id']}/blob/{info.sha}/README.md"
+    entity = {
+        **seed,
+        'name': seed['external_id'].split('/')[-1],
+        'namespace': seed['external_id'].split('/')[0],
+        'task': task or '',
+        'description': '',
+        'url': f"https://huggingface.co/{prefix}{seed['external_id']}",
+        'metadata': {'downloads': getattr(info, 'downloads', None), 'likes': getattr(info, 'likes', None)},
+    }
+    snapshot = {
+        'id': sid,
+        'entity_id': seed['id'],
+        'revision': info.sha,
+        'collected_at': now_iso,
+        'source_url': source_url,
+        'raw_path': raw.relative_to(ROOT).as_posix(),
+        'content_hash': hashlib.sha256(content).hexdigest(),
+        'status': 'success',
+    }
+    seed_links = []
+    for item in candidate_links(text):
+        item.update(
+            source_id=seed['id'],
+            snapshot_id=sid,
+            source_url=source_url,
+            context='\n'.join(lines[max(0, item['line'] - 4):item['line'] + 2]),
+        )
+        seed_links.append(item)
+    ds_items = []
+    if seed['kind'] == 'model':
+        card_datasets = card.get('datasets') or []
+        if isinstance(card_datasets, str):
+            card_datasets = [card_datasets]
+        for ds_ext in card_datasets:
+            target_ds_id = dataset_seed_by_ext.get(ds_ext)
+            if target_ds_id:
+                matched_line = _find_dataset_line(lines, ds_ext)
+                if matched_line:
+                    line_no, excerpt = matched_line
+                    ds_items.append({
+                        'source_id': seed['id'],
+                        'target_id': target_ds_id,
+                        'snapshot_id': sid,
+                        'source_url': source_url,
+                        'line': line_no,
+                        'excerpt': excerpt,
+                    })
+    return {
+        'entity': entity,
+        'snapshot': snapshot,
+        'links': seed_links,
+        'dataset_candidates': ds_items,
+    }
+
+
+def collect(
+    seed_path: Path,
+    output: Path,
+    max_repositories: int = 200,
+    use_llm: bool = False,
+    resume: bool = False,
+    workers: int = 6,
+):
     seeds = json.loads(seed_path.read_text(encoding='utf-8'))
     now = datetime.now(timezone.utc)
+    now_iso = now.isoformat()
     since_90d = (now - timedelta(days=90)).isoformat()
-    run_id = 'collection-' + now.strftime('%Y%m%dT%H%M%SZ')
+    checkpoint_path = ROOT / 'data/cache' / f'{output.stem}.checkpoint.json'
+
+    if resume and checkpoint_path.is_file():
+        state = json.loads(checkpoint_path.read_text(encoding='utf-8'))
+        run_id = state['run_id']
+        hf_entities: dict[str, dict] = state.get('hf_entities', {})
+        hf_snapshots: dict[str, dict] = state.get('hf_snapshots', {})
+        links_by_source: dict[str, list[dict]] = state.get('links_by_source', {})
+        dataset_candidates_by_source: dict[str, list[dict]] = state.get('dataset_candidates_by_source', {})
+        repo_entities: dict[str, dict] = state.get('repo_entities', {})
+        repo_snapshots: dict[str, dict] = state.get('repo_snapshots', {})
+        repo_ids_by_slug: dict[str, str] = state.get('repo_ids_by_slug', {})
+        failures: list[dict] = [f for f in state.get('failures', []) if f.get('error') != 'github_rate_limit_or_forbidden']
+    else:
+        run_id = 'collection-' + now.strftime('%Y%m%dT%H%M%SZ')
+        hf_entities = {}
+        hf_snapshots = {}
+        links_by_source = {}
+        dataset_candidates_by_source = {}
+        repo_entities = {}
+        repo_snapshots = {}
+        repo_ids_by_slug = {}
+        failures = []
+
+    def current_state() -> dict:
+        return {
+            'run_id': run_id,
+            'hf_entities': hf_entities,
+            'hf_snapshots': hf_snapshots,
+            'links_by_source': links_by_source,
+            'dataset_candidates_by_source': dataset_candidates_by_source,
+            'repo_entities': repo_entities,
+            'repo_snapshots': repo_snapshots,
+            'repo_ids_by_slug': repo_ids_by_slug,
+            'failures': failures,
+        }
+
     folder = ROOT / 'data/raw' / run_id
     folder.mkdir(parents=True, exist_ok=True)
     api = HfApi(token=os.getenv('HF_TOKEN') or False)
-    result = {
-        'run': {'id': run_id, 'collected_at': now.isoformat(), 'description': '公开元数据增量采集候选；关系需复核后发布', 'failures': []},
-        'entities': [],
-        'snapshots': [],
-        'relations': [],
-        'evidence': [],
-    }
-    links = []
     dataset_seed_by_ext = {s['external_id']: s['id'] for s in seeds if s['kind'] == 'dataset'}
-    dataset_candidates: list[dict] = []
+    pending_seeds = [s for s in seeds if s['id'] not in hf_entities]
+    if pending_seeds:
+        failures = [f for f in failures if f.get('entity_id') not in {s['id'] for s in pending_seeds}]
+        completed = 0
+        with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
+            future_map = {
+                pool.submit(_fetch_hf_seed, seed, api, folder, run_id, now_iso, dataset_seed_by_ext): seed
+                for seed in pending_seeds
+            }
+            for future in as_completed(future_map):
+                seed = future_map[future]
+                try:
+                    data = future.result()
+                    sid_key = seed['id']
+                    hf_entities[sid_key] = data['entity']
+                    hf_snapshots[sid_key] = data['snapshot']
+                    links_by_source[sid_key] = data['links']
+                    dataset_candidates_by_source[sid_key] = data['dataset_candidates']
+                except Exception as error:
+                    failures.append({'entity_id': seed['id'], 'error': type(error).__name__})
+                completed += 1
+                if completed % 25 == 0:
+                    _save_checkpoint(checkpoint_path, current_state())
+        _save_checkpoint(checkpoint_path, current_state())
 
-    for seed in seeds:
-        try:
-            repo_type = 'model' if seed['kind'] == 'model' else 'dataset'
-            info = api.repo_info(seed['external_id'], repo_type=repo_type)
-            cached = hf_hub_download(
-                seed['external_id'],
-                'README.md',
-                repo_type=repo_type,
-                revision=info.sha,
-                cache_dir=str(ROOT / 'data/cache'),
-                token=os.getenv('HF_TOKEN') or False,
-            )
-            content = Path(cached).read_bytes()
-            raw = folder / f"{seed['id']}.README.md"
-            raw.write_bytes(content)
-            text = content.decode('utf-8', errors='replace')
-            lines = text.splitlines()
-            card = getattr(info, 'card_data', None)
-            card = card.to_dict() if hasattr(card, 'to_dict') else card or {}
-            task = getattr(info, 'pipeline_tag', None) or (card.get('task_categories') or [''])[0]
-            sid = f"{run_id}-{seed['id']}"
-            prefix = 'datasets/' if repo_type == 'dataset' else ''
-            source_url = f"https://huggingface.co/{prefix}{seed['external_id']}/blob/{info.sha}/README.md"
-            result['entities'].append({
-                **seed,
-                'name': seed['external_id'].split('/')[-1],
-                'namespace': seed['external_id'].split('/')[0],
-                'task': task or '',
-                'description': '',
-                'url': f"https://huggingface.co/{prefix}{seed['external_id']}",
-                'metadata': {'downloads': getattr(info, 'downloads', None), 'likes': getattr(info, 'likes', None)},
-            })
-            result['snapshots'].append({
-                'id': sid,
-                'entity_id': seed['id'],
-                'revision': info.sha,
-                'collected_at': now.isoformat(),
-                'source_url': source_url,
-                'raw_path': raw.relative_to(ROOT).as_posix(),
-                'content_hash': hashlib.sha256(content).hexdigest(),
-                'status': 'success',
-            })
-            for item in candidate_links(text):
-                item.update(
-                    source_id=seed['id'],
-                    snapshot_id=sid,
-                    source_url=source_url,
-                    context='\n'.join(lines[max(0, item['line'] - 4):item['line'] + 2]),
-                )
-                links.append(item)
-            if seed['kind'] == 'model':
-                card_datasets = card.get('datasets') or []
-                if isinstance(card_datasets, str):
-                    card_datasets = [card_datasets]
-                for ds_ext in card_datasets:
-                    target_ds_id = dataset_seed_by_ext.get(ds_ext)
-                    if target_ds_id:
-                        matched_line = _find_dataset_line(lines, ds_ext)
-                        if matched_line:
-                            line_no, excerpt = matched_line
-                            dataset_candidates.append({
-                                'source_id': seed['id'],
-                                'target_id': target_ds_id,
-                                'snapshot_id': sid,
-                                'source_url': source_url,
-                                'line': line_no,
-                                'excerpt': excerpt,
-                            })
-        except Exception as error:
-            result['run']['failures'].append({'entity_id': seed['id'], 'error': type(error).__name__})
+    links = [item for items in links_by_source.values() for item in items]
+    dataset_candidates = [item for items in dataset_candidates_by_source.values() for item in items]
+    all_unique_slugs = sorted({l['slug'] for l in links})
 
     headers = {'Accept': 'application/vnd.github+json', 'User-Agent': 'AI-Ecosystem-Prototype/0.2'}
     if os.getenv('GITHUB_TOKEN'):
         headers['Authorization'] = f"Bearer {os.environ['GITHUB_TOKEN']}"
-    repo_ids = {}
+
+    rate_limited = False
+    fetched_repos = 0
     with httpx.Client(headers=headers, timeout=25, follow_redirects=True) as client:
-        for slug in sorted({l['slug'] for l in links})[:max_repositories]:
+        for slug in all_unique_slugs[:max_repositories]:
+            if slug in repo_ids_by_slug:
+                continue
             try:
                 response = client.get(f'https://api.github.com/repos/{slug}')
-                remaining = response.headers.get('X-RateLimit-Remaining')
-                if response.status_code in (403, 429) or remaining == '0':
-                    result['run']['failures'].append({'repository': slug, 'error': 'github_rate_limit_or_forbidden'})
+                if response.status_code in (403, 429):
+                    failures.append({'repository': slug, 'error': 'github_rate_limit_or_forbidden'})
+                    rate_limited = True
+                    _save_checkpoint(checkpoint_path, current_state())
                     break
                 response.raise_for_status()
                 metadata = response.json()
                 rid = f"repository-{metadata['id']}"
-                repo_ids[slug] = rid
-                if any(e['id'] == rid for e in result['entities']):
-                    continue
-                commit_response = client.get(
-                    f"https://api.github.com/repos/{metadata['full_name']}/commits",
-                    params={'sha': metadata['default_branch'], 'per_page': 1},
-                )
-                commits = commit_response.json() if commit_response.is_success else []
-                last_commit = commits[0]['commit']['committer']['date'] if isinstance(commits, list) and commits else None
+                if rid not in repo_entities:
+                    recent_resp = client.get(
+                        f"https://api.github.com/repos/{metadata['full_name']}/commits",
+                        params={'sha': metadata['default_branch'], 'since': since_90d, 'per_page': 100},
+                    )
+                    commits_90d = None
+                    last_commit = None
+                    revision = None
+                    if recent_resp.is_success and isinstance(recent_resp.json(), list):
+                        recent = recent_resp.json()
+                        commits_90d = len(recent)
+                        if recent:
+                            last_commit = recent[0]['commit']['committer']['date']
+                            revision = recent[0].get('sha')
+                        else:
+                            commit_response = client.get(
+                                f"https://api.github.com/repos/{metadata['full_name']}/commits",
+                                params={'sha': metadata['default_branch'], 'per_page': 1},
+                            )
+                            commits = commit_response.json() if commit_response.is_success else []
+                            if isinstance(commits, list) and commits:
+                                last_commit = commits[0]['commit']['committer']['date']
+                                revision = commits[0].get('sha')
 
-                commits_90d = None
-                recent_resp = client.get(
-                    f"https://api.github.com/repos/{metadata['full_name']}/commits",
-                    params={'sha': metadata['default_branch'], 'since': since_90d, 'per_page': 100},
-                )
-                if recent_resp.is_success and isinstance(recent_resp.json(), list):
-                    commits_90d = len(recent_resp.json())
-
-                license_info = metadata.get('license') or {}
-                result['entities'].append({
-                    'id': rid,
-                    'kind': 'repository',
-                    'external_id': metadata['full_name'],
-                    'name': metadata['name'],
-                    'namespace': metadata['owner']['login'],
-                    'task': '',
-                    'description': metadata.get('description') or '',
-                    'url': metadata['html_url'],
-                    'metadata': {
-                        'stars': metadata.get('stargazers_count'),
-                        'archived': metadata.get('archived'),
-                        'last_commit_at': last_commit,
-                        'language': metadata.get('language'),
-                        'forks_count': metadata.get('forks_count'),
-                        'open_issues_count': metadata.get('open_issues_count'),
-                        'license': license_info.get('spdx_id'),
-                        'pushed_at': metadata.get('pushed_at'),
-                        'commits_90d': commits_90d,
-                    },
-                })
-                raw = folder / f'{rid}.metadata.json'
-                raw.write_text(json.dumps(metadata, ensure_ascii=False, indent=2), encoding='utf-8')
-                result['snapshots'].append({
-                    'id': f'{run_id}-{rid}',
-                    'entity_id': rid,
-                    'revision': commits[0].get('sha') if isinstance(commits, list) and commits else None,
-                    'collected_at': now.isoformat(),
-                    'source_url': metadata['html_url'],
-                    'raw_path': raw.relative_to(ROOT).as_posix(),
-                    'content_hash': hashlib.sha256(raw.read_bytes()).hexdigest(),
-                    'status': 'success',
-                })
-                time.sleep(0.2)
+                    license_info = metadata.get('license') or {}
+                    repo_entities[rid] = {
+                        'id': rid,
+                        'kind': 'repository',
+                        'external_id': metadata['full_name'],
+                        'name': metadata['name'],
+                        'namespace': metadata['owner']['login'],
+                        'task': '',
+                        'description': metadata.get('description') or '',
+                        'url': metadata['html_url'],
+                        'metadata': {
+                            'stars': metadata.get('stargazers_count'),
+                            'archived': metadata.get('archived'),
+                            'last_commit_at': last_commit,
+                            'language': metadata.get('language'),
+                            'forks_count': metadata.get('forks_count'),
+                            'open_issues_count': metadata.get('open_issues_count'),
+                            'license': license_info.get('spdx_id'),
+                            'pushed_at': metadata.get('pushed_at'),
+                            'commits_90d': commits_90d,
+                        },
+                    }
+                    raw = folder / f'{rid}.metadata.json'
+                    raw.write_text(json.dumps(metadata, ensure_ascii=False, indent=2), encoding='utf-8')
+                    repo_snapshots[rid] = {
+                        'id': f'{run_id}-{rid}',
+                        'entity_id': rid,
+                        'revision': revision,
+                        'collected_at': now_iso,
+                        'source_url': metadata['html_url'],
+                        'raw_path': raw.relative_to(ROOT).as_posix(),
+                        'content_hash': hashlib.sha256(raw.read_bytes()).hexdigest(),
+                        'status': 'success',
+                    }
+                repo_ids_by_slug[slug] = rid
+                fetched_repos += 1
+                if fetched_repos % 10 == 0:
+                    _save_checkpoint(checkpoint_path, current_state())
+                if response.headers.get('X-RateLimit-Remaining') == '0':
+                    failures.append({'repository': slug, 'error': 'github_rate_limit_or_forbidden'})
+                    rate_limited = True
+                    _save_checkpoint(checkpoint_path, current_state())
+                    break
+                time.sleep(0.15)
             except Exception as error:
-                result['run']['failures'].append({'repository': slug, 'error': type(error).__name__})
+                failures.append({'repository': slug, 'error': type(error).__name__})
+    _save_checkpoint(checkpoint_path, current_state())
+
+    result = {
+        'run': {'id': run_id, 'collected_at': now_iso, 'description': '公开元数据增量采集候选；关系需复核后发布', 'failures': failures},
+        'entities': list(hf_entities.values()) + list(repo_entities.values()),
+        'snapshots': list(hf_snapshots.values()) + list(repo_snapshots.values()),
+        'relations': [],
+        'evidence': [],
+    }
 
     seen = set()
     for link in links:
-        target = repo_ids.get(link['slug'])
-        if not target:
+        target = repo_ids_by_slug.get(link['slug'])
+        if not target or target not in repo_entities:
             continue
         section = link.get('section', '')
         method = 'rule'
@@ -410,7 +615,8 @@ def collect(seed_path: Path, output: Path, max_repositories: int = 200, use_llm:
                 roles, rationale = llm_res
                 method = 'llm'
         if not roles:
-            roles = guess_roles(link['context'], section)
+            v2_role = classify_link_role(link['excerpt'], link['context'], section)
+            roles = [] if v2_role == 'none' else [v2_role]
         for role in roles:
             key = (link['source_id'], target, role)
             if key in seen:
@@ -467,4 +673,13 @@ def collect(seed_path: Path, output: Path, max_repositories: int = 200, use_llm:
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding='utf-8')
     (output.parent / f'{run_id}.links.json').write_text(json.dumps(links, ensure_ascii=False, indent=2), encoding='utf-8')
-    return {'output': str(output), 'entities': len(result['entities']), 'candidates': len(result['relations']), 'failures': len(result['run']['failures'])}
+    return {
+        'output': str(output),
+        'entities': len(result['entities']),
+        'hf_entities': len(hf_entities),
+        'repositories': len(repo_entities),
+        'unique_repo_slugs': len(all_unique_slugs),
+        'candidates': len(result['relations']),
+        'failures': len(failures),
+        'rate_limited': rate_limited,
+    }

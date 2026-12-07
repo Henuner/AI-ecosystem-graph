@@ -10,23 +10,39 @@ DEFAULT_EVAL_LABELS = ['implementation', 'training_tool', 'evaluation_tool', 're
 
 
 def export_annotation_template(candidates_path: Path, output_csv: Path, sample_size: int = 200) -> dict:
-    """Export candidate relations from a candidate snapshot JSON into a CSV sheet for blind human annotation."""
+    """Export stratified candidate relations from a snapshot JSON into a CSV sheet for blind human annotation."""
     payload = json.loads(candidates_path.read_text(encoding='utf-8'))
     relations = payload.get('relations', []) if isinstance(payload, dict) else []
+    entities = payload.get('entities', []) if isinstance(payload, dict) else []
+    entity_names = {e['id']: e.get('external_id', e['id']) for e in entities if 'id' in e}
     evidence_by_rel = {
         ev['relation_id']: ev
         for ev in (payload.get('evidence', []) if isinstance(payload, dict) else [])
         if 'relation_id' in ev
     }
-    rows = relations[:sample_size]
+    by_role: dict[str, list[dict]] = {}
+    for rel in relations:
+        by_role.setdefault(rel.get('role', ''), []).append(rel)
+    queues = [sorted(items, key=lambda r: r['id']) for _, items in sorted(by_role.items())]
+    rows: list[dict] = []
+    idx = 0
+    while len(rows) < sample_size and any(idx < len(q) for q in queues):
+        for q in queues:
+            if idx < len(q) and len(rows) < sample_size:
+                rows.append(q[idx])
+        idx += 1
+
     output_csv.parent.mkdir(parents=True, exist_ok=True)
     fieldnames = [
         'relation_id',
         'source_id',
+        'source_name',
         'target_id',
+        'target_name',
         'section',
         'line_start',
         'excerpt',
+        'source_url',
         'predicted_role',
         'gold_role',
         'notes',
@@ -39,15 +55,23 @@ def export_annotation_template(candidates_path: Path, output_csv: Path, sample_s
             writer.writerow({
                 'relation_id': rel['id'],
                 'source_id': rel['source_id'],
+                'source_name': entity_names.get(rel['source_id'], rel['source_id']),
                 'target_id': rel['target_id'],
+                'target_name': entity_names.get(rel['target_id'], rel['target_id']),
                 'section': ev.get('section', ''),
                 'line_start': ev.get('line_start', ''),
                 'excerpt': ev.get('excerpt', ''),
+                'source_url': ev.get('source_url', ''),
                 'predicted_role': rel.get('role', ''),
                 'gold_role': '',
                 'notes': '',
             })
-    return {'output': str(output_csv), 'exported': len(rows), 'total_candidates': len(relations)}
+    return {
+        'output': str(output_csv),
+        'exported': len(rows),
+        'total_candidates': len(relations),
+        'role_counts': dict(Counter(r.get('role', '') for r in rows)),
+    }
 
 
 def load_csv_labels(path: Path, id_col: str = 'relation_id', label_col: str = 'gold_role') -> dict[str, str]:
