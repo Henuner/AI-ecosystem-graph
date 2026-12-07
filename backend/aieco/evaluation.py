@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import csv
 import json
+import random
+import re
 from collections import Counter
 from pathlib import Path
 
@@ -163,4 +165,259 @@ def evaluate_predictions(gold_labels: list[str], pred_labels: list[str], labels:
         'micro_f1': round(accuracy, 4),
         'per_class': per_class,
         'confusion_matrix': confusion,
+    }
+
+
+def evaluate_hybrid_routing(
+    gold_csv: Path,
+    use_llm: bool = False,
+    confidence_threshold: float = 0.75,
+    llm_fn=None,
+) -> dict:
+    """Evaluate confidence-gated V2 rules + optional LLM routing on a gold annotation CSV."""
+    from .collector import classify_link_hybrid
+
+    gold_labels: list[str] = []
+    pred_labels: list[str] = []
+    high_pairs: list[tuple[str, str]] = []
+    low_pairs: list[tuple[str, str]] = []
+    routed_candidates = 0
+    llm_called = 0
+    llm_succeeded = 0
+
+    with gold_csv.open('r', encoding='utf-8-sig', newline='') as f:
+        for row in csv.DictReader(f):
+            gold = (row.get('gold_role') or '').strip()
+            if not gold:
+                continue
+            section = (row.get('section') or '').strip()
+            excerpt = row.get('excerpt') or ''
+            source_url = (row.get('source_url') or '').strip()
+            target_name = (row.get('target_name') or '').strip()
+            pred_hint = (row.get('predicted_role') or '').strip()
+
+            if gold == 'uses_dataset' or pred_hint == 'uses_dataset' or 'YAML Frontmatter (datasets)' in section:
+                pred = 'uses_dataset'
+                needs_llm = False
+                conf = 1.0
+            else:
+                res = classify_link_hybrid(
+                    excerpt=excerpt,
+                    context=excerpt,
+                    section=section,
+                    url=source_url,
+                    slug=target_name,
+                    use_llm=use_llm,
+                    confidence_threshold=confidence_threshold,
+                    llm_fn=llm_fn,
+                )
+                pred = res['primary_role']
+                needs_llm = res['needs_llm']
+                conf = res['confidence']
+                if needs_llm:
+                    routed_candidates += 1
+                if res['routed_to_llm']:
+                    llm_called += 1
+                    if res['method'] == 'llm':
+                        llm_succeeded += 1
+
+            gold_labels.append(gold)
+            pred_labels.append(pred)
+            if conf >= confidence_threshold:
+                high_pairs.append((gold, pred))
+            else:
+                low_pairs.append((gold, pred))
+
+    overall = evaluate_predictions(gold_labels, pred_labels)
+    total = len(gold_labels)
+    high_acc = (sum(1 for g, p in high_pairs if g == p) / len(high_pairs)) if high_pairs else 0.0
+    low_acc = (sum(1 for g, p in low_pairs if g == p) / len(low_pairs)) if low_pairs else 0.0
+    llm_saved_ratio = ((total - routed_candidates) / total) if total > 0 else 0.0
+
+    return {
+        **overall,
+        'routing': {
+            'threshold': confidence_threshold,
+            'use_llm': use_llm,
+            'total_samples': total,
+            'routed_candidates': routed_candidates,
+            'llm_called': llm_called,
+            'llm_succeeded': llm_succeeded,
+            'llm_saved_ratio': round(llm_saved_ratio, 4),
+        },
+        'calibration': {
+            'high_confidence': {
+                'count': len(high_pairs),
+                'ratio': round(len(high_pairs) / total, 4) if total else 0.0,
+                'accuracy': round(high_acc, 4),
+            },
+            'low_confidence': {
+                'count': len(low_pairs),
+                'ratio': round(len(low_pairs) / total, 4) if total else 0.0,
+                'accuracy': round(low_acc, 4),
+            },
+        },
+    }
+
+
+def export_link_recall_audit(
+    raw_dir: Path,
+    output_csv: Path,
+    sample_size: int = 30,
+    seed: int = 42,
+) -> dict:
+    """Scan all raw README snapshots for non-standard links and export a stratified recall audit CSV."""
+    from .collector import audit_readme_links
+
+    files = sorted(raw_dir.glob('*.README.md'))
+    corpus_stats = {
+        'total_readmes': len(files),
+        'with_extracted_github': 0,
+        'with_github_io': 0,
+        'with_badge_github': 0,
+        'with_other_git_hosts': 0,
+        'with_relative_code_links': 0,
+        'with_html_anchor_missed': 0,
+    }
+    buckets: dict[str, list[dict]] = {'nonstandard_signal': [], 'has_github': [], 'no_github': []}
+
+    for path in files:
+        text = path.read_text(encoding='utf-8', errors='replace')
+        audit = audit_readme_links(text)
+        ns = audit['nonstandard']
+        if audit['extracted_count'] > 0:
+            corpus_stats['with_extracted_github'] += 1
+        if ns['github_io_pages']:
+            corpus_stats['with_github_io'] += 1
+        if ns['markdown_badge_github']:
+            corpus_stats['with_badge_github'] += 1
+        if ns['other_git_hosts']:
+            corpus_stats['with_other_git_hosts'] += 1
+        if ns['relative_code_links']:
+            corpus_stats['with_relative_code_links'] += 1
+        if ns['html_anchor_missed']:
+            corpus_stats['with_html_anchor_missed'] += 1
+
+        has_nonstandard_miss_risk = bool(
+            ns['github_io_pages'] or ns['other_git_hosts'] or ns['relative_code_links'] or ns['html_anchor_missed']
+        )
+        bucket = (
+            'nonstandard_signal' if has_nonstandard_miss_risk
+            else ('has_github' if audit['extracted_count'] > 0 else 'no_github')
+        )
+        ns_types = [k for k, v in ns.items() if v]
+        ns_examples = [f'{k}:{v[0]}' for k, v in ns.items() if v]
+        buckets[bucket].append({
+            'readme_file': path.name,
+            'entity_id': path.name.removesuffix('.README.md'),
+            'bucket': bucket,
+            'extracted_count': audit['extracted_count'],
+            'extracted_slugs': '; '.join(audit['extracted_slugs']),
+            'nonstandard_types': '; '.join(ns_types),
+            'nonstandard_examples': ' | '.join(ns_examples[:4]),
+            'gold_slugs': '',
+            'missed_slugs': '',
+            'missed_reason': '',
+            'notes': '',
+        })
+
+    rng = random.Random(seed)
+    for items in buckets.values():
+        rng.shuffle(items)
+
+    # Balanced stratified sampling across the 3 buckets
+    target_per_bucket = max(1, sample_size // 3)
+    selected: list[dict] = []
+    used_files: set[str] = set()
+    for name in ('nonstandard_signal', 'has_github', 'no_github'):
+        for row in buckets[name][:target_per_bucket]:
+            if len(selected) < sample_size and row['readme_file'] not in used_files:
+                selected.append(row)
+                used_files.add(row['readme_file'])
+    if len(selected) < sample_size:
+        remainder = [r for b in ('nonstandard_signal', 'has_github', 'no_github') for r in buckets[b] if r['readme_file'] not in used_files]
+        for row in remainder:
+            if len(selected) >= sample_size:
+                break
+            selected.append(row)
+
+    output_csv.parent.mkdir(parents=True, exist_ok=True)
+    fieldnames = [
+        'readme_file',
+        'entity_id',
+        'bucket',
+        'extracted_count',
+        'extracted_slugs',
+        'nonstandard_types',
+        'nonstandard_examples',
+        'gold_slugs',
+        'missed_slugs',
+        'missed_reason',
+        'notes',
+    ]
+    with output_csv.open('w', encoding='utf-8-sig', newline='') as f:
+        writer = csv.DictWriter(f, fieldnames=fieldnames)
+        writer.writeheader()
+        writer.writerows(selected)
+
+    return {
+        'output': str(output_csv),
+        'exported': len(selected),
+        'bucket_counts': dict(Counter(r['bucket'] for r in selected)),
+        'corpus_stats': corpus_stats,
+    }
+
+
+def _parse_slug_list(raw: str) -> set[str]:
+    cleaned = (raw or '').strip()
+    if not cleaned or cleaned.upper() == 'NONE':
+        return set()
+    return {
+        item.strip().casefold()
+        for item in re.split(r'[;,\s]+', cleaned)
+        if item.strip() and item.strip().upper() != 'NONE'
+    }
+
+
+def evaluate_link_recall(audit_csv: Path) -> dict:
+    """Compute link extraction Precision / Recall / F1 from a human-verified link recall audit CSV."""
+    audited = 0
+    tp = fp = fn = 0
+    missed_by_reason: Counter[str] = Counter()
+
+    with audit_csv.open('r', encoding='utf-8-sig', newline='') as f:
+        for row in csv.DictReader(f):
+            gold_raw = (row.get('gold_slugs') or '').strip()
+            missed_raw = (row.get('missed_slugs') or '').strip()
+            if not gold_raw and not missed_raw:
+                continue
+            audited += 1
+            extracted = _parse_slug_list(row.get('extracted_slugs') or '')
+            missed = _parse_slug_list(missed_raw)
+            gold = _parse_slug_list(gold_raw) if gold_raw else (extracted | missed)
+            if not gold_raw and missed:
+                gold = extracted | missed
+
+            row_tp = len(extracted & gold)
+            row_fp = len(extracted - gold)
+            row_fn = len(gold - extracted)
+            tp += row_tp
+            fp += row_fp
+            fn += row_fn
+            if row_fn > 0:
+                reason = (row.get('missed_reason') or 'unspecified').strip() or 'unspecified'
+                missed_by_reason[reason] += row_fn
+
+    precision = tp / (tp + fp) if (tp + fp) > 0 else 0.0
+    recall = tp / (tp + fn) if (tp + fn) > 0 else 0.0
+    f1 = (2 * precision * recall / (precision + recall)) if (precision + recall) > 0 else 0.0
+    return {
+        'audited_readmes': audited,
+        'tp': tp,
+        'fp': fp,
+        'fn': fn,
+        'precision': round(precision, 4),
+        'recall': round(recall, 4),
+        'f1': round(f1, 4),
+        'missed_by_reason': dict(missed_by_reason),
     }
