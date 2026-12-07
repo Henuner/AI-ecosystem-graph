@@ -1,4 +1,5 @@
 import copy
+import csv
 import json
 from pathlib import Path
 import httpx
@@ -8,8 +9,25 @@ from sqlalchemy import select
 from backend.aieco.app import create_app
 from backend.aieco.database import ROOT, Entity, make_engine, session_factory
 from backend.aieco.service import import_snapshot
-from backend.aieco.collector import candidate_links, classify_link_role, guess_roles, normalize_github
-from backend.aieco.evaluation import compute_cohens_kappa, evaluate_predictions, export_annotation_template, load_csv_labels
+from backend.aieco.collector import (
+    aggregate_card_links,
+    audit_readme_links,
+    candidate_links,
+    classify_link_hybrid,
+    classify_link_role,
+    classify_link_with_confidence,
+    guess_roles,
+    normalize_github,
+)
+from backend.aieco.evaluation import (
+    compute_cohens_kappa,
+    evaluate_hybrid_routing,
+    evaluate_link_recall,
+    evaluate_predictions,
+    export_annotation_template,
+    export_link_recall_audit,
+    load_csv_labels,
+)
 
 
 @pytest.fixture()
@@ -248,6 +266,191 @@ def test_full_snapshot_import_and_global_backbone(tmp_path):
             assert analysis['stars_correlation']['count'] == 440
             assert isinstance(analysis['stars_correlation']['spearman_rho'], float)
             assert analysis['maintenance_summary']['active'] > 0
+    finally:
+        app.state.engine.dispose()
+        engine.dispose()
+
+
+def test_v2_confidence_and_hybrid_routing():
+    high = classify_link_with_confidence('- **Repository:** https://github.com/FlagOpen/FlagEmbedding', '', 'Model Details')
+    assert high['role'] == 'implementation' and high['tier'] == 'high' and high['confidence'] >= 0.8
+
+    low = classify_link_with_confidence('Check [our repo](https://github.com/org/demo) for examples.', '', 'Usage')
+    assert low['role'] == 'implementation' and low['tier'] == 'low' and low['confidence'] < 0.75
+
+    calls = []
+
+    def mock_llm(context, section, url, slug):
+        calls.append(slug)
+        return ['reference'], 'LLM mock reclassified boundary sample.'
+
+    # High confidence skips LLM completely
+    res_high = classify_link_hybrid(
+        '- **Repository:** https://github.com/FlagOpen/FlagEmbedding',
+        '',
+        'Model Details',
+        use_llm=True,
+        confidence_threshold=0.75,
+        llm_fn=mock_llm,
+    )
+    assert res_high['method'] == 'rule' and not res_high['routed_to_llm'] and calls == []
+
+    # Low confidence routes to LLM
+    res_low = classify_link_hybrid(
+        'Check [our repo](https://github.com/org/demo) for examples.',
+        '',
+        'Usage',
+        slug='org/demo',
+        use_llm=True,
+        confidence_threshold=0.75,
+        llm_fn=mock_llm,
+    )
+    assert res_low['method'] == 'llm' and res_low['routed_to_llm'] and res_low['primary_role'] == 'reference' and calls == ['org/demo']
+
+    # Failed LLM call falls back cleanly to rule prediction
+    res_fallback = classify_link_hybrid(
+        'Check [our repo](https://github.com/org/demo) for examples.',
+        '',
+        'Usage',
+        slug='org/demo',
+        use_llm=True,
+        confidence_threshold=0.75,
+        llm_fn=lambda *_: None,
+    )
+    assert res_fallback['method'] == 'rule' and res_fallback['llm_fallback'] and res_fallback['primary_role'] == 'implementation'
+
+
+def test_hybrid_eval_on_gold_200():
+    report = evaluate_hybrid_routing(ROOT / 'data/gold_200.csv', use_llm=False, confidence_threshold=0.75)
+    assert report['accuracy'] >= 0.88
+    assert report['macro_f1'] >= 0.89
+    assert report['calibration']['high_confidence']['accuracy'] > report['calibration']['low_confidence']['accuracy']
+    assert report['routing']['llm_saved_ratio'] > 0.5
+
+
+def test_link_recall_audit_and_html_single_quote(tmp_path):
+    html_readme = (
+        "# Model Card\n"
+        "Official repo: <a href='https://github.com/org/single-quote-repo'>GitHub</a>\n"
+        "Project page: https://org.github.io/demo-project/\n"
+        "Mirror: https://gitlab.com/org/mirror-repo\n"
+    )
+    links = candidate_links(html_readme)
+    assert any(c['slug'] == 'org/single-quote-repo' for c in links)
+
+    audit = audit_readme_links(html_readme)
+    assert audit['extracted_slugs'] == ['org/single-quote-repo']
+    assert audit['nonstandard']['github_io_pages']
+    assert audit['nonstandard']['other_git_hosts']
+
+    raw_dir = tmp_path / 'raw'
+    raw_dir.mkdir()
+    (raw_dir / 'model-a.README.md').write_text(html_readme, encoding='utf-8')
+    (raw_dir / 'model-b.README.md').write_text('# Empty Card\nNo links here.\n', encoding='utf-8')
+    (raw_dir / 'model-c.README.md').write_text('Repo: https://github.com/org/c-repo\n', encoding='utf-8')
+
+    out_csv = tmp_path / 'recall_audit.csv'
+    exp = export_link_recall_audit(raw_dir, out_csv, sample_size=3, seed=42)
+    assert exp['exported'] == 3
+    assert exp['corpus_stats']['with_github_io'] == 1
+
+    # Simulate completed human audit on 2 rows
+    rows = list(csv.DictReader(out_csv.open('r', encoding='utf-8-sig')))
+    for r in rows:
+        if r['readme_file'] == 'model-a.README.md':
+            r['gold_slugs'] = 'org/single-quote-repo; org/missed-io'
+            r['missed_slugs'] = 'org/missed-io'
+            r['missed_reason'] = 'github_io_indirect'
+        elif r['readme_file'] == 'model-c.README.md':
+            r['gold_slugs'] = 'org/c-repo'
+    with out_csv.open('w', encoding='utf-8-sig', newline='') as f:
+        writer = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
+        writer.writeheader()
+        writer.writerows(rows)
+
+    scored = evaluate_link_recall(out_csv)
+    assert scored['audited_readmes'] == 2
+    assert scored['tp'] == 2 and scored['fp'] == 0 and scored['fn'] == 1
+    assert scored['precision'] == 1.0
+    assert scored['recall'] == round(2 / 3, 4)
+    assert scored['missed_by_reason'] == {'github_io_indirect': 1}
+
+
+def test_multi_label_evidence_aggregation_and_import(tmp_path):
+    mentions = [
+        {
+            'source_id': 'model-demo',
+            'snapshot_id': 'snap-model-demo',
+            'source_url': 'https://huggingface.co/org/demo/blob/rev1/README.md',
+            'line': 12,
+            'url': 'https://github.com/org/toolkit',
+            'slug': 'org/toolkit',
+            'section': 'Usage',
+            'excerpt': 'Install with `git clone https://github.com/org/toolkit.git` for inference.',
+            'context': 'Install with `git clone https://github.com/org/toolkit.git` for inference.',
+        },
+        {
+            'source_id': 'model-demo',
+            'snapshot_id': 'snap-model-demo',
+            'source_url': 'https://huggingface.co/org/demo/blob/rev1/README.md',
+            'line': 28,
+            'url': 'https://github.com/org/toolkit',
+            'slug': 'org/toolkit',
+            'section': 'Deployment',
+            'excerpt': 'Official repository implementation: https://github.com/org/toolkit',
+            'context': 'Official repository implementation: https://github.com/org/toolkit',
+        },
+        {
+            'source_id': 'model-demo',
+            'snapshot_id': 'snap-model-demo',
+            'source_url': 'https://huggingface.co/org/demo/blob/rev1/README.md',
+            'line': 44,
+            'url': 'https://github.com/org/toolkit',
+            'slug': 'org/toolkit',
+            'section': 'Fine-tuning',
+            'excerpt': 'See our training script at https://github.com/org/toolkit',
+            'context': 'See our training script at https://github.com/org/toolkit',
+        },
+    ]
+    rels, evs = aggregate_card_links('model-demo', 'repo-toolkit', mentions)
+    assert {r['role'] for r in rels} == {'implementation', 'training_tool'}
+    impl = next(r for r in rels if r['role'] == 'implementation')
+    train = next(r for r in rels if r['role'] == 'training_tool')
+    assert impl['confidence'] == 0.96
+    assert impl['is_primary'] is True
+    assert train['is_primary'] is False
+    assert sum(1 for e in evs if e['relation_id'] == impl['id']) == 2
+    assert len({e['id'] for e in evs}) == len(evs)
+
+    for r in rels:
+        r['review_status'] = 'reviewed'
+    snap_payload = {
+        'run': {'id': 'test-multi-ev', 'collected_at': '2026-12-07T00:00:00Z', 'description': 'test', 'failures': []},
+        'entities': [
+            {'id': 'model-demo', 'kind': 'model', 'external_id': 'org/demo', 'name': 'demo', 'namespace': 'org', 'task': 'text-generation', 'description': '', 'url': 'https://huggingface.co/org/demo', 'metadata': {}},
+            {'id': 'repo-toolkit', 'kind': 'repository', 'external_id': 'org/toolkit', 'name': 'toolkit', 'namespace': 'org', 'task': '', 'description': '', 'url': 'https://github.com/org/toolkit', 'metadata': {'stars': 100}},
+        ],
+        'snapshots': [
+            {'id': 'snap-model-demo', 'entity_id': 'model-demo', 'revision': 'rev1', 'collected_at': '2026-12-07T00:00:00Z', 'source_url': 'https://huggingface.co/org/demo', 'raw_path': 'data/raw/dummy.md', 'content_hash': None, 'status': 'success'},
+            {'id': 'snap-repo-toolkit', 'entity_id': 'repo-toolkit', 'revision': 'rev2', 'collected_at': '2026-12-07T00:00:00Z', 'source_url': 'https://github.com/org/toolkit', 'raw_path': 'data/raw/dummy.json', 'content_hash': None, 'status': 'success'},
+        ],
+        'relations': rels,
+        'evidence': evs,
+    }
+    snap_file = tmp_path / 'multi.json'
+    snap_file.write_text(json.dumps(snap_payload), encoding='utf-8')
+    url = f'sqlite:///{(tmp_path / "multi.db").as_posix()}'
+    engine = make_engine(url)
+    factory = session_factory(engine)
+    with factory() as session:
+        import_snapshot(session, snap_file, verify_files=False)
+    app = create_app(url)
+    try:
+        with TestClient(app) as client:
+            ev_resp = client.get(f"/api/relations/{impl['id']}/evidence").json()
+            assert len(ev_resp['items']) == 2
+            assert ev_resp['relation']['confidence'] == 0.96
+            assert ev_resp['relation']['is_primary'] is True
     finally:
         app.state.engine.dispose()
         engine.dispose()
