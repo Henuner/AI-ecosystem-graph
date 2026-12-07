@@ -154,8 +154,54 @@ def graph_data(session: Session, center_id=None, roles=None, kinds=None, task=''
     else:
         selected = base
     ordered = sorted(selected, key=lambda key: (key != center_id, lookup[key].kind != 'repository', key))
-    visible = set(ordered[:limit])
-    return {'nodes': [entity_dict(lookup[key], edges) for key in ordered[:limit]],
+    if not center_id and len(selected) > limit and edges:
+        adj: dict[str, set[str]] = {}
+        for r in edges:
+            if r.source_id in selected and r.target_id in selected and r.source_id != r.target_id:
+                adj.setdefault(r.source_id, set()).add(r.target_id)
+                adj.setdefault(r.target_id, set()).add(r.source_id)
+        hub_order = sorted(
+            [k for k in selected if adj.get(k)],
+            key=lambda key: (lookup[key].kind != 'repository', -len(adj[key]), key),
+        )
+        chosen: list[str] = []
+        seen_vis: set[str] = set()
+        max_per_hub = 7
+        # Pass 1: take up to max_per_hub neighbors per top repository hub (prioritizing bridge nodes)
+        for hub in hub_order:
+            if len(chosen) >= limit:
+                break
+            if hub not in seen_vis:
+                chosen.append(hub)
+                seen_vis.add(hub)
+            added = 0
+            for nb in sorted(adj[hub], key=lambda n: (-len(adj.get(n, ())), n)):
+                if len(chosen) >= limit or added >= max_per_hub:
+                    break
+                if nb not in seen_vis:
+                    chosen.append(nb)
+                    seen_vis.add(nb)
+                    added += 1
+        # Pass 2: fill any remaining slots from hub neighborhoods, then ordered
+        for hub in hub_order:
+            if len(chosen) >= limit:
+                break
+            for nb in sorted(adj[hub], key=lambda n: (-len(adj.get(n, ())), n)):
+                if len(chosen) >= limit:
+                    break
+                if nb not in seen_vis:
+                    chosen.append(nb)
+                    seen_vis.add(nb)
+        for key in ordered:
+            if len(chosen) >= limit:
+                break
+            if key not in seen_vis:
+                chosen.append(key)
+                seen_vis.add(key)
+    else:
+        chosen = ordered[:limit]
+    visible = set(chosen)
+    return {'nodes': [entity_dict(lookup[key], edges) for key in chosen],
             'edges': [relation_dict(r) for r in edges if r.source_id in visible and r.target_id in visible],
             'total_nodes': len(selected), 'truncated': len(selected) > limit, 'limit': limit, 'center_id': center_id}
 

@@ -9,14 +9,16 @@ def main():
     parser = argparse.ArgumentParser(description='AI 生态图谱离线数据工具')
     sub = parser.add_subparsers(dest='command', required=True)
 
-    init = sub.add_parser('init', help='验证并导入已提供的真实样本')
-    init.add_argument('--snapshot', type=Path, default=ROOT / 'data/seed.snapshot.json')
+    init = sub.add_parser('init', help='验证并导入全量已核验样本（可用 --snapshot 指定其他快照）')
+    init.add_argument('--snapshot', type=Path, default=ROOT / 'data/full.reviewed.snapshot.json')
 
     collect = sub.add_parser('collect', help='联网采集新候选快照；不覆盖演示数据库')
     collect.add_argument('--seeds', type=Path, default=ROOT / 'data/seeds.json')
     collect.add_argument('--output', type=Path, default=ROOT / 'data/candidates.snapshot.json')
     collect.add_argument('--max-repositories', type=int, default=200)
     collect.add_argument('--use-llm', action='store_true', help='启用环境变量配置的 LLM 辅助分类（失败自动回退规则）')
+    collect.add_argument('--resume', action='store_true', help='从本地断点缓存恢复继续采集')
+    collect.add_argument('--workers', type=int, default=6, help='Hugging Face 并发抓取线程数')
 
     sample = sub.add_parser('sample-seeds', help='按任务分层抽取 Hugging Face 模型与数据集种子')
     sample.add_argument('--output', type=Path, default=ROOT / 'data/seeds.full.json')
@@ -48,7 +50,7 @@ def main():
         from .collector import collect as run_collect
         if not 1 <= args.max_repositories <= 2000:
             parser.error('--max-repositories must be 1..2000')
-        result = run_collect(args.seeds, args.output, args.max_repositories, use_llm=args.use_llm)
+        result = run_collect(args.seeds, args.output, args.max_repositories, use_llm=args.use_llm, resume=args.resume, workers=args.workers)
     elif args.command == 'sample-seeds':
         from .collector import sample_seeds
         result = sample_seeds(args.output, models_per_task=args.models_per_task, datasets_per_task=args.datasets_per_task)
