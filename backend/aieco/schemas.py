@@ -25,6 +25,8 @@ class RelationInput(BaseModel):
     method: Literal['manual', 'rule', 'llm'] = 'rule'
     review_status: Literal['reviewed', 'pending'] = 'pending'
     dataset_usage: Literal['train', 'eval', 'unspecified'] | None = None
+    confidence: float | None = Field(default=None, ge=0.0, le=1.0)
+    is_primary: bool | None = None
 
 
 class SnapshotInput(BaseModel):

@@ -80,7 +80,7 @@ def load_data(session: Session):
 
 
 def relation_dict(r: Relation):
-    return {key: getattr(r, key) for key in ['id', 'source_id', 'target_id', 'role', 'method', 'review_status', 'dataset_usage']}
+    return {key: getattr(r, key) for key in ['id', 'source_id', 'target_id', 'role', 'method', 'review_status', 'dataset_usage', 'confidence', 'is_primary']}
 
 
 def entity_dict(e: Entity, relations: list[Relation]):

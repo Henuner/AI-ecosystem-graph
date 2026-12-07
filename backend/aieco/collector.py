@@ -97,7 +97,7 @@ def candidate_links(text: str):
                     index = next((i for i in range(*token.map) if url in lines[i]), token.map[0])
                     locations.add((index, url, slug))
     for index, line in enumerate(lines):
-        for match in re.finditer(r'(?:git\+)?https?://(?:www\.)?(?:github\.com|raw\.githubusercontent\.com)/[^\s<>\]\)"\}]+|git@github\.com:[^\s<>\]\)"\}]+', line):
+        for match in re.finditer(r'(?:git\+)?https?://(?:www\.)?(?:github\.com|raw\.githubusercontent\.com)/[^\s<>\]\)"\'\}]+|git@github\.com:[^\s<>\]\)"\'\}]+', line):
             url = match.group().rstrip('.,;')
             slug = normalize_github(url)
             if slug:
@@ -112,6 +112,49 @@ def candidate_links(text: str):
         }
         for i, url, slug in sorted(locations)
     ]
+
+
+def audit_readme_links(text: str) -> dict:
+    """Inspect a README for extracted GitHub slugs plus non-standard/indirect code link patterns."""
+    extracted = candidate_links(text)
+    extracted_slugs = sorted({item['slug'] for item in extracted})
+    slug_set = set(extracted_slugs)
+
+    github_io_pages = sorted({
+        m.group(0).rstrip('.,;)')
+        for m in re.finditer(r'https?://([A-Za-z0-9_-]+)\.github\.io(?:/[^\s<>\]\)"\'\}]+)?', text, re.I)
+    })
+    markdown_badge_github = sorted({
+        m.group(1).rstrip('.,;')
+        for m in re.finditer(r'\[!\[[^\]]*\]\([^\)]+\)\]\((https?://(?:www\.)?github\.com/[^\s\)]+)\)', text, re.I)
+    })
+    other_git_hosts = sorted({
+        m.group(0).rstrip('.,;')
+        for m in re.finditer(r'https?://(?:www\.)?(?:gitlab\.com|gitee\.com|codeberg\.org|bitbucket\.org)/[^\s<>\]\)"\'\}]+', text, re.I)
+    })
+    relative_code_links = sorted({
+        m.group(1)
+        for m in re.finditer(r'\]\((\./[^\s\)]+\.(?:py|sh|ipynb|yaml|yml))\)', text, re.I)
+    })
+    html_anchor_missed = []
+    for m in re.finditer(r'<a\s[^>]*href=["\']([^"\']*github\.com[^"\']*)["\']', text, re.I):
+        raw_url = m.group(1)
+        norm = normalize_github(raw_url)
+        if norm and norm not in slug_set:
+            html_anchor_missed.append(norm)
+    html_anchor_missed = sorted(set(html_anchor_missed))
+
+    return {
+        'extracted_slugs': extracted_slugs,
+        'extracted_count': len(extracted_slugs),
+        'nonstandard': {
+            'github_io_pages': github_io_pages[:10],
+            'markdown_badge_github': markdown_badge_github[:10],
+            'other_git_hosts': other_git_hosts[:10],
+            'relative_code_links': relative_code_links[:10],
+            'html_anchor_missed': html_anchor_missed[:10],
+        },
+    }
 
 
 def guess_roles(context: str, section: str = '') -> list[str]:
@@ -136,24 +179,34 @@ def guess_role(context: str, section: str = '') -> str | None:
     return roles[0] if roles else None
 
 
-def classify_link_role(excerpt: str, context: str = '', section: str = '') -> str:
-    """Classify the primary relationship role of a GitHub link using excerpt-first structural & linguistic cues."""
+def classify_link_with_confidence(excerpt: str, context: str = '', section: str = '') -> dict:
+    """Classify a GitHub link role via V2 excerpt-first rules and return confidence score, tier, rule_tag, and rationale."""
     ex = excerpt.casefold()
     sec = section.casefold()
     ctx = context.casefold()
 
+    def result(role: str, confidence: float, rule_tag: str, rationale: str) -> dict:
+        tier = 'high' if confidence >= 0.8 else ('medium' if confidence >= 0.7 else 'low')
+        return {
+            'role': role,
+            'confidence': confidence,
+            'tier': tier,
+            'rule_tag': rule_tag,
+            'rationale': rationale,
+        }
+
     # 1. Non-dependency / template / legal / contact links
     if any(p in ex for p in ['more information needed', 'contributing.md#how-to-contribute', 'github issues:', 'badge/license']):
-        return 'none'
+        return result('none', 0.95, 'noise_filter', '模板占位符、贡献指南或徽章噪音链接，排除关联。')
     if 'license' in sec and any(p in ex for p in ['derived from', 'licensed under', 'license']):
-        return 'none'
+        return result('none', 0.95, 'noise_filter', '位于协议章节的派生或授权声明，不计入代码关系。')
     if sec.strip().endswith('contact') or '📧 contact' in sec:
-        return 'none'
+        return result('none', 0.95, 'noise_filter', '位于联系方式章节，不计入代码依赖关系。')
 
     # 2. Explicit reference / comparison / acknowledgement / static results / upstream background
     if any(s in sec for s in ['acknowledg', 'related work', 'citation', 'references', 'dataset creation', 'model comparison', 'used in', 'release']):
         if 'training/evaluation code' not in ex and 'code for training' not in ex:
-            return 'reference'
+            return result('reference', 0.90, 'explicit_ref_section', f'位于参考/致谢/对比类章节（{section}），归为一般参考。')
     if any(p in ex for p in [
         'thanks to', 'we appreciate', 'achieves state-of-the-art', 'sota on', 'new sota',
         'adapted from', 'built with', 'derived from', 'first released in', 'inspired by',
@@ -161,25 +214,25 @@ def classify_link_role(excerpt: str, context: str = '', section: str = '') -> st
         'we present [', 'runs on-device in', 'resources for more information',
         '/tree/main/results', 'benchmarks/benchmark.md', 'evaluated on',
     ]):
-        return 'reference'
+        return result('reference', 0.90, 'explicit_ref_phrase', '摘录语义为致谢、来源背景、静态对比结果或一般资料提及。')
     if re.search(r'original .+ was introduced', ex):
-        return 'reference'
+        return result('reference', 0.90, 'explicit_ref_phrase', '摘录描述原始工作出处，归为一般参考。')
     if any(ext in ex for ext in ['.png', '.jpg', '.jpeg', '.gif']) or ('img.shields.io/badge' in ex and 'github-code' not in ex):
-        return 'reference'
+        return result('reference', 0.85, 'media_badge_ref', '图片或徽章展示链接，归为一般参考。')
     if ex.strip().startswith('|') and not any(w in ex for w in ['sft', 'lora', 'trl', 'training script', 'fine-tuning']):
-        return 'reference'
+        return result('reference', 0.78, 'table_row_ref', 'Markdown 表格行中的对比/基准引用，归为一般参考。')
 
     # 3. Evaluation tools & benchmark frameworks
     if 'framework for benchmarking' in sec or 'benchmarking' in sec:
-        return 'evaluation_tool'
+        return result('evaluation_tool', 0.92, 'explicit_eval_section', f'位于评测基准章节（{section}），判定为评估工具。')
     if any(p in ex for p in [
         'instruction_following_eval', '/evaluation/', 'lm-eval', 'mteb',
         'eval script', 'evaluation script', 'evaluate this model',
         'evaluation and downstream usage', 'load_metric(', 'evaluate-v',
     ]):
-        return 'evaluation_tool'
+        return result('evaluation_tool', 0.92, 'explicit_eval_phrase', '摘录明确指向评测框架、基准或评估脚本。')
     if 'evaluation' in sec and any(p in ex for p in ['examples/', 'eval', 'script:', 'model repository']):
-        return 'evaluation_tool'
+        return result('evaluation_tool', 0.85, 'eval_section_cue', f'位于评估章节（{section}）且包含评测脚本或示例线索。')
 
     # 4. Training / fine-tuning code & frameworks
     if any(p in ex for p in [
@@ -189,11 +242,11 @@ def classify_link_role(excerpt: str, context: str = '', section: str = '') -> st
         'training framework', 'sft (', 'lora using', 'refusal directions removed with',
         'notebooks and scripts', '- library:', 'to train all',
     ]):
-        return 'training_tool'
+        return result('training_tool', 0.92, 'explicit_train_phrase', '摘录明确说明用于预训练、微调或训练流程。')
     if any(s in sec for s in ['training', 'fine-tuning', 'finetuning']) and any(
         w in ex for w in ['repository', 'repo', 'training', 'fine-tun', 'finetun', 'sft', 'trl', 'after install']
     ):
-        return 'training_tool'
+        return result('training_tool', 0.86, 'train_section_cue', f'位于训练/微调章节（{section}）且包含训练工具线索。')
 
     # 5. Official implementation / runtime / deployment / model code
     if any(p in ex for p in [
@@ -204,21 +257,192 @@ def classify_link_role(excerpt: str, context: str = '', section: str = '') -> st
         'code and data are available', 'vllm works', 'inference', 'runtime',
         'fully reproducible',
     ]):
-        return 'implementation'
+        return result('implementation', 0.92, 'explicit_impl_phrase', '摘录明确为官方仓库、克隆安装、推理或实现源码入口。')
     if any(s in sec for s in [
         'usage', 'how to use', 'installation', 'quick start', 'getting started',
         'run ', 'resources', 'deployment', 'ecosystem support', 'model overview',
         'introduction', 'model description', 'model details', 'extracting embeddings',
     ]):
         if any(p in ex for p in ['github', 'https://github.com/']):
-            return 'implementation'
+            return result('implementation', 0.62, 'broad_usage_section', f'位于宽泛使用/概览章节（{section}），属低置信实现候选。')
 
     # 6. Mild fallback
     if any(p in ex for p in ['for more details', 'this repository']) and 'github' in ex:
-        return 'implementation'
+        return result('implementation', 0.55, 'mild_impl_fallback', '仅含弱引导语，低置信度暂归为实现。')
     if any(w in ctx for w in ['git clone', 'pip install']) and 'implementation' in guess_roles(ctx, sec):
-        return 'implementation'
-    return 'reference'
+        return result('implementation', 0.55, 'context_impl_fallback', '邻近上下文含安装/克隆片段，低置信度暂归为实现。')
+    return result('reference', 0.45, 'default_ref_fallback', '未命中高置信语义线索，默认回退为一般参考。')
+
+
+def classify_link_role(excerpt: str, context: str = '', section: str = '') -> str:
+    """Classify the primary relationship role of a GitHub link using excerpt-first structural & linguistic cues."""
+    return classify_link_with_confidence(excerpt, context, section)['role']
+
+
+def classify_link_hybrid(
+    excerpt: str,
+    context: str = '',
+    section: str = '',
+    url: str = '',
+    slug: str = '',
+    use_llm: bool = False,
+    confidence_threshold: float = 0.75,
+    llm_fn=None,
+) -> dict:
+    """Route high-confidence rule hits directly and defer low-confidence boundary links to optional LLM."""
+    rule_res = classify_link_with_confidence(excerpt, context, section)
+    needs_llm = rule_res['confidence'] < confidence_threshold
+    if use_llm and needs_llm:
+        caller = llm_fn or classify_with_llm
+        llm_res = caller(context or excerpt, section, url, slug)
+        if llm_res:
+            roles, rationale = llm_res
+            return {
+                'method': 'llm',
+                'routed_to_llm': True,
+                'llm_fallback': False,
+                'roles': roles,
+                'primary_role': roles[0],
+                'confidence': 0.88,
+                'tier': 'high',
+                'rule_tag': 'llm_routed',
+                'rule_role': rule_res['role'],
+                'needs_llm': True,
+                'rationale': rationale,
+            }
+        return {
+            'method': 'rule',
+            'routed_to_llm': True,
+            'llm_fallback': True,
+            'roles': [] if rule_res['role'] == 'none' else [rule_res['role']],
+            'primary_role': rule_res['role'],
+            'confidence': rule_res['confidence'],
+            'tier': rule_res['tier'],
+            'rule_tag': rule_res['rule_tag'],
+            'rule_role': rule_res['role'],
+            'needs_llm': True,
+            'rationale': rule_res['rationale'],
+        }
+
+    return {
+        'method': 'rule',
+        'routed_to_llm': False,
+        'llm_fallback': False,
+        'roles': [] if rule_res['role'] == 'none' else [rule_res['role']],
+        'primary_role': rule_res['role'],
+        'confidence': rule_res['confidence'],
+        'tier': rule_res['tier'],
+        'rule_tag': rule_res['rule_tag'],
+        'rule_role': rule_res['role'],
+        'needs_llm': needs_llm,
+        'rationale': rule_res['rationale'],
+    }
+
+
+_ROLE_PRIORITY = {
+    'implementation': 4,
+    'training_tool': 3,
+    'evaluation_tool': 2,
+    'reference': 1,
+}
+
+
+def aggregate_card_links(
+    source_id: str,
+    target_id: str,
+    mentions: list[dict],
+    use_llm: bool = False,
+    confidence_threshold: float = 0.75,
+    llm_fn=None,
+) -> tuple[list[dict], list[dict]]:
+    """Aggregate multi-section mentions for a (source, repo) pair into primary/secondary roles and multi-evidence."""
+    by_role: dict[str, list[dict]] = {}
+    for link in mentions:
+        section = link.get('section', '')
+        excerpt = link.get('excerpt', '')
+        context = link.get('context', excerpt)
+        res = classify_link_hybrid(
+            excerpt,
+            context,
+            section,
+            link.get('url', ''),
+            link.get('slug', ''),
+            use_llm=use_llm,
+            confidence_threshold=confidence_threshold,
+            llm_fn=llm_fn,
+        )
+        roles = list(res['roles'])
+        # Capture explicit dual-role wording in a single mention (e.g. training/evaluation code)
+        ex_low = excerpt.casefold()
+        if 'training/evaluation code' in ex_low or 'training and evaluation' in ex_low:
+            if 'evaluation_tool' not in roles:
+                roles.append('evaluation_tool')
+        for idx_r, role in enumerate(roles):
+            if role not in VALID_REPO_ROLES:
+                continue
+            conf = res['confidence'] if idx_r == 0 else min(res['confidence'], 0.85)
+            by_role.setdefault(role, []).append({
+                'link': link,
+                'method': res['method'],
+                'confidence': conf,
+                'rationale': res['rationale'],
+            })
+
+    if not by_role:
+        return [], []
+
+    role_stats: list[tuple[str, float, str, list[dict]]] = []
+    for role, entries in by_role.items():
+        distinct_sections = len({e['link'].get('section', '') for e in entries})
+        distinct_lines = len({e['link'].get('line') for e in entries})
+        boost_count = max(distinct_sections, distinct_lines) - 1
+        max_conf = max(e['confidence'] for e in entries)
+        agg_conf = min(0.99, round(max_conf + 0.04 * boost_count, 4))
+        methods = {e['method'] for e in entries}
+        method = 'llm' if 'llm' in methods else 'rule'
+        dedup_entries = []
+        seen_pos = set()
+        for e in sorted(entries, key=lambda item: (-item['confidence'], item['link'].get('line', 0))):
+            pos_key = (e['link'].get('line'), e['link'].get('section', ''))
+            if pos_key in seen_pos:
+                continue
+            seen_pos.add(pos_key)
+            dedup_entries.append(e)
+        role_stats.append((role, agg_conf, method, dedup_entries))
+
+    role_stats.sort(key=lambda item: (-item[1], -_ROLE_PRIORITY.get(item[0], 0), item[0]))
+
+    relations: list[dict] = []
+    evidences: list[dict] = []
+    for rank_idx, (role, agg_conf, method, entries) in enumerate(role_stats):
+        key_parts = (source_id, target_id, role)
+        relation_id = 'candidate-' + hashlib.sha256('|'.join(key_parts).encode()).hexdigest()[:12]
+        relations.append({
+            'id': relation_id,
+            'source_id': source_id,
+            'target_id': target_id,
+            'role': role,
+            'method': method,
+            'review_status': 'pending',
+            'confidence': agg_conf,
+            'is_primary': rank_idx == 0,
+        })
+        for ev_idx, entry in enumerate(entries, start=1):
+            link = entry['link']
+            section = link.get('section', '')
+            ev_id = f'evidence-{relation_id}' if ev_idx == 1 else f'evidence-{relation_id}-{ev_idx}'
+            evidences.append({
+                'id': ev_id,
+                'relation_id': relation_id,
+                'snapshot_id': link['snapshot_id'],
+                'source_url': link['source_url'],
+                'section': section or '规则候选 / 需人工确认',
+                'line_start': link['line'],
+                'line_end': link['line'],
+                'excerpt': link['excerpt'],
+                'rationale': entry['rationale'],
+            })
+    return relations, evidences
 
 
 def classify_with_llm(context: str, section: str, url: str, slug: str) -> tuple[list[str], str] | None:
@@ -425,6 +649,7 @@ def collect(
     use_llm: bool = False,
     resume: bool = False,
     workers: int = 6,
+    llm_threshold: float = 0.75,
 ):
     seeds = json.loads(seed_path.read_text(encoding='utf-8'))
     now = datetime.now(timezone.utc)
@@ -601,47 +826,29 @@ def collect(
     }
 
     seen = set()
+    grouped_links: dict[tuple[str, str], list[dict]] = {}
     for link in links:
         target = repo_ids_by_slug.get(link['slug'])
         if not target or target not in repo_entities:
             continue
-        section = link.get('section', '')
-        method = 'rule'
-        rationale = '邻近上下文与章节命中规则；尚未人工确认，不计入有效支撑规模。'
-        roles: list[str] = []
-        if use_llm:
-            llm_res = classify_with_llm(link['context'], section, link['url'], link['slug'])
-            if llm_res:
-                roles, rationale = llm_res
-                method = 'llm'
-        if not roles:
-            v2_role = classify_link_role(link['excerpt'], link['context'], section)
-            roles = [] if v2_role == 'none' else [v2_role]
-        for role in roles:
-            key = (link['source_id'], target, role)
+        grouped_links.setdefault((link['source_id'], target), []).append(link)
+
+    for (source_id, target_id), mentions in grouped_links.items():
+        rels, evs = aggregate_card_links(
+            source_id,
+            target_id,
+            mentions,
+            use_llm=use_llm,
+            confidence_threshold=llm_threshold,
+        )
+        for rel in rels:
+            key = (rel['source_id'], rel['target_id'], rel['role'])
             if key in seen:
                 continue
             seen.add(key)
-            relation_id = 'candidate-' + hashlib.sha256('|'.join(key).encode()).hexdigest()[:12]
-            result['relations'].append({
-                'id': relation_id,
-                'source_id': key[0],
-                'target_id': key[1],
-                'role': role,
-                'method': method,
-                'review_status': 'pending',
-            })
-            result['evidence'].append({
-                'id': f'evidence-{relation_id}',
-                'relation_id': relation_id,
-                'snapshot_id': link['snapshot_id'],
-                'source_url': link['source_url'],
-                'section': section or '规则候选 / 需人工确认',
-                'line_start': link['line'],
-                'line_end': link['line'],
-                'excerpt': link['excerpt'],
-                'rationale': rationale,
-            })
+            result['relations'].append(rel)
+        valid_ids = {r['id'] for r in rels}
+        result['evidence'].extend(ev for ev in evs if ev['relation_id'] in valid_ids)
 
     for item in dataset_candidates:
         key = (item['source_id'], item['target_id'], 'uses_dataset')

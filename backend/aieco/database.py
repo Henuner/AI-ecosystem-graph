@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
-from sqlalchemy import JSON, ForeignKey, String, create_engine
+from sqlalchemy import JSON, ForeignKey, String, create_engine, text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -34,6 +34,8 @@ class Relation(Base):
     method: Mapped[str]
     review_status: Mapped[str] = mapped_column(index=True)
     dataset_usage: Mapped[str | None]
+    confidence: Mapped[float | None] = mapped_column(nullable=True)
+    is_primary: Mapped[bool | None] = mapped_column(nullable=True)
 
 
 class Snapshot(Base):
@@ -67,10 +69,23 @@ class CollectionRun(Base):
     payload: Mapped[dict] = mapped_column(JSON)
 
 
+def _ensure_relation_columns(engine):
+    """Safely add optional relation columns to an existing SQLite database without touching data."""
+    if not engine.url.drivername.startswith('sqlite'):
+        return
+    with engine.begin() as conn:
+        cols = {row[1] for row in conn.execute(text('PRAGMA table_info(relations)'))}
+        if 'confidence' not in cols:
+            conn.execute(text('ALTER TABLE relations ADD COLUMN confidence REAL'))
+        if 'is_primary' not in cols:
+            conn.execute(text('ALTER TABLE relations ADD COLUMN is_primary BOOLEAN'))
+
+
 def make_engine(url: str | None = None):
     db_url = url or os.getenv('AIECO_DATABASE_URL', f'sqlite:///{(ROOT / "data/app.db").as_posix()}')
     engine = create_engine(db_url, connect_args={'check_same_thread': False} if db_url.startswith('sqlite') else {})
     Base.metadata.create_all(engine)
+    _ensure_relation_columns(engine)
     return engine
 
 
