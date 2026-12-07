@@ -1,0 +1,3277 @@
+[
+  {
+    "id": "model-gpt2",
+    "kind": "model",
+    "external_id": "openai-community/gpt2"
+  },
+  {
+    "id": "model-qwen3-4b-instruct-2507",
+    "kind": "model",
+    "external_id": "Qwen/Qwen3-4B-Instruct-2507"
+  },
+  {
+    "id": "model-qwen3-14b",
+    "kind": "model",
+    "external_id": "Qwen/Qwen3-14B"
+  },
+  {
+    "id": "model-deepseek-v3-2",
+    "kind": "model",
+    "external_id": "deepseek-ai/DeepSeek-V3.2"
+  },
+  {
+    "id": "model-qwen3-0-6b",
+    "kind": "model",
+    "external_id": "Qwen/Qwen3-0.6B"
+  },
+  {
+    "id": "model-qwen3-embedding-0-6b",
+    "kind": "model",
+    "external_id": "Qwen/Qwen3-Embedding-0.6B"
+  },
+  {
+    "id": "model-qwen2-5-7b-instruct",
+    "kind": "model",
+    "external_id": "Qwen/Qwen2.5-7B-Instruct"
+  },
+  {
+    "id": "model-qwen3-8b",
+    "kind": "model",
+    "external_id": "Qwen/Qwen3-8B"
+  },
+  {
+    "id": "model-gpt-oss-20b",
+    "kind": "model",
+    "external_id": "openai/gpt-oss-20b"
+  },
+  {
+    "id": "model-opt-125m",
+    "kind": "model",
+    "external_id": "facebook/opt-125m"
+  },
+  {
+    "id": "model-ornith-1-5-9b-gguf",
+    "kind": "model",
+    "external_id": "ornith-ai/Ornith-1.5-9B-GGUF"
+  },
+  {
+    "id": "model-dolphin-2-9-1-yi-1-5-34b",
+    "kind": "model",
+    "external_id": "dphn/dolphin-2.9.1-yi-1.5-34b"
+  },
+  {
+    "id": "model-qwen2-5-1-5b-instruct",
+    "kind": "model",
+    "external_id": "Qwen/Qwen2.5-1.5B-Instruct"
+  },
+  {
+    "id": "model-qwen3-32b",
+    "kind": "model",
+    "external_id": "Qwen/Qwen3-32B"
+  },
+  {
+    "id": "model-llama-3-1-8b-instruct",
+    "kind": "model",
+    "external_id": "meta-llama/Llama-3.1-8B-Instruct"
+  },
+  {
+    "id": "model-ornith-1-5-35b-a3b-gguf",
+    "kind": "model",
+    "external_id": "ornith-ai/Ornith-1.5-35B-A3B-GGUF"
+  },
+  {
+    "id": "model-qwen2-5-0-5b-instruct",
+    "kind": "model",
+    "external_id": "Qwen/Qwen2.5-0.5B-Instruct"
+  },
+  {
+    "id": "model-qwen3-6-35b-a3b-nvfp4",
+    "kind": "model",
+    "external_id": "nvidia/Qwen3.6-35B-A3B-NVFP4"
+  },
+  {
+    "id": "model-qwen3-4b",
+    "kind": "model",
+    "external_id": "Qwen/Qwen3-4B"
+  },
+  {
+    "id": "model-deepseek-v4-1-flash-1017-gsq-rco-gguf",
+    "kind": "model",
+    "external_id": "ISTA-DASLab/DeepSeek-V4.1-Flash-1017-GSQ-RCO-GGUF"
+  },
+  {
+    "id": "model-tiny-qwen3forcausallm",
+    "kind": "model",
+    "external_id": "trl-internal-testing/tiny-Qwen3ForCausalLM"
+  },
+  {
+    "id": "model-qwen3-reranker-4b",
+    "kind": "model",
+    "external_id": "Qwen/Qwen3-Reranker-4B"
+  },
+  {
+    "id": "model-qwen3-1-7b",
+    "kind": "model",
+    "external_id": "Qwen/Qwen3-1.7B"
+  },
+  {
+    "id": "model-moondream2",
+    "kind": "model",
+    "external_id": "vikhyatk/moondream2"
+  },
+  {
+    "id": "model-tiny-qwen2forcausallm-2-5",
+    "kind": "model",
+    "external_id": "trl-internal-testing/tiny-Qwen2ForCausalLM-2.5"
+  },
+  {
+    "id": "model-gpt-oss-120b",
+    "kind": "model",
+    "external_id": "openai/gpt-oss-120b"
+  },
+  {
+    "id": "model-qwen3-embedding-8b",
+    "kind": "model",
+    "external_id": "Qwen/Qwen3-Embedding-8B"
+  },
+  {
+    "id": "model-glm-5-3-flash-maya-gguf",
+    "kind": "model",
+    "external_id": "peasantsmith/GLM-5.3-Flash-Maya-GGUF"
+  },
+  {
+    "id": "model-otel-2-0-decision-26b-a4b-4bit",
+    "kind": "model",
+    "external_id": "farbodtavakkoli/OTel-2.0-Decision-26B-A4B-4bit"
+  },
+  {
+    "id": "model-qwen2-5-3b-instruct",
+    "kind": "model",
+    "external_id": "Qwen/Qwen2.5-3B-Instruct"
+  },
+  {
+    "id": "model-qwen3-coder-30b-a3b-instruct",
+    "kind": "model",
+    "external_id": "Qwen/Qwen3-Coder-30B-A3B-Instruct"
+  },
+  {
+    "id": "model-qwen3-8-27b-uncensored-gguf",
+    "kind": "model",
+    "external_id": "JonathanColetti/Qwen3.8-27B-Uncensored-GGUF"
+  },
+  {
+    "id": "model-qwen3-4b-instruct-2507-fp8",
+    "kind": "model",
+    "external_id": "Qwen/Qwen3-4B-Instruct-2507-FP8"
+  },
+  {
+    "id": "model-glm-5-3-exlr8-k2-k3-k4",
+    "kind": "model",
+    "external_id": "kindlingai/glm-5.3-exlr8-k2-k3-k4"
+  },
+  {
+    "id": "model-qwen3-14b-awq",
+    "kind": "model",
+    "external_id": "Qwen/Qwen3-14B-AWQ"
+  },
+  {
+    "id": "model-gemma-4-26b-a4b-nvfp4",
+    "kind": "model",
+    "external_id": "nvidia/Gemma-4-26B-A4B-NVFP4"
+  },
+  {
+    "id": "model-ornith-1-0-9b-gguf",
+    "kind": "model",
+    "external_id": "ornith-ai/Ornith-1.0-9B-GGUF"
+  },
+  {
+    "id": "model-swift-1-5-qwen3-8-27b-gsq-rco-gguf",
+    "kind": "model",
+    "external_id": "ukisai/Swift-1.5-Qwen3.8-27B-GSQ-RCO-GGUF"
+  },
+  {
+    "id": "model-deepseek-r1",
+    "kind": "model",
+    "external_id": "deepseek-ai/DeepSeek-R1"
+  },
+  {
+    "id": "model-qwen2-5-coder-7b-instruct",
+    "kind": "model",
+    "external_id": "Qwen/Qwen2.5-Coder-7B-Instruct"
+  },
+  {
+    "id": "model-qwen3-embedding-4b",
+    "kind": "model",
+    "external_id": "Qwen/Qwen3-Embedding-4B"
+  },
+  {
+    "id": "model-llama-3-2-1b-instruct",
+    "kind": "model",
+    "external_id": "meta-llama/Llama-3.2-1B-Instruct"
+  },
+  {
+    "id": "model-qwen3-14b-fp8",
+    "kind": "model",
+    "external_id": "Qwen/Qwen3-14B-FP8"
+  },
+  {
+    "id": "model-pythia-160m",
+    "kind": "model",
+    "external_id": "EleutherAI/pythia-160m"
+  },
+  {
+    "id": "model-diplodocus-preview-gguf",
+    "kind": "model",
+    "external_id": "OsaurusAI/Diplodocus-preview-GGUF"
+  },
+  {
+    "id": "model-qwen3-8-27b-heretic-abliterated-uncensored-gguf",
+    "kind": "model",
+    "external_id": "0bserverx/Qwen3.8-27B-Heretic-Abliterated-Uncensored-GGUF"
+  },
+  {
+    "id": "model-qwen3-reranker-0-6b",
+    "kind": "model",
+    "external_id": "Qwen/Qwen3-Reranker-0.6B"
+  },
+  {
+    "id": "model-qwen2-5-coder-14b-instruct",
+    "kind": "model",
+    "external_id": "Qwen/Qwen2.5-Coder-14B-Instruct"
+  },
+  {
+    "id": "model-gpt2-large",
+    "kind": "model",
+    "external_id": "openai-community/gpt2-large"
+  },
+  {
+    "id": "model-distilgpt2",
+    "kind": "model",
+    "external_id": "distilbert/distilgpt2"
+  },
+  {
+    "id": "model-qwen2-5-0-5b",
+    "kind": "model",
+    "external_id": "Qwen/Qwen2.5-0.5B"
+  },
+  {
+    "id": "model-ternary-bonsai-2-27b-gguf",
+    "kind": "model",
+    "external_id": "prism-ml/Ternary-Bonsai-2-27B-gguf"
+  },
+  {
+    "id": "model-qwen3-coder-30b-a3b-instruct-gguf",
+    "kind": "model",
+    "external_id": "unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF"
+  },
+  {
+    "id": "model-lfm2-5-24b-a2b-uncensored-gguf",
+    "kind": "model",
+    "external_id": "AtomicChat/LFM2.5-24B-A2B-Uncensored-GGUF"
+  },
+  {
+    "id": "model-ornith-1-0-35b",
+    "kind": "model",
+    "external_id": "ornith-ai/Ornith-1.0-35B"
+  },
+  {
+    "id": "model-lfm2-5-24b-a2b-turbo-brilliance-50x-neo-max-imatrix-gguf",
+    "kind": "model",
+    "external_id": "DavidAU/LFM2.5-24B-A2B-Turbo-Brilliance-50X-NEO-MAX-Imatrix-GGUF"
+  },
+  {
+    "id": "model-ornith-1-5-397b-gguf",
+    "kind": "model",
+    "external_id": "ornith-ai/Ornith-1.5-397B-GGUF"
+  },
+  {
+    "id": "model-smollm2-135m",
+    "kind": "model",
+    "external_id": "HuggingFaceTB/SmolLM2-135M"
+  },
+  {
+    "id": "model-ornith-1-5-122b-gguf",
+    "kind": "model",
+    "external_id": "unsloth/Ornith-1.5-122B-GGUF"
+  },
+  {
+    "id": "model-qwen2-5-7b-instruct-awq",
+    "kind": "model",
+    "external_id": "Qwen/Qwen2.5-7B-Instruct-AWQ"
+  },
+  {
+    "id": "dataset-wikitext",
+    "kind": "dataset",
+    "external_id": "Salesforce/wikitext"
+  },
+  {
+    "id": "dataset-gsm8k",
+    "kind": "dataset",
+    "external_id": "openai/gsm8k"
+  },
+  {
+    "id": "dataset-3dcodeverse-2m",
+    "kind": "dataset",
+    "external_id": "3dcodeverse/3dcodeverse-2m"
+  },
+  {
+    "id": "dataset-c4",
+    "kind": "dataset",
+    "external_id": "allenai/c4"
+  },
+  {
+    "id": "dataset-physical-engineerings-last-exam",
+    "kind": "dataset",
+    "external_id": "google/physical-engineerings-last-exam"
+  },
+  {
+    "id": "dataset-fineweb-edu",
+    "kind": "dataset",
+    "external_id": "HuggingFaceFW/fineweb-edu"
+  },
+  {
+    "id": "dataset-madlad-400",
+    "kind": "dataset",
+    "external_id": "allenai/MADLAD-400"
+  },
+  {
+    "id": "dataset-nepatec3-0",
+    "kind": "dataset",
+    "external_id": "PNNL/NEPATEC3.0"
+  },
+  {
+    "id": "dataset-nureasoning",
+    "kind": "dataset",
+    "external_id": "nureasoning/nuReasoning"
+  },
+  {
+    "id": "dataset-voice-acting-cutscene-prompts",
+    "kind": "dataset",
+    "external_id": "laion/voice-acting-cutscene-prompts"
+  },
+  {
+    "id": "dataset-finefineweb",
+    "kind": "dataset",
+    "external_id": "m-a-p/FineFineWeb"
+  },
+  {
+    "id": "dataset-fineweb",
+    "kind": "dataset",
+    "external_id": "HuggingFaceFW/fineweb"
+  },
+  {
+    "id": "dataset-fine-news",
+    "kind": "dataset",
+    "external_id": "ksolovev/fine-news"
+  },
+  {
+    "id": "dataset-wikipedia",
+    "kind": "dataset",
+    "external_id": "wikimedia/wikipedia"
+  },
+  {
+    "id": "dataset-tinystories",
+    "kind": "dataset",
+    "external_id": "roneneldan/TinyStories"
+  },
+  {
+    "id": "dataset-fineweb-2",
+    "kind": "dataset",
+    "external_id": "HuggingFaceFW/fineweb-2"
+  },
+  {
+    "id": "dataset-macrolens",
+    "kind": "dataset",
+    "external_id": "DeepAuto-AI/MacroLens"
+  },
+  {
+    "id": "dataset-math-500",
+    "kind": "dataset",
+    "external_id": "HuggingFaceH4/MATH-500"
+  },
+  {
+    "id": "dataset-ifeval",
+    "kind": "dataset",
+    "external_id": "google/IFEval"
+  },
+  {
+    "id": "dataset-fineweb-edu-translated",
+    "kind": "dataset",
+    "external_id": "Helsinki-NLP/fineweb-edu-translated"
+  },
+  {
+    "id": "dataset-mnbvc",
+    "kind": "dataset",
+    "external_id": "liwu/MNBVC"
+  },
+  {
+    "id": "dataset-litecoder-terminal-sft",
+    "kind": "dataset",
+    "external_id": "Lite-Coder/LiteCoder-Terminal-SFT"
+  },
+  {
+    "id": "dataset-nemotron-cc-translated",
+    "kind": "dataset",
+    "external_id": "Helsinki-NLP/nemotron-cc-translated"
+  },
+  {
+    "id": "dataset-royalroad-1-61m",
+    "kind": "dataset",
+    "external_id": "OmniAICreator/RoyalRoad-1.61M"
+  },
+  {
+    "id": "dataset-tiny-rl-refined-tasks-v5",
+    "kind": "dataset",
+    "external_id": "davidheineman/tiny-rl-refined-tasks-v5"
+  },
+  {
+    "id": "model-all-minilm-l6-v2",
+    "kind": "model",
+    "external_id": "sentence-transformers/all-MiniLM-L6-v2"
+  },
+  {
+    "id": "model-bge-small-en-v1-5",
+    "kind": "model",
+    "external_id": "BAAI/bge-small-en-v1.5"
+  },
+  {
+    "id": "model-bge-m3",
+    "kind": "model",
+    "external_id": "BAAI/bge-m3"
+  },
+  {
+    "id": "model-paraphrase-multilingual-minilm-l12-v2",
+    "kind": "model",
+    "external_id": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
+  },
+  {
+    "id": "model-all-mpnet-base-v2",
+    "kind": "model",
+    "external_id": "sentence-transformers/all-mpnet-base-v2"
+  },
+  {
+    "id": "model-bge-large-en-v1-5",
+    "kind": "model",
+    "external_id": "BAAI/bge-large-en-v1.5"
+  },
+  {
+    "id": "model-nomic-embed-text-v1-5",
+    "kind": "model",
+    "external_id": "nomic-ai/nomic-embed-text-v1.5"
+  },
+  {
+    "id": "model-paraphrase-multilingual-mpnet-base-v2",
+    "kind": "model",
+    "external_id": "sentence-transformers/paraphrase-multilingual-mpnet-base-v2"
+  },
+  {
+    "id": "model-bge-base-en-v1-5",
+    "kind": "model",
+    "external_id": "BAAI/bge-base-en-v1.5"
+  },
+  {
+    "id": "model-clap-htsat-fused",
+    "kind": "model",
+    "external_id": "laion/clap-htsat-fused"
+  },
+  {
+    "id": "model-multilingual-e5-large",
+    "kind": "model",
+    "external_id": "intfloat/multilingual-e5-large"
+  },
+  {
+    "id": "model-granite-embedding-small-english-r2",
+    "kind": "model",
+    "external_id": "ibm-granite/granite-embedding-small-english-r2"
+  },
+  {
+    "id": "model-snowflake-arctic-embed-l-v2-0",
+    "kind": "model",
+    "external_id": "Snowflake/snowflake-arctic-embed-l-v2.0"
+  },
+  {
+    "id": "model-gte-multilingual-base",
+    "kind": "model",
+    "external_id": "Alibaba-NLP/gte-multilingual-base"
+  },
+  {
+    "id": "model-all-minilm-l6-v2-6f1b7d",
+    "kind": "model",
+    "external_id": "Xenova/all-MiniLM-L6-v2"
+  },
+  {
+    "id": "model-unlimited-ocr",
+    "kind": "model",
+    "external_id": "baidu/Unlimited-OCR"
+  },
+  {
+    "id": "model-wavlm-large",
+    "kind": "model",
+    "external_id": "microsoft/wavlm-large"
+  },
+  {
+    "id": "model-all-minilm-l12-v2",
+    "kind": "model",
+    "external_id": "sentence-transformers/all-MiniLM-L12-v2"
+  },
+  {
+    "id": "model-bge-small-en-v1-5-onnx-q",
+    "kind": "model",
+    "external_id": "Qdrant/bge-small-en-v1.5-onnx-Q"
+  },
+  {
+    "id": "model-bge-base-en-v1-5-0fb625",
+    "kind": "model",
+    "external_id": "Xenova/bge-base-en-v1.5"
+  },
+  {
+    "id": "model-paraphrase-mpnet-base-v2",
+    "kind": "model",
+    "external_id": "sentence-transformers/paraphrase-mpnet-base-v2"
+  },
+  {
+    "id": "model-gte-large-en-v1-5",
+    "kind": "model",
+    "external_id": "Alibaba-NLP/gte-large-en-v1.5"
+  },
+  {
+    "id": "model-multilingual-e5-large-instruct",
+    "kind": "model",
+    "external_id": "intfloat/multilingual-e5-large-instruct"
+  },
+  {
+    "id": "model-bge-small-zh-v1-5",
+    "kind": "model",
+    "external_id": "BAAI/bge-small-zh-v1.5"
+  },
+  {
+    "id": "model-mxbai-embed-large-v1",
+    "kind": "model",
+    "external_id": "mixedbread-ai/mxbai-embed-large-v1"
+  },
+  {
+    "id": "model-deepseek-ocr",
+    "kind": "model",
+    "external_id": "deepseek-ai/DeepSeek-OCR"
+  },
+  {
+    "id": "model-ko-sroberta-multitask",
+    "kind": "model",
+    "external_id": "jhgan/ko-sroberta-multitask"
+  },
+  {
+    "id": "model-bge-reranker-large",
+    "kind": "model",
+    "external_id": "BAAI/bge-reranker-large"
+  },
+  {
+    "id": "model-distiluse-base-multilingual-cased-v1",
+    "kind": "model",
+    "external_id": "sentence-transformers/distiluse-base-multilingual-cased-v1"
+  },
+  {
+    "id": "model-paraphrase-minilm-l3-v2",
+    "kind": "model",
+    "external_id": "sentence-transformers/paraphrase-MiniLM-L3-v2"
+  },
+  {
+    "id": "model-paraphrase-minilm-l6-v2",
+    "kind": "model",
+    "external_id": "sentence-transformers/paraphrase-MiniLM-L6-v2"
+  },
+  {
+    "id": "model-sam3",
+    "kind": "model",
+    "external_id": "facebook/sam3"
+  },
+  {
+    "id": "model-sapbert-from-pubmedbert-fulltext",
+    "kind": "model",
+    "external_id": "cambridgeltl/SapBERT-from-PubMedBERT-fulltext"
+  },
+  {
+    "id": "model-bge-small-en-v1-5-ae1796",
+    "kind": "model",
+    "external_id": "Xenova/bge-small-en-v1.5"
+  },
+  {
+    "id": "model-all-minilm-l6-v2-onnx",
+    "kind": "model",
+    "external_id": "Qdrant/all-MiniLM-L6-v2-onnx"
+  },
+  {
+    "id": "model-multi-qa-mpnet-base-dot-v1",
+    "kind": "model",
+    "external_id": "sentence-transformers/multi-qa-mpnet-base-dot-v1"
+  },
+  {
+    "id": "model-nvidia-nemotron-parse-2-0",
+    "kind": "model",
+    "external_id": "nvidia/NVIDIA-Nemotron-Parse-2.0"
+  },
+  {
+    "id": "model-nomic-embed-text-v1",
+    "kind": "model",
+    "external_id": "nomic-ai/nomic-embed-text-v1"
+  },
+  {
+    "id": "model-user2-base",
+    "kind": "model",
+    "external_id": "deepvk/USER2-base"
+  },
+  {
+    "id": "model-internvl2-1b",
+    "kind": "model",
+    "external_id": "OpenGVLab/InternVL2-1B"
+  },
+  {
+    "id": "model-clap-htsat-unfused",
+    "kind": "model",
+    "external_id": "laion/clap-htsat-unfused"
+  },
+  {
+    "id": "model-labse",
+    "kind": "model",
+    "external_id": "sentence-transformers/LaBSE"
+  },
+  {
+    "id": "model-multilingual-e5-large-onnx",
+    "kind": "model",
+    "external_id": "Qdrant/multilingual-e5-large-onnx"
+  },
+  {
+    "id": "model-jina-embeddings-v3",
+    "kind": "model",
+    "external_id": "jinaai/jina-embeddings-v3"
+  },
+  {
+    "id": "model-1",
+    "kind": "model",
+    "external_id": "unslothai/1"
+  },
+  {
+    "id": "model-distiluse-base-multilingual-cased-v2",
+    "kind": "model",
+    "external_id": "sentence-transformers/distiluse-base-multilingual-cased-v2"
+  },
+  {
+    "id": "model-specter2-base",
+    "kind": "model",
+    "external_id": "allenai/specter2_base"
+  },
+  {
+    "id": "model-jina-embeddings-v2-small-en",
+    "kind": "model",
+    "external_id": "jinaai/jina-embeddings-v2-small-en"
+  },
+  {
+    "id": "model-bge-large-en-v1-5-gguf",
+    "kind": "model",
+    "external_id": "CompendiumLabs/bge-large-en-v1.5-gguf"
+  },
+  {
+    "id": "model-bge-small-en-v1-5-gguf",
+    "kind": "model",
+    "external_id": "CompendiumLabs/bge-small-en-v1.5-gguf"
+  },
+  {
+    "id": "model-embeddinggemma-300m",
+    "kind": "model",
+    "external_id": "google/embeddinggemma-300m"
+  },
+  {
+    "id": "model-uae-large-v1",
+    "kind": "model",
+    "external_id": "WhereIsAI/UAE-Large-V1"
+  },
+  {
+    "id": "model-bge-base-en-v1-5-gguf",
+    "kind": "model",
+    "external_id": "CompendiumLabs/bge-base-en-v1.5-gguf"
+  },
+  {
+    "id": "model-repeat",
+    "kind": "model",
+    "external_id": "unslothai/repeat"
+  },
+  {
+    "id": "model-w2v-bert-2-0",
+    "kind": "model",
+    "external_id": "facebook/w2v-bert-2.0"
+  },
+  {
+    "id": "model-stsb-bert-tiny-safetensors",
+    "kind": "model",
+    "external_id": "sentence-transformers-testing/stsb-bert-tiny-safetensors"
+  },
+  {
+    "id": "dataset-idrcell100k",
+    "kind": "dataset",
+    "external_id": "nicoboou/IDRCell100k"
+  },
+  {
+    "id": "dataset-argus-dataset",
+    "kind": "dataset",
+    "external_id": "YTxFSGAMERz/ARGUS_DATASET"
+  },
+  {
+    "id": "dataset-hr-vilage-3k3m",
+    "kind": "dataset",
+    "external_id": "xuejun72/HR-VILAGE-3K3M"
+  },
+  {
+    "id": "dataset-hacker-news",
+    "kind": "dataset",
+    "external_id": "open-index/hacker-news"
+  },
+  {
+    "id": "dataset-tex-1500",
+    "kind": "dataset",
+    "external_id": "jialelin2007/TeX-1500"
+  },
+  {
+    "id": "dataset-ontology",
+    "kind": "dataset",
+    "external_id": "NuBerea/ontology"
+  },
+  {
+    "id": "dataset-arxiv-papers-by-subject",
+    "kind": "dataset",
+    "external_id": "permutans/arxiv-papers-by-subject"
+  },
+  {
+    "id": "dataset-arctic",
+    "kind": "dataset",
+    "external_id": "open-index/arctic"
+  },
+  {
+    "id": "dataset-clash-royale-tv-replays",
+    "kind": "dataset",
+    "external_id": "chrisrca/clash-royale-tv-replays"
+  },
+  {
+    "id": "dataset-legal-corpus-raw-batches",
+    "kind": "dataset",
+    "external_id": "TryDotAtwo/legal-corpus-raw-batches"
+  },
+  {
+    "id": "dataset-xcodeeval",
+    "kind": "dataset",
+    "external_id": "NTU-NLP-sg/xCodeEval"
+  },
+  {
+    "id": "dataset-hest",
+    "kind": "dataset",
+    "external_id": "MahmoodLab/hest"
+  },
+  {
+    "id": "dataset-reformation",
+    "kind": "dataset",
+    "external_id": "NuBerea/reformation"
+  },
+  {
+    "id": "dataset-openalex",
+    "kind": "dataset",
+    "external_id": "Mearman/OpenAlex"
+  },
+  {
+    "id": "dataset-scientific-summaries",
+    "kind": "dataset",
+    "external_id": "laion/Scientific-Summaries"
+  },
+  {
+    "id": "dataset-reddit-car-post-and-comments",
+    "kind": "dataset",
+    "external_id": "aliarda/reddit-car-post-and-comments"
+  },
+  {
+    "id": "dataset-laion-audio-xl",
+    "kind": "dataset",
+    "external_id": "laion/laion-audio-xl"
+  },
+  {
+    "id": "dataset-forge-curated",
+    "kind": "dataset",
+    "external_id": "Seuilping/FORGE-Curated"
+  },
+  {
+    "id": "dataset-ao3-2020",
+    "kind": "dataset",
+    "external_id": "ray0rf1re/AO3-2020"
+  },
+  {
+    "id": "dataset-arxiv-latex",
+    "kind": "dataset",
+    "external_id": "scholarweave/arxiv-latex"
+  },
+  {
+    "id": "dataset-ai-ecosystem-daily",
+    "kind": "dataset",
+    "external_id": "tensorfeed/ai-ecosystem-daily"
+  },
+  {
+    "id": "dataset-openalex-abstracts-106m",
+    "kind": "dataset",
+    "external_id": "Harrysunshine/openalex-abstracts-106m"
+  },
+  {
+    "id": "dataset-popcorn-dataset",
+    "kind": "dataset",
+    "external_id": "alitourani/Popcorn_Dataset"
+  },
+  {
+    "id": "dataset-cowrie-ssh-telnet-honeypot-telemetry",
+    "kind": "dataset",
+    "external_id": "elsiddik/cowrie-ssh-telnet-honeypot-telemetry"
+  },
+  {
+    "id": "dataset-windtunnel-20k",
+    "kind": "dataset",
+    "external_id": "inductiva/windtunnel-20k"
+  },
+  {
+    "id": "model-ms-marco-minilm-l6-v2",
+    "kind": "model",
+    "external_id": "cross-encoder/ms-marco-MiniLM-L6-v2"
+  },
+  {
+    "id": "model-bge-reranker-v2-m3",
+    "kind": "model",
+    "external_id": "BAAI/bge-reranker-v2-m3"
+  },
+  {
+    "id": "model-bart-large-mnli",
+    "kind": "model",
+    "external_id": "facebook/bart-large-mnli"
+  },
+  {
+    "id": "model-bangla-twoclass-sentiment-analyzer",
+    "kind": "model",
+    "external_id": "Arunavaonly/Bangla-twoclass-Sentiment-Analyzer"
+  },
+  {
+    "id": "model-finbert",
+    "kind": "model",
+    "external_id": "ProsusAI/finbert"
+  },
+  {
+    "id": "model-distilbert-base-uncased-finetuned-sst-2-english",
+    "kind": "model",
+    "external_id": "distilbert/distilbert-base-uncased-finetuned-sst-2-english"
+  },
+  {
+    "id": "model-twitter-roberta-base-sentiment-latest",
+    "kind": "model",
+    "external_id": "cardiffnlp/twitter-roberta-base-sentiment-latest"
+  },
+  {
+    "id": "model-ms-marco-minilm-l4-v2",
+    "kind": "model",
+    "external_id": "cross-encoder/ms-marco-MiniLM-L4-v2"
+  },
+  {
+    "id": "model-bge-reranker-base",
+    "kind": "model",
+    "external_id": "BAAI/bge-reranker-base"
+  },
+  {
+    "id": "model-gte-reranker-modernbert-base",
+    "kind": "model",
+    "external_id": "Alibaba-NLP/gte-reranker-modernbert-base"
+  },
+  {
+    "id": "model-mmarco-mminilmv2-l12-h384-v1",
+    "kind": "model",
+    "external_id": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1"
+  },
+  {
+    "id": "model-distilbert-base-multilingual-cased-sentiments-student",
+    "kind": "model",
+    "external_id": "lxyuan/distilbert-base-multilingual-cased-sentiments-student"
+  },
+  {
+    "id": "model-ms-marco-minilm-l12-v2",
+    "kind": "model",
+    "external_id": "cross-encoder/ms-marco-MiniLM-L12-v2"
+  },
+  {
+    "id": "model-turn-detector",
+    "kind": "model",
+    "external_id": "livekit/turn-detector"
+  },
+  {
+    "id": "model-qwen2-5-math-prm-7b",
+    "kind": "model",
+    "external_id": "Qwen/Qwen2.5-Math-PRM-7B"
+  },
+  {
+    "id": "model-mdeberta-v3-base-xnli-multilingual-nli-2mil7",
+    "kind": "model",
+    "external_id": "MoritzLaurer/mDeBERTa-v3-base-xnli-multilingual-nli-2mil7"
+  },
+  {
+    "id": "model-ms-marco-minilm-l-6-v2",
+    "kind": "model",
+    "external_id": "Xenova/ms-marco-MiniLM-L-6-v2"
+  },
+  {
+    "id": "model-gte-multilingual-reranker-base",
+    "kind": "model",
+    "external_id": "Alibaba-NLP/gte-multilingual-reranker-base"
+  },
+  {
+    "id": "model-medcpt-cross-encoder",
+    "kind": "model",
+    "external_id": "ncbi/MedCPT-Cross-Encoder"
+  },
+  {
+    "id": "model-xlm-emo-t",
+    "kind": "model",
+    "external_id": "MilaNLProc/xlm-emo-t"
+  },
+  {
+    "id": "model-robertuito-sentiment-analysis",
+    "kind": "model",
+    "external_id": "pysentimiento/robertuito-sentiment-analysis"
+  },
+  {
+    "id": "model-bert-base-multilingual-uncased-sentiment",
+    "kind": "model",
+    "external_id": "nlptown/bert-base-multilingual-uncased-sentiment"
+  },
+  {
+    "id": "model-glotlid",
+    "kind": "model",
+    "external_id": "cis-lmu/glotlid"
+  },
+  {
+    "id": "model-llm2vec-meta-llama-3-8b-instruct-mntp",
+    "kind": "model",
+    "external_id": "McGill-NLP/LLM2Vec-Meta-Llama-3-8B-Instruct-mntp"
+  },
+  {
+    "id": "model-jina-reranker-v2-base-multilingual",
+    "kind": "model",
+    "external_id": "jinaai/jina-reranker-v2-base-multilingual"
+  },
+  {
+    "id": "model-finbert-tone",
+    "kind": "model",
+    "external_id": "yiyanghkust/finbert-tone"
+  },
+  {
+    "id": "model-emotion-english-distilroberta-base",
+    "kind": "model",
+    "external_id": "j-hartmann/emotion-english-distilroberta-base"
+  },
+  {
+    "id": "model-deberta-v3-base-prompt-injection-v2",
+    "kind": "model",
+    "external_id": "protectai/deberta-v3-base-prompt-injection-v2"
+  },
+  {
+    "id": "model-german-sentiment-bert",
+    "kind": "model",
+    "external_id": "oliverguhr/german-sentiment-bert"
+  },
+  {
+    "id": "model-fasttext-language-identification",
+    "kind": "model",
+    "external_id": "facebook/fasttext-language-identification"
+  },
+  {
+    "id": "model-spark-s1-4b-v6-gguf",
+    "kind": "model",
+    "external_id": "abhishek085/spark-s1-4b-v6-GGUF"
+  },
+  {
+    "id": "model-phishing-email-detection-distilbert-v2-4-1",
+    "kind": "model",
+    "external_id": "cybersectony/phishing-email-detection-distilbert_v2.4.1"
+  },
+  {
+    "id": "model-nli-deberta-v3-small",
+    "kind": "model",
+    "external_id": "cross-encoder/nli-deberta-v3-small"
+  },
+  {
+    "id": "model-deberta-v3-base-mnli-fever-anli",
+    "kind": "model",
+    "external_id": "MoritzLaurer/DeBERTa-v3-base-mnli-fever-anli"
+  },
+  {
+    "id": "model-mdeberta-v3-base-mnli-xnli",
+    "kind": "model",
+    "external_id": "MoritzLaurer/mDeBERTa-v3-base-mnli-xnli"
+  },
+  {
+    "id": "model-inclusively-classification",
+    "kind": "model",
+    "external_id": "E-MIMIC/inclusively-classification"
+  },
+  {
+    "id": "model-twitter-xlm-roberta-base-sentiment",
+    "kind": "model",
+    "external_id": "cardiffnlp/twitter-xlm-roberta-base-sentiment"
+  },
+  {
+    "id": "model-mxbai-rerank-xsmall-v1",
+    "kind": "model",
+    "external_id": "mixedbread-ai/mxbai-rerank-xsmall-v1"
+  },
+  {
+    "id": "model-bertweet-base-sentiment-analysis",
+    "kind": "model",
+    "external_id": "finiteautomata/bertweet-base-sentiment-analysis"
+  },
+  {
+    "id": "model-ms-marco-tinybert-l2-v2",
+    "kind": "model",
+    "external_id": "cross-encoder/ms-marco-TinyBERT-L2-v2"
+  },
+  {
+    "id": "model-llm2vec-meta-llama-3-8b-instruct-mntp-supervised",
+    "kind": "model",
+    "external_id": "McGill-NLP/LLM2Vec-Meta-Llama-3-8B-Instruct-mntp-supervised"
+  },
+  {
+    "id": "model-phishing-distilbert-cyber207",
+    "kind": "model",
+    "external_id": "ptouch/phishing-distilbert-cyber207"
+  },
+  {
+    "id": "model-roberta-base-go-emotions",
+    "kind": "model",
+    "external_id": "SamLowe/roberta-base-go_emotions"
+  },
+  {
+    "id": "model-ms-marco-electra-base",
+    "kind": "model",
+    "external_id": "cross-encoder/ms-marco-electra-base"
+  },
+  {
+    "id": "model-cryptobert",
+    "kind": "model",
+    "external_id": "ElKulako/cryptobert"
+  },
+  {
+    "id": "model-rubert-tiny-sentiment-balanced",
+    "kind": "model",
+    "external_id": "cointegrated/rubert-tiny-sentiment-balanced"
+  },
+  {
+    "id": "model-deberta-v3-large-zeroshot-v2-0",
+    "kind": "model",
+    "external_id": "MoritzLaurer/deberta-v3-large-zeroshot-v2.0"
+  },
+  {
+    "id": "model-twitter-roberta-base-sentiment",
+    "kind": "model",
+    "external_id": "cardiffnlp/twitter-roberta-base-sentiment"
+  },
+  {
+    "id": "model-nli-deberta-v3-base",
+    "kind": "model",
+    "external_id": "cross-encoder/nli-deberta-v3-base"
+  },
+  {
+    "id": "model-financialbert-sentiment-analysis",
+    "kind": "model",
+    "external_id": "ahmedrachid/FinancialBERT-Sentiment-Analysis"
+  },
+  {
+    "id": "model-rlcd-modernbert-151m",
+    "kind": "model",
+    "external_id": "heman10x/rlcd-modernbert-151m"
+  },
+  {
+    "id": "model-emotion-english",
+    "kind": "model",
+    "external_id": "jitesh/emotion-english"
+  },
+  {
+    "id": "model-ftrobertallm",
+    "kind": "model",
+    "external_id": "zhx123/ftrobertallm"
+  },
+  {
+    "id": "model-prompt-saturation-attack-detector",
+    "kind": "model",
+    "external_id": "GuardrailsAI/prompt-saturation-attack-detector"
+  },
+  {
+    "id": "model-toxic-comment-model",
+    "kind": "model",
+    "external_id": "martin-ha/toxic-comment-model"
+  },
+  {
+    "id": "model-roberta-large-mnli",
+    "kind": "model",
+    "external_id": "FacebookAI/roberta-large-mnli"
+  },
+  {
+    "id": "model-instructor-large",
+    "kind": "model",
+    "external_id": "hkunlp/instructor-large"
+  },
+  {
+    "id": "model-bge-reranker-v2-minicpm-layerwise",
+    "kind": "model",
+    "external_id": "BAAI/bge-reranker-v2-minicpm-layerwise"
+  },
+  {
+    "id": "model-roberta-base-openai-detector",
+    "kind": "model",
+    "external_id": "openai-community/roberta-base-openai-detector"
+  },
+  {
+    "id": "dataset-glue",
+    "kind": "dataset",
+    "external_id": "nyu-mll/glue"
+  },
+  {
+    "id": "dataset-super-glue",
+    "kind": "dataset",
+    "external_id": "aps/super_glue"
+  },
+  {
+    "id": "dataset-esci",
+    "kind": "dataset",
+    "external_id": "tasksource/esci"
+  },
+  {
+    "id": "dataset-imdb",
+    "kind": "dataset",
+    "external_id": "stanfordnlp/imdb"
+  },
+  {
+    "id": "dataset-dartlab-data",
+    "kind": "dataset",
+    "external_id": "eddmpython/dartlab-data"
+  },
+  {
+    "id": "dataset-open-text-detector-papers",
+    "kind": "dataset",
+    "external_id": "woog/open-text-detector-papers"
+  },
+  {
+    "id": "dataset-ag-news",
+    "kind": "dataset",
+    "external_id": "fancyzhx/ag_news"
+  },
+  {
+    "id": "dataset-ettin-pretraining-data",
+    "kind": "dataset",
+    "external_id": "jhu-clsp/ettin-pretraining-data"
+  },
+  {
+    "id": "dataset-kakologarchives",
+    "kind": "dataset",
+    "external_id": "KakologArchives/KakologArchives"
+  },
+  {
+    "id": "dataset-rotten-tomatoes",
+    "kind": "dataset",
+    "external_id": "cornell-movie-review-data/rotten_tomatoes"
+  },
+  {
+    "id": "dataset-infini-news-corpus",
+    "kind": "dataset",
+    "external_id": "ruggsea/infini-news-corpus"
+  },
+  {
+    "id": "dataset-bilibili",
+    "kind": "dataset",
+    "external_id": "tiagozip/bilibili"
+  },
+  {
+    "id": "dataset-boolq",
+    "kind": "dataset",
+    "external_id": "google/boolq"
+  },
+  {
+    "id": "dataset-paws",
+    "kind": "dataset",
+    "external_id": "google-research-datasets/paws"
+  },
+  {
+    "id": "dataset-banking77",
+    "kind": "dataset",
+    "external_id": "PolyAI/banking77"
+  },
+  {
+    "id": "dataset-criteoclicklogs",
+    "kind": "dataset",
+    "external_id": "criteo/CriteoClickLogs"
+  },
+  {
+    "id": "dataset-longbench-v2",
+    "kind": "dataset",
+    "external_id": "zai-org/LongBench-v2"
+  },
+  {
+    "id": "dataset-belebele",
+    "kind": "dataset",
+    "external_id": "facebook/belebele"
+  },
+  {
+    "id": "dataset-threads",
+    "kind": "dataset",
+    "external_id": "tiagozip/threads"
+  },
+  {
+    "id": "dataset-vk",
+    "kind": "dataset",
+    "external_id": "tiagozip/vk"
+  },
+  {
+    "id": "model-roberta-base-squad2",
+    "kind": "model",
+    "external_id": "deepset/roberta-base-squad2"
+  },
+  {
+    "id": "model-bert-large-uncased-whole-word-masking-squad2",
+    "kind": "model",
+    "external_id": "deepset/bert-large-uncased-whole-word-masking-squad2"
+  },
+  {
+    "id": "model-koelectra-small-v2-distilled-korquad-384",
+    "kind": "model",
+    "external_id": "monologg/koelectra-small-v2-distilled-korquad-384"
+  },
+  {
+    "id": "model-tinyroberta-squad2",
+    "kind": "model",
+    "external_id": "deepset/tinyroberta-squad2"
+  },
+  {
+    "id": "model-distilbert-base-cased-distilled-squad",
+    "kind": "model",
+    "external_id": "distilbert/distilbert-base-cased-distilled-squad"
+  },
+  {
+    "id": "model-koelectra-base-v3-finetuned-korquad",
+    "kind": "model",
+    "external_id": "monologg/koelectra-base-v3-finetuned-korquad"
+  },
+  {
+    "id": "model-biolinkbert-base",
+    "kind": "model",
+    "external_id": "michiyasunaga/BioLinkBERT-base"
+  },
+  {
+    "id": "model-xlm-roberta-base-squad2",
+    "kind": "model",
+    "external_id": "deepset/xlm-roberta-base-squad2"
+  },
+  {
+    "id": "model-bert-large-cased-whole-word-masking-finetuned-squad",
+    "kind": "model",
+    "external_id": "google-bert/bert-large-cased-whole-word-masking-finetuned-squad"
+  },
+  {
+    "id": "model-bert-base-cased-squad2",
+    "kind": "model",
+    "external_id": "deepset/bert-base-cased-squad2"
+  },
+  {
+    "id": "model-tiny-distilbert-base-cased-distilled-squad",
+    "kind": "model",
+    "external_id": "sshleifer/tiny-distilbert-base-cased-distilled-squad"
+  },
+  {
+    "id": "model-xlm-roberta-large-squad2",
+    "kind": "model",
+    "external_id": "deepset/xlm-roberta-large-squad2"
+  },
+  {
+    "id": "model-bert-large-uncased-whole-word-masking-finetuned-squad",
+    "kind": "model",
+    "external_id": "google-bert/bert-large-uncased-whole-word-masking-finetuned-squad"
+  },
+  {
+    "id": "model-distilbert-base-uncased-distilled-squad",
+    "kind": "model",
+    "external_id": "distilbert/distilbert-base-uncased-distilled-squad"
+  },
+  {
+    "id": "model-qwen3-5-9b-qwensploit-cybersecurity-gguf",
+    "kind": "model",
+    "external_id": "xtools-at/Qwen3.5-9B-Qwensploit-CyberSecurity-GGUF"
+  },
+  {
+    "id": "model-distilbert-onnx",
+    "kind": "model",
+    "external_id": "philschmid/distilbert-onnx"
+  },
+  {
+    "id": "model-deberta-v3-large-squad2",
+    "kind": "model",
+    "external_id": "deepset/deberta-v3-large-squad2"
+  },
+  {
+    "id": "model-mobilebert-uncased-squad-v2",
+    "kind": "model",
+    "external_id": "csarron/mobilebert-uncased-squad-v2"
+  },
+  {
+    "id": "model-roberta-base-squad2-distilled",
+    "kind": "model",
+    "external_id": "deepset/roberta-base-squad2-distilled"
+  },
+  {
+    "id": "model-bert-base-uncased-squad-v1",
+    "kind": "model",
+    "external_id": "csarron/bert-base-uncased-squad-v1"
+  },
+  {
+    "id": "model-minilm-uncased-squad2",
+    "kind": "model",
+    "external_id": "deepset/minilm-uncased-squad2"
+  },
+  {
+    "id": "model-roberta-large-squad2",
+    "kind": "model",
+    "external_id": "deepset/roberta-large-squad2"
+  },
+  {
+    "id": "model-biolinkbert-large",
+    "kind": "model",
+    "external_id": "michiyasunaga/BioLinkBERT-large"
+  },
+  {
+    "id": "model-bert-medium-squad2-distilled",
+    "kind": "model",
+    "external_id": "deepset/bert-medium-squad2-distilled"
+  },
+  {
+    "id": "model-llama3-1-aloe-beta-8b",
+    "kind": "model",
+    "external_id": "HPAI-BSC/Llama3.1-Aloe-Beta-8B"
+  },
+  {
+    "id": "model-deberta-v3-base-squad2",
+    "kind": "model",
+    "external_id": "deepset/deberta-v3-base-squad2"
+  },
+  {
+    "id": "model-mdeberta-v3-base-squad2",
+    "kind": "model",
+    "external_id": "timpal0l/mdeberta-v3-base-squad2"
+  },
+  {
+    "id": "model-flan-t5-small-finetuned-squad",
+    "kind": "model",
+    "external_id": "TARUNBHATT/flan-t5-small-finetuned-squad"
+  },
+  {
+    "id": "model-bert-large-finetuned-squad2",
+    "kind": "model",
+    "external_id": "phiyodr/bert-large-finetuned-squad2"
+  },
+  {
+    "id": "model-electra-base-squad2",
+    "kind": "model",
+    "external_id": "deepset/electra-base-squad2"
+  },
+  {
+    "id": "model-mobilebert-uncased-squad-v1",
+    "kind": "model",
+    "external_id": "csarron/mobilebert-uncased-squad-v1"
+  },
+  {
+    "id": "model-turkish-gemma-9b-doktor-i1-gguf",
+    "kind": "model",
+    "external_id": "mradermacher/Turkish-Gemma-9b-Doktor-i1-GGUF"
+  },
+  {
+    "id": "model-ulizallama",
+    "kind": "model",
+    "external_id": "Jacaranda/UlizaLlama"
+  },
+  {
+    "id": "model-bert-base-uncased-qa-squad1-houlsby",
+    "kind": "model",
+    "external_id": "AdapterHub/bert-base-uncased_qa_squad1_houlsby"
+  },
+  {
+    "id": "model-qwen3-5-4b-qwensploit-cybersecurity-gguf",
+    "kind": "model",
+    "external_id": "xtools-at/Qwen3.5-4B-Qwensploit-CyberSecurity-GGUF"
+  },
+  {
+    "id": "model-persiansciqa-llama-13b-gguf",
+    "kind": "model",
+    "external_id": "mradermacher/PersianSciQA-LLaMA-13B-GGUF"
+  },
+  {
+    "id": "model-flan-t5-base-squad2",
+    "kind": "model",
+    "external_id": "sjrhuschlee/flan-t5-base-squad2"
+  },
+  {
+    "id": "model-electra-large-discriminator-squad2-512",
+    "kind": "model",
+    "external_id": "ahotrod/electra_large_discriminator_squad2_512"
+  },
+  {
+    "id": "model-distilbert-base-cased-distilled-squad-bd3503",
+    "kind": "model",
+    "external_id": "Xenova/distilbert-base-cased-distilled-squad"
+  },
+  {
+    "id": "model-roberta-base-on-cuad",
+    "kind": "model",
+    "external_id": "Rakib/roberta-base-on-cuad"
+  },
+  {
+    "id": "model-vit5-base",
+    "kind": "model",
+    "external_id": "VietAI/vit5-base"
+  },
+  {
+    "id": "model-next-1b-q4-k-m-gguf",
+    "kind": "model",
+    "external_id": "mattritchey/next-1b-Q4_K_M-GGUF"
+  },
+  {
+    "id": "model-linkbert-large",
+    "kind": "model",
+    "external_id": "michiyasunaga/LinkBERT-large"
+  },
+  {
+    "id": "model-tiny-random-distilbertforquestionanswering",
+    "kind": "model",
+    "external_id": "hf-tiny-model-private/tiny-random-DistilBertForQuestionAnswering"
+  },
+  {
+    "id": "model-iogpt-a1-instruct-i1-gguf",
+    "kind": "model",
+    "external_id": "mradermacher/IoGPT-A1-Instruct-i1-GGUF"
+  },
+  {
+    "id": "model-oreal-32b-sft",
+    "kind": "model",
+    "external_id": "internlm/OREAL-32B-SFT"
+  },
+  {
+    "id": "model-next-1b",
+    "kind": "model",
+    "external_id": "thelamapi/next-1b"
+  },
+  {
+    "id": "model-turkish-llama-8b-doktor-gguf",
+    "kind": "model",
+    "external_id": "mradermacher/Turkish-Llama-8b-Doktor-GGUF"
+  },
+  {
+    "id": "model-medra-gguf",
+    "kind": "model",
+    "external_id": "mradermacher/Medra-GGUF"
+  },
+  {
+    "id": "model-splinter-base",
+    "kind": "model",
+    "external_id": "tau/splinter-base"
+  },
+  {
+    "id": "model-gpt-oss-120b-distill-phi-4-14b-gguf",
+    "kind": "model",
+    "external_id": "Jackrong/gpt-oss-120b-Distill-Phi-4-14B-GGUF"
+  },
+  {
+    "id": "model-bart-large-finetuned-squadv1",
+    "kind": "model",
+    "external_id": "valhalla/bart-large-finetuned-squadv1"
+  },
+  {
+    "id": "model-qwen3-5-2b-qwensploit-cybersecurity-gguf",
+    "kind": "model",
+    "external_id": "xtools-at/Qwen3.5-2B-Qwensploit-CyberSecurity-GGUF"
+  },
+  {
+    "id": "model-distilbert-base-uncased-distilled-squad-ef2630",
+    "kind": "model",
+    "external_id": "Xenova/distilbert-base-uncased-distilled-squad"
+  },
+  {
+    "id": "model-bert-medium-finetuned-squadv2",
+    "kind": "model",
+    "external_id": "mrm8488/bert-medium-finetuned-squadv2"
+  },
+  {
+    "id": "model-gecko-110m-en",
+    "kind": "model",
+    "external_id": "litert-community/Gecko-110m-en"
+  },
+  {
+    "id": "model-spaceqa-gpt-oss-20b-i1-gguf",
+    "kind": "model",
+    "external_id": "mradermacher/SpaceQA-gpt-oss-20b-i1-GGUF"
+  },
+  {
+    "id": "model-indian-legal-qwen2-5-3b-gguf",
+    "kind": "model",
+    "external_id": "GSMS-B/Indian-Legal-Qwen2.5-3B-GGUF"
+  },
+  {
+    "id": "model-bertserini-bert-base-squad",
+    "kind": "model",
+    "external_id": "rsvp-ai/bertserini-bert-base-squad"
+  },
+  {
+    "id": "model-mistral-7b-instruct-uz-gguf",
+    "kind": "model",
+    "external_id": "QuantFactory/Mistral-7B-Instruct-Uz-GGUF"
+  },
+  {
+    "id": "dataset-mmlu",
+    "kind": "dataset",
+    "external_id": "cais/mmlu"
+  },
+  {
+    "id": "dataset-ai2-arc",
+    "kind": "dataset",
+    "external_id": "allenai/ai2_arc"
+  },
+  {
+    "id": "dataset-mmlu-pro",
+    "kind": "dataset",
+    "external_id": "TIGER-Lab/MMLU-Pro"
+  },
+  {
+    "id": "dataset-openbookqa",
+    "kind": "dataset",
+    "external_id": "allenai/openbookqa"
+  },
+  {
+    "id": "dataset-squad",
+    "kind": "dataset",
+    "external_id": "rajpurkar/squad"
+  },
+  {
+    "id": "dataset-ct-rate",
+    "kind": "dataset",
+    "external_id": "ibrahimhamamci/CT-RATE"
+  },
+  {
+    "id": "dataset-sciq",
+    "kind": "dataset",
+    "external_id": "allenai/sciq"
+  },
+  {
+    "id": "dataset-cyber-security",
+    "kind": "dataset",
+    "external_id": "Vyber07/cyber-security"
+  },
+  {
+    "id": "dataset-openmathinstruct-2",
+    "kind": "dataset",
+    "external_id": "nvidia/OpenMathInstruct-2"
+  },
+  {
+    "id": "dataset-openmathreasoning",
+    "kind": "dataset",
+    "external_id": "nvidia/OpenMathReasoning"
+  },
+  {
+    "id": "dataset-trivia-qa",
+    "kind": "dataset",
+    "external_id": "mandarjoshi/trivia_qa"
+  },
+  {
+    "id": "dataset-dataworld-train-2k-part2",
+    "kind": "dataset",
+    "external_id": "Zhanli-Li/DataWorld-Train-2k-part2"
+  },
+  {
+    "id": "dataset-gpqa",
+    "kind": "dataset",
+    "external_id": "Idavidrein/gpqa"
+  },
+  {
+    "id": "dataset-jat-dataset",
+    "kind": "dataset",
+    "external_id": "jat-project/jat-dataset"
+  },
+  {
+    "id": "dataset-truthful-qa",
+    "kind": "dataset",
+    "external_id": "truthfulqa/truthful_qa"
+  },
+  {
+    "id": "dataset-benchcad",
+    "kind": "dataset",
+    "external_id": "BenchCAD/BenchCAD"
+  },
+  {
+    "id": "dataset-hotpot-qa",
+    "kind": "dataset",
+    "external_id": "hotpotqa/hotpot_qa"
+  },
+  {
+    "id": "dataset-piqa",
+    "kind": "dataset",
+    "external_id": "ybisk/piqa"
+  },
+  {
+    "id": "dataset-dataworld-train-2k-part1",
+    "kind": "dataset",
+    "external_id": "Zhanli-Li/DataWorld-Train-2k-part1"
+  },
+  {
+    "id": "dataset-commonsense-qa",
+    "kind": "dataset",
+    "external_id": "tau/commonsense_qa"
+  },
+  {
+    "id": "dataset-automathtext-v2",
+    "kind": "dataset",
+    "external_id": "OpenSQZ/AutoMathText-V2"
+  },
+  {
+    "id": "dataset-mmmu",
+    "kind": "dataset",
+    "external_id": "MMMU/MMMU"
+  },
+  {
+    "id": "model-whisperkit-coreml",
+    "kind": "model",
+    "external_id": "argmaxinc/whisperkit-coreml"
+  },
+  {
+    "id": "model-wav2vec2-large-xlsr-53-japanese",
+    "kind": "model",
+    "external_id": "jonatasgrosman/wav2vec2-large-xlsr-53-japanese"
+  },
+  {
+    "id": "model-audio-cpp-gguf",
+    "kind": "model",
+    "external_id": "audio-cpp/audio.cpp-gguf"
+  },
+  {
+    "id": "model-faster-whisper-small",
+    "kind": "model",
+    "external_id": "Systran/faster-whisper-small"
+  },
+  {
+    "id": "model-speaker-diarization-3-1",
+    "kind": "model",
+    "external_id": "pyannote/speaker-diarization-3.1"
+  },
+  {
+    "id": "model-whisper-base",
+    "kind": "model",
+    "external_id": "openai/whisper-base"
+  },
+  {
+    "id": "model-speaker-diarization-community-1",
+    "kind": "model",
+    "external_id": "pyannote/speaker-diarization-community-1"
+  },
+  {
+    "id": "model-whisper-large-v3-turbo",
+    "kind": "model",
+    "external_id": "openai/whisper-large-v3-turbo"
+  },
+  {
+    "id": "model-whisper-small",
+    "kind": "model",
+    "external_id": "openai/whisper-small"
+  },
+  {
+    "id": "model-wav2vec2-large-xlsr-53-portuguese",
+    "kind": "model",
+    "external_id": "jonatasgrosman/wav2vec2-large-xlsr-53-portuguese"
+  },
+  {
+    "id": "model-qwen3-asr-1-7b-gguf",
+    "kind": "model",
+    "external_id": "handy-computer/Qwen3-ASR-1.7B-gguf"
+  },
+  {
+    "id": "model-parakeet-ultra-gguf",
+    "kind": "model",
+    "external_id": "handy-computer/parakeet-ultra-gguf"
+  },
+  {
+    "id": "model-parakeet-tdt-0-6b-v3",
+    "kind": "model",
+    "external_id": "mlx-community/parakeet-tdt-0.6b-v3"
+  },
+  {
+    "id": "model-whisper-large-v3",
+    "kind": "model",
+    "external_id": "openai/whisper-large-v3"
+  },
+  {
+    "id": "model-wav2vec2-large-xlsr-53-russian",
+    "kind": "model",
+    "external_id": "jonatasgrosman/wav2vec2-large-xlsr-53-russian"
+  },
+  {
+    "id": "model-faster-whisper-base",
+    "kind": "model",
+    "external_id": "Systran/faster-whisper-base"
+  },
+  {
+    "id": "model-faster-whisper-medium",
+    "kind": "model",
+    "external_id": "Systran/faster-whisper-medium"
+  },
+  {
+    "id": "model-mms-300m-1130-forced-aligner",
+    "kind": "model",
+    "external_id": "MahmoudAshraf/mms-300m-1130-forced-aligner"
+  },
+  {
+    "id": "model-faster-whisper-tiny",
+    "kind": "model",
+    "external_id": "Systran/faster-whisper-tiny"
+  },
+  {
+    "id": "model-parakeet-unified-en-0-6b-gguf",
+    "kind": "model",
+    "external_id": "handy-computer/parakeet-unified-en-0.6b-gguf"
+  },
+  {
+    "id": "model-qwen3-asr-1-7b",
+    "kind": "model",
+    "external_id": "Qwen/Qwen3-ASR-1.7B"
+  },
+  {
+    "id": "model-faster-whisper-base-en",
+    "kind": "model",
+    "external_id": "Systran/faster-whisper-base.en"
+  },
+  {
+    "id": "model-faster-whisper-small-en",
+    "kind": "model",
+    "external_id": "Systran/faster-whisper-small.en"
+  },
+  {
+    "id": "model-faster-whisper-large-v3",
+    "kind": "model",
+    "external_id": "Systran/faster-whisper-large-v3"
+  },
+  {
+    "id": "model-wav2vec2-base-960h",
+    "kind": "model",
+    "external_id": "facebook/wav2vec2-base-960h"
+  },
+  {
+    "id": "model-voxtral-mini-4b-realtime-2602",
+    "kind": "model",
+    "external_id": "mistralai/Voxtral-Mini-4B-Realtime-2602"
+  },
+  {
+    "id": "model-whisper-large-v3-gguf",
+    "kind": "model",
+    "external_id": "handy-computer/whisper-large-v3-gguf"
+  },
+  {
+    "id": "model-parakeet-tdt-0-6b-v3-gguf",
+    "kind": "model",
+    "external_id": "handy-computer/parakeet-tdt-0.6b-v3-gguf"
+  },
+  {
+    "id": "model-whisper-tiny",
+    "kind": "model",
+    "external_id": "openai/whisper-tiny"
+  },
+  {
+    "id": "model-wav2vec2-large-xlsr-53-polish",
+    "kind": "model",
+    "external_id": "jonatasgrosman/wav2vec2-large-xlsr-53-polish"
+  },
+  {
+    "id": "model-wav2vec2-large-xlsr-korean",
+    "kind": "model",
+    "external_id": "kresnik/wav2vec2-large-xlsr-korean"
+  },
+  {
+    "id": "model-wav2vec2-large-xlsr-53-chinese-zh-cn",
+    "kind": "model",
+    "external_id": "jonatasgrosman/wav2vec2-large-xlsr-53-chinese-zh-cn"
+  },
+  {
+    "id": "model-whisper-tiny-en",
+    "kind": "model",
+    "external_id": "Xenova/whisper-tiny.en"
+  },
+  {
+    "id": "model-wav2vec2-xlsr-53-espeak-cv-ft",
+    "kind": "model",
+    "external_id": "facebook/wav2vec2-xlsr-53-espeak-cv-ft"
+  },
+  {
+    "id": "model-whisper-large-v3-turbo-gguf",
+    "kind": "model",
+    "external_id": "handy-computer/whisper-large-v3-turbo-gguf"
+  },
+  {
+    "id": "model-parakeet-tdt-0-6b-v2",
+    "kind": "model",
+    "external_id": "mlx-community/parakeet-tdt-0.6b-v2"
+  },
+  {
+    "id": "model-wav2vec2-large-960h-lv60-self",
+    "kind": "model",
+    "external_id": "facebook/wav2vec2-large-960h-lv60-self"
+  },
+  {
+    "id": "model-canary-1b-v2-gguf",
+    "kind": "model",
+    "external_id": "handy-computer/canary-1b-v2-gguf"
+  },
+  {
+    "id": "model-vibevoice-asr",
+    "kind": "model",
+    "external_id": "microsoft/VibeVoice-ASR"
+  },
+  {
+    "id": "model-qwen3-asr-0-6b-gguf",
+    "kind": "model",
+    "external_id": "handy-computer/Qwen3-ASR-0.6B-gguf"
+  },
+  {
+    "id": "model-wav2vec2-lv-60-espeak-cv-ft",
+    "kind": "model",
+    "external_id": "facebook/wav2vec2-lv-60-espeak-cv-ft"
+  },
+  {
+    "id": "model-wav2vec2-large-xlsr-53-arabic",
+    "kind": "model",
+    "external_id": "jonatasgrosman/wav2vec2-large-xlsr-53-arabic"
+  },
+  {
+    "id": "model-voice-activity-detection",
+    "kind": "model",
+    "external_id": "pyannote/voice-activity-detection"
+  },
+  {
+    "id": "model-cohere-transcribe-03-2026-gguf",
+    "kind": "model",
+    "external_id": "handy-computer/cohere-transcribe-03-2026-gguf"
+  },
+  {
+    "id": "model-distil-large-v3",
+    "kind": "model",
+    "external_id": "distil-whisper/distil-large-v3"
+  },
+  {
+    "id": "model-faster-whisper-tiny-en",
+    "kind": "model",
+    "external_id": "Systran/faster-whisper-tiny.en"
+  },
+  {
+    "id": "model-wav2vec2-large-xlsr-53-dutch",
+    "kind": "model",
+    "external_id": "jonatasgrosman/wav2vec2-large-xlsr-53-dutch"
+  },
+  {
+    "id": "model-parakeet-tdt-0-6b-v3-38b393",
+    "kind": "model",
+    "external_id": "nvidia/parakeet-tdt-0.6b-v3"
+  },
+  {
+    "id": "model-nemotron-3-5-asr-streaming-0-6b-gguf",
+    "kind": "model",
+    "external_id": "handy-computer/nemotron-3.5-asr-streaming-0.6b-gguf"
+  },
+  {
+    "id": "model-whisper-large-v3-turbo-c76455",
+    "kind": "model",
+    "external_id": "mlx-community/whisper-large-v3-turbo"
+  },
+  {
+    "id": "model-uzbek-stt-3",
+    "kind": "model",
+    "external_id": "sarahai/uzbek-stt-3"
+  },
+  {
+    "id": "model-faster-whisper-medium-en",
+    "kind": "model",
+    "external_id": "Systran/faster-whisper-medium.en"
+  },
+  {
+    "id": "model-seamless-m4t-v2-large",
+    "kind": "model",
+    "external_id": "facebook/seamless-m4t-v2-large"
+  },
+  {
+    "id": "model-voxtral-mini-4b-realtime-2602-gguf",
+    "kind": "model",
+    "external_id": "handy-computer/Voxtral-Mini-4B-Realtime-2602-gguf"
+  },
+  {
+    "id": "model-crisperwhisper",
+    "kind": "model",
+    "external_id": "nyralabs/CrisperWhisper"
+  },
+  {
+    "id": "model-gigaam-v3",
+    "kind": "model",
+    "external_id": "ai-sage/GigaAM-v3"
+  },
+  {
+    "id": "model-wav2vec2-large-xlsr-53-th",
+    "kind": "model",
+    "external_id": "airesearch/wav2vec2-large-xlsr-53-th"
+  },
+  {
+    "id": "model-qwen3-forcedaligner-0-6b",
+    "kind": "model",
+    "external_id": "Qwen/Qwen3-ForcedAligner-0.6B"
+  },
+  {
+    "id": "model-w2v-xls-r-uk",
+    "kind": "model",
+    "external_id": "Yehor/w2v-xls-r-uk"
+  },
+  {
+    "id": "model-nemotron-3-5-asr-streaming-0-6b",
+    "kind": "model",
+    "external_id": "nvidia/nemotron-3.5-asr-streaming-0.6b"
+  },
+  {
+    "id": "dataset-fleurs",
+    "kind": "dataset",
+    "external_id": "google/fleurs"
+  },
+  {
+    "id": "dataset-yodas3-1",
+    "kind": "dataset",
+    "external_id": "espnet/yodas3.1"
+  },
+  {
+    "id": "dataset-librispeech-asr",
+    "kind": "dataset",
+    "external_id": "openslr/librispeech_asr"
+  },
+  {
+    "id": "dataset-100-hour-egyptian-dataset-single-speaker",
+    "kind": "dataset",
+    "external_id": "ehabnegm/100-hour-Egyptian-dataset-single-speaker"
+  },
+  {
+    "id": "dataset-small-overlapping-speech-bench",
+    "kind": "dataset",
+    "external_id": "laion/small-overlapping-speech-bench"
+  },
+  {
+    "id": "dataset-jewish-religious-terminology-sentences",
+    "kind": "dataset",
+    "external_id": "Hebrish/Jewish-Religious-Terminology-Sentences"
+  },
+  {
+    "id": "dataset-emilia-dataset",
+    "kind": "dataset",
+    "external_id": "Amphion/Emilia-Dataset"
+  },
+  {
+    "id": "dataset-quranic-recitation-data",
+    "kind": "dataset",
+    "external_id": "zaibihassan/Quranic-Recitation-Data"
+  },
+  {
+    "id": "dataset-ami",
+    "kind": "dataset",
+    "external_id": "edinburghcstr/ami"
+  },
+  {
+    "id": "dataset-audiobookru",
+    "kind": "dataset",
+    "external_id": "Muncy/AudiobookRu"
+  },
+  {
+    "id": "dataset-israeli-name-sentences",
+    "kind": "dataset",
+    "external_id": "Hebrish/Israeli-Name-Sentences"
+  },
+  {
+    "id": "dataset-english-hebrew-codeswitching-sentences",
+    "kind": "dataset",
+    "external_id": "danielrosehill/English-Hebrew-Codeswitching-Sentences"
+  },
+  {
+    "id": "dataset-noisy-condition-sentences",
+    "kind": "dataset",
+    "external_id": "Hebrish/Noisy-Condition-Sentences"
+  },
+  {
+    "id": "dataset-eurospeech",
+    "kind": "dataset",
+    "external_id": "disco-eth/EuroSpeech"
+  },
+  {
+    "id": "dataset-bolaindia",
+    "kind": "dataset",
+    "external_id": "kapturecx/bolAIndia"
+  },
+  {
+    "id": "dataset-quranic-universal-ayahs",
+    "kind": "dataset",
+    "external_id": "QUD-Technologies/quranic-universal-ayahs"
+  },
+  {
+    "id": "dataset-read-aloud-voice-sentences",
+    "kind": "dataset",
+    "external_id": "danielrosehill/Read-Aloud-Voice-Sentences"
+  },
+  {
+    "id": "dataset-sales-conversations-sample",
+    "kind": "dataset",
+    "external_id": "ibarbelo/sales-conversations-sample"
+  },
+  {
+    "id": "dataset-wildelder",
+    "kind": "dataset",
+    "external_id": "Hui519/WildElder"
+  },
+  {
+    "id": "dataset-ethnic-voices-tanzania",
+    "kind": "dataset",
+    "external_id": "Ethnic-Voices-Tz/ethnic-voices-tanzania"
+  },
+  {
+    "id": "dataset-urdu-callsqa-private",
+    "kind": "dataset",
+    "external_id": "theusamaaslam/urdu-callsqa-private"
+  },
+  {
+    "id": "dataset-yiddish-sentences",
+    "kind": "dataset",
+    "external_id": "Hebrish/Yiddish-Sentences"
+  },
+  {
+    "id": "dataset-audiodeepfakedataset",
+    "kind": "dataset",
+    "external_id": "prachii18088/Audiodeepfakedataset"
+  },
+  {
+    "id": "dataset-lemas-dataset-train",
+    "kind": "dataset",
+    "external_id": "LEMAS-Project/LEMAS-Dataset-train"
+  },
+  {
+    "id": "dataset-irish-english-sentences",
+    "kind": "dataset",
+    "external_id": "Hebrish/Irish-English-Sentences"
+  },
+  {
+    "id": "model-vit-base-patch16-224",
+    "kind": "model",
+    "external_id": "google/vit-base-patch16-224"
+  },
+  {
+    "id": "model-tf-efficientnetv2-s-in21k-ft-in1k",
+    "kind": "model",
+    "external_id": "timm/tf_efficientnetv2_s.in21k_ft_in1k"
+  },
+  {
+    "id": "model-resnet18-a1-in1k",
+    "kind": "model",
+    "external_id": "timm/resnet18.a1_in1k"
+  },
+  {
+    "id": "model-efficientnetv2-rw-s-ra2-in1k",
+    "kind": "model",
+    "external_id": "timm/efficientnetv2_rw_s.ra2_in1k"
+  },
+  {
+    "id": "model-resnet50-a1-in1k",
+    "kind": "model",
+    "external_id": "timm/resnet50.a1_in1k"
+  },
+  {
+    "id": "model-efficientvit-l2-r288-in1k",
+    "kind": "model",
+    "external_id": "timm/efficientvit_l2.r288_in1k"
+  },
+  {
+    "id": "model-nsfw-image-detection",
+    "kind": "model",
+    "external_id": "Falconsai/nsfw_image_detection"
+  },
+  {
+    "id": "model-megadescriptor-b-224",
+    "kind": "model",
+    "external_id": "BVRA/MegaDescriptor-B-224"
+  },
+  {
+    "id": "model-megadescriptor-t-224",
+    "kind": "model",
+    "external_id": "BVRA/MegaDescriptor-T-224"
+  },
+  {
+    "id": "model-rorshark-vit-base",
+    "kind": "model",
+    "external_id": "amunchet/rorshark-vit-base"
+  },
+  {
+    "id": "model-nsfw-image-detector",
+    "kind": "model",
+    "external_id": "Freepik/nsfw_image_detector"
+  },
+  {
+    "id": "model-efficientnetv2-rw-m-agc-in1k",
+    "kind": "model",
+    "external_id": "timm/efficientnetv2_rw_m.agc_in1k"
+  },
+  {
+    "id": "model-nsfw-image-detection-384",
+    "kind": "model",
+    "external_id": "Marqo/nsfw-image-detection-384"
+  },
+  {
+    "id": "model-edgenext-small-usi-in1k",
+    "kind": "model",
+    "external_id": "timm/edgenext_small.usi_in1k"
+  },
+  {
+    "id": "model-megadescriptor-l-384",
+    "kind": "model",
+    "external_id": "BVRA/MegaDescriptor-L-384"
+  },
+  {
+    "id": "model-vit-base-nsfw-detector",
+    "kind": "model",
+    "external_id": "AdamCodd/vit-base-nsfw-detector"
+  },
+  {
+    "id": "model-efficientnet-b0-ra-in1k",
+    "kind": "model",
+    "external_id": "timm/efficientnet_b0.ra_in1k"
+  },
+  {
+    "id": "model-resnet34-a1-in1k",
+    "kind": "model",
+    "external_id": "timm/resnet34.a1_in1k"
+  },
+  {
+    "id": "model-wide-resnet50-2-racm-in1k",
+    "kind": "model",
+    "external_id": "timm/wide_resnet50_2.racm_in1k"
+  },
+  {
+    "id": "model-convnext-tiny-in12k-ft-in1k",
+    "kind": "model",
+    "external_id": "timm/convnext_tiny.in12k_ft_in1k"
+  },
+  {
+    "id": "model-resnet18-a3-in1k",
+    "kind": "model",
+    "external_id": "timm/resnet18.a3_in1k"
+  },
+  {
+    "id": "model-repvgg-a0-rvgg-in1k",
+    "kind": "model",
+    "external_id": "timm/repvgg_a0.rvgg_in1k"
+  },
+  {
+    "id": "model-swinv2-tiny-patch4-window16-256",
+    "kind": "model",
+    "external_id": "microsoft/swinv2-tiny-patch4-window16-256"
+  },
+  {
+    "id": "model-megadescriptor-s-224",
+    "kind": "model",
+    "external_id": "BVRA/MegaDescriptor-S-224"
+  },
+  {
+    "id": "model-calorie-lens",
+    "kind": "model",
+    "external_id": "shalev396/calorie-lens"
+  },
+  {
+    "id": "model-vit-small-patch16-224-augreg-in21k-ft-in1k",
+    "kind": "model",
+    "external_id": "timm/vit_small_patch16_224.augreg_in21k_ft_in1k"
+  },
+  {
+    "id": "model-megadescriptor-t-cnn-288",
+    "kind": "model",
+    "external_id": "BVRA/MegaDescriptor-T-CNN-288"
+  },
+  {
+    "id": "model-vit-base-patch8-224-augreg2-in21k-ft-in1k",
+    "kind": "model",
+    "external_id": "timm/vit_base_patch8_224.augreg2_in21k_ft_in1k"
+  },
+  {
+    "id": "model-mobilenetv4-conv-small-e2400-r224-in1k",
+    "kind": "model",
+    "external_id": "timm/mobilenetv4_conv_small.e2400_r224_in1k"
+  },
+  {
+    "id": "model-vit-age-classifier",
+    "kind": "model",
+    "external_id": "nateraw/vit-age-classifier"
+  },
+  {
+    "id": "model-convnext-base-fb-in22k-ft-in1k",
+    "kind": "model",
+    "external_id": "timm/convnext_base.fb_in22k_ft_in1k"
+  },
+  {
+    "id": "model-vit-tiny-patch16-224-augreg-in21k-ft-in1k",
+    "kind": "model",
+    "external_id": "timm/vit_tiny_patch16_224.augreg_in21k_ft_in1k"
+  },
+  {
+    "id": "model-vit-base-patch16-224-augreg2-in21k-ft-in1k",
+    "kind": "model",
+    "external_id": "timm/vit_base_patch16_224.augreg2_in21k_ft_in1k"
+  },
+  {
+    "id": "model-regnety-032-ra-in1k",
+    "kind": "model",
+    "external_id": "timm/regnety_032.ra_in1k"
+  },
+  {
+    "id": "model-nsfw-classifier",
+    "kind": "model",
+    "external_id": "giacomoarienti/nsfw-classifier"
+  },
+  {
+    "id": "model-deit-small-patch16-224-fb-in1k",
+    "kind": "model",
+    "external_id": "timm/deit_small_patch16_224.fb_in1k"
+  },
+  {
+    "id": "model-bird-species-classifier",
+    "kind": "model",
+    "external_id": "chriamue/bird-species-classifier"
+  },
+  {
+    "id": "model-vit-base-patch16-384-augreg-in21k-ft-in1k",
+    "kind": "model",
+    "external_id": "timm/vit_base_patch16_384.augreg_in21k_ft_in1k"
+  },
+  {
+    "id": "model-mobilenetv3-small-100-lamb-in1k",
+    "kind": "model",
+    "external_id": "timm/mobilenetv3_small_100.lamb_in1k"
+  },
+  {
+    "id": "model-vit-base-oxford-iiit-pets",
+    "kind": "model",
+    "external_id": "ISxOdin/vit-base-oxford-iiit-pets"
+  },
+  {
+    "id": "model-gender-classification",
+    "kind": "model",
+    "external_id": "rizvandwiki/gender-classification"
+  },
+  {
+    "id": "model-tf-efficientnetv2-s-in21k",
+    "kind": "model",
+    "external_id": "timm/tf_efficientnetv2_s.in21k"
+  },
+  {
+    "id": "model-convnextv2-base-22k-384",
+    "kind": "model",
+    "external_id": "facebook/convnextv2-base-22k-384"
+  },
+  {
+    "id": "model-convnext-tiny-fb-in22k-ft-in1k",
+    "kind": "model",
+    "external_id": "timm/convnext_tiny.fb_in22k_ft_in1k"
+  },
+  {
+    "id": "model-convnextv2-large-fcmae-ft-in22k-in1k-384",
+    "kind": "model",
+    "external_id": "timm/convnextv2_large.fcmae_ft_in22k_in1k_384"
+  },
+  {
+    "id": "model-convnextv2-tiny-fcmae-ft-in1k",
+    "kind": "model",
+    "external_id": "timm/convnextv2_tiny.fcmae_ft_in1k"
+  },
+  {
+    "id": "model-resnet50-fb-swsl-ig1b-ft-in1k",
+    "kind": "model",
+    "external_id": "timm/resnet50.fb_swsl_ig1b_ft_in1k"
+  },
+  {
+    "id": "model-megadescriptor-l-224",
+    "kind": "model",
+    "external_id": "BVRA/MegaDescriptor-L-224"
+  },
+  {
+    "id": "model-megadescriptor-dinov2-518",
+    "kind": "model",
+    "external_id": "BVRA/MegaDescriptor-DINOv2-518"
+  },
+  {
+    "id": "model-densenet201-tv-in1k",
+    "kind": "model",
+    "external_id": "timm/densenet201.tv_in1k"
+  },
+  {
+    "id": "model-swin-tiny-patch4-window7-224-ms-in1k",
+    "kind": "model",
+    "external_id": "timm/swin_tiny_patch4_window7_224.ms_in1k"
+  },
+  {
+    "id": "model-mobilenet-v2-1-0-224",
+    "kind": "model",
+    "external_id": "google/mobilenet_v2_1.0_224"
+  },
+  {
+    "id": "model-gender-classification-2",
+    "kind": "model",
+    "external_id": "rizvandwiki/gender-classification-2"
+  },
+  {
+    "id": "model-vit-base-patch16-384",
+    "kind": "model",
+    "external_id": "google/vit-base-patch16-384"
+  },
+  {
+    "id": "model-beitv2-base-patch16-224-in1k-ft-in22k",
+    "kind": "model",
+    "external_id": "timm/beitv2_base_patch16_224.in1k_ft_in22k"
+  },
+  {
+    "id": "model-deit-tiny-patch16-224-fb-in1k",
+    "kind": "model",
+    "external_id": "timm/deit_tiny_patch16_224.fb_in1k"
+  },
+  {
+    "id": "model-yolov8",
+    "kind": "model",
+    "external_id": "Ultralytics/YOLOv8"
+  },
+  {
+    "id": "model-mit-b0",
+    "kind": "model",
+    "external_id": "nvidia/mit-b0"
+  },
+  {
+    "id": "model-race-classification-fairface-yolov8",
+    "kind": "model",
+    "external_id": "Anzhc/Race-Classification-FairFace-YOLOv8"
+  },
+  {
+    "id": "model-mirage",
+    "kind": "model",
+    "external_id": "Cactus-Compute/mirage"
+  },
+  {
+    "id": "dataset-cifar10",
+    "kind": "dataset",
+    "external_id": "uoft-cs/cifar10"
+  },
+  {
+    "id": "dataset-typed-digital-signatures",
+    "kind": "dataset",
+    "external_id": "Benjy/typed_digital_signatures"
+  },
+  {
+    "id": "dataset-oxfordflowers102",
+    "kind": "dataset",
+    "external_id": "Voxel51/OxfordFlowers102"
+  },
+  {
+    "id": "dataset-gelbooru2026",
+    "kind": "dataset",
+    "external_id": "nyanko-devs/gelbooru2026"
+  },
+  {
+    "id": "dataset-food101",
+    "kind": "dataset",
+    "external_id": "Voxel51/Food101"
+  },
+  {
+    "id": "dataset-hagrid-subset",
+    "kind": "dataset",
+    "external_id": "zh19990906/hagrid-subset"
+  },
+  {
+    "id": "dataset-imagenet-1k",
+    "kind": "dataset",
+    "external_id": "ILSVRC/imagenet-1k"
+  },
+  {
+    "id": "dataset-imagenet-sketch",
+    "kind": "dataset",
+    "external_id": "songweig/imagenet_sketch"
+  },
+  {
+    "id": "dataset-synthetic-infrared-maritime-vessel-dataset-flux2klein",
+    "kind": "dataset",
+    "external_id": "hanchong/synthetic-infrared-maritime-vessel-dataset-flux2klein"
+  },
+  {
+    "id": "dataset-deeptumorvqa-2-0",
+    "kind": "dataset",
+    "external_id": "tumor-vqa/DeepTumorVQA_2.0"
+  },
+  {
+    "id": "dataset-synthetic-infrared-maritime-vessel-dataset-flux2klein-degraded",
+    "kind": "dataset",
+    "external_id": "hanchong/synthetic-infrared-maritime-vessel-dataset-flux2klein-degraded"
+  },
+  {
+    "id": "dataset-cifar100",
+    "kind": "dataset",
+    "external_id": "uoft-cs/cifar100"
+  },
+  {
+    "id": "dataset-mnist",
+    "kind": "dataset",
+    "external_id": "ylecun/mnist"
+  },
+  {
+    "id": "dataset-dacl10k",
+    "kind": "dataset",
+    "external_id": "Voxel51/dacl10k"
+  },
+  {
+    "id": "dataset-dasp",
+    "kind": "dataset",
+    "external_id": "RichardErkhov/DASP"
+  },
+  {
+    "id": "dataset-repid",
+    "kind": "dataset",
+    "external_id": "vsevolodpl/REPID"
+  },
+  {
+    "id": "dataset-mr-rate",
+    "kind": "dataset",
+    "external_id": "Forithmus/MR-RATE"
+  },
+  {
+    "id": "dataset-tigas-dataset",
+    "kind": "dataset",
+    "external_id": "kyiphyuaung/TIGAS_dataset"
+  },
+  {
+    "id": "dataset-google-streetview-images-by-country",
+    "kind": "dataset",
+    "external_id": "charlottev/google-streetview-images-by-country"
+  },
+  {
+    "id": "dataset-mvtec-ad",
+    "kind": "dataset",
+    "external_id": "foersben/mvtec-ad"
+  },
+  {
+    "id": "dataset-mvtec-ad-867466",
+    "kind": "dataset",
+    "external_id": "Voxel51/mvtec-ad"
+  },
+  {
+    "id": "dataset-amazon-berkeley-objects",
+    "kind": "dataset",
+    "external_id": "huggingface/amazon-berkeley-objects"
+  },
+  {
+    "id": "model-qwen-image-2-1",
+    "kind": "model",
+    "external_id": "Comfy-Org/Qwen-Image-2.1"
+  },
+  {
+    "id": "model-minimax-h3-image",
+    "kind": "model",
+    "external_id": "Comfy-Org/MiniMax-H3-Image"
+  },
+  {
+    "id": "model-krea-2",
+    "kind": "model",
+    "external_id": "Comfy-Org/Krea-2"
+  },
+  {
+    "id": "model-stable-diffusion-xl-base-1-0",
+    "kind": "model",
+    "external_id": "stabilityai/stable-diffusion-xl-base-1.0"
+  },
+  {
+    "id": "model-qwen-image-2-1-turbo-gguf",
+    "kind": "model",
+    "external_id": "unsloth/Qwen-Image-2.1-Turbo-GGUF"
+  },
+  {
+    "id": "model-flux-2-klein-4b",
+    "kind": "model",
+    "external_id": "Comfy-Org/Flux-2-Klein-4B"
+  },
+  {
+    "id": "model-p-image-oss-comfy",
+    "kind": "model",
+    "external_id": "PrunaAI/P-Image-OSS-Comfy"
+  },
+  {
+    "id": "model-flux-1-dev",
+    "kind": "model",
+    "external_id": "Comfy-Org/Flux-1-Dev"
+  },
+  {
+    "id": "model-stable-diffusion-v1-5",
+    "kind": "model",
+    "external_id": "stable-diffusion-v1-5/stable-diffusion-v1-5"
+  },
+  {
+    "id": "model-flux-2-dev",
+    "kind": "model",
+    "external_id": "Comfy-Org/Flux-2-Dev"
+  },
+  {
+    "id": "model-qwen-image-2-1-gguf",
+    "kind": "model",
+    "external_id": "unsloth/Qwen-Image-2.1-GGUF"
+  },
+  {
+    "id": "model-minimax-h3-image-a4adc6",
+    "kind": "model",
+    "external_id": "MiniMaxAI/MiniMax-H3-Image"
+  },
+  {
+    "id": "model-z-image-turbo-gguf",
+    "kind": "model",
+    "external_id": "unsloth/Z-Image-Turbo-GGUF"
+  },
+  {
+    "id": "model-minimax-h3-image-gguf",
+    "kind": "model",
+    "external_id": "Hearthscale/MiniMax-H3-Image-GGUF"
+  },
+  {
+    "id": "model-dreamshaper-7",
+    "kind": "model",
+    "external_id": "Lykon/dreamshaper-7"
+  },
+  {
+    "id": "model-z-image-turbo",
+    "kind": "model",
+    "external_id": "Tongyi-MAI/Z-Image-Turbo"
+  },
+  {
+    "id": "model-qwen-image-2-1-uncensored-omni-quantized",
+    "kind": "model",
+    "external_id": "chatrlabs/Qwen-Image-2.1-Uncensored-Omni-Quantized"
+  },
+  {
+    "id": "model-flux-2-klein-9b",
+    "kind": "model",
+    "external_id": "Comfy-Org/Flux-2-Klein-9B"
+  },
+  {
+    "id": "model-animagine-xl-4-0",
+    "kind": "model",
+    "external_id": "cagliostrolab/animagine-xl-4.0"
+  },
+  {
+    "id": "model-flux-2-klein-4b-fp8",
+    "kind": "model",
+    "external_id": "black-forest-labs/FLUX.2-klein-4b-fp8"
+  },
+  {
+    "id": "model-flux-2-klein-base-4b",
+    "kind": "model",
+    "external_id": "black-forest-labs/FLUX.2-klein-base-4B"
+  },
+  {
+    "id": "model-juggernaut-xl-v9",
+    "kind": "model",
+    "external_id": "RunDiffusion/Juggernaut-XL-v9"
+  },
+  {
+    "id": "model-qwen-image-2-1-fp8",
+    "kind": "model",
+    "external_id": "unsloth/Qwen-Image-2.1-FP8"
+  },
+  {
+    "id": "model-qwen-image-2-1-turbo-uncensored-gguf",
+    "kind": "model",
+    "external_id": "AtomicChat/Qwen-Image-2.1-Turbo-Uncensored-GGUF"
+  },
+  {
+    "id": "model-noobai-xl-1-1",
+    "kind": "model",
+    "external_id": "Laxhar/noobai-XL-1.1"
+  },
+  {
+    "id": "model-qwen-image-2-1-ec161a",
+    "kind": "model",
+    "external_id": "unsloth/Qwen-Image-2.1"
+  },
+  {
+    "id": "model-qwen-image-2512-gguf",
+    "kind": "model",
+    "external_id": "unsloth/Qwen-Image-2512-GGUF"
+  },
+  {
+    "id": "model-flux-2-klein-4b-gguf",
+    "kind": "model",
+    "external_id": "unsloth/FLUX.2-klein-4B-GGUF"
+  },
+  {
+    "id": "model-flux-3-image-klein-gguf",
+    "kind": "model",
+    "external_id": "unsloth/flux-3-image-klein-GGUF"
+  },
+  {
+    "id": "model-z-image-turbo-3a8035",
+    "kind": "model",
+    "external_id": "unsloth/Z-Image-Turbo"
+  },
+  {
+    "id": "model-flux-2-klein-4b-de63e2",
+    "kind": "model",
+    "external_id": "black-forest-labs/FLUX.2-klein-4B"
+  },
+  {
+    "id": "model-sdxl-turbo",
+    "kind": "model",
+    "external_id": "stabilityai/sdxl-turbo"
+  },
+  {
+    "id": "model-krea-2-turbo",
+    "kind": "model",
+    "external_id": "unsloth/Krea-2-Turbo"
+  },
+  {
+    "id": "model-stable-diffusion-v1-4",
+    "kind": "model",
+    "external_id": "CompVis/stable-diffusion-v1-4"
+  },
+  {
+    "id": "model-z-image-lora",
+    "kind": "model",
+    "external_id": "nphSi/Z-Image-Lora"
+  },
+  {
+    "id": "model-qwen-image",
+    "kind": "model",
+    "external_id": "Qwen/Qwen-Image"
+  },
+  {
+    "id": "model-z-image-turbo-gguf-be6d0d",
+    "kind": "model",
+    "external_id": "leejet/Z-Image-Turbo-GGUF"
+  },
+  {
+    "id": "model-moss-image-sft-gguf",
+    "kind": "model",
+    "external_id": "unsloth/MOSS-Image-SFT-GGUF"
+  },
+  {
+    "id": "model-flux-1-schnell",
+    "kind": "model",
+    "external_id": "Comfy-Org/Flux-1-Schnell"
+  },
+  {
+    "id": "model-flux-1-dev-16a176",
+    "kind": "model",
+    "external_id": "black-forest-labs/FLUX.1-dev"
+  },
+  {
+    "id": "model-minimax-h3-image-gguf-483eb7",
+    "kind": "model",
+    "external_id": "Abiray/MiniMax-H3-Image-GGUF"
+  },
+  {
+    "id": "model-qwen-image-2-1-turbo-fp8",
+    "kind": "model",
+    "external_id": "unsloth/Qwen-Image-2.1-Turbo-FP8"
+  },
+  {
+    "id": "model-qwen-image-2-1-turbo-quantized",
+    "kind": "model",
+    "external_id": "abenzerps/Qwen-Image-2.1-Turbo-Quantized"
+  },
+  {
+    "id": "model-wan2-2-i2v-general-nsfw-lora",
+    "kind": "model",
+    "external_id": "lopi999/Wan2.2-I2V_General-NSFW-LoRA"
+  },
+  {
+    "id": "model-minimax-h3-image-gguf-1c511b",
+    "kind": "model",
+    "external_id": "unsloth/MiniMax-H3-Image-GGUF"
+  },
+  {
+    "id": "model-dreamshaper",
+    "kind": "model",
+    "external_id": "Lykon/DreamShaper"
+  },
+  {
+    "id": "model-sd-turbo",
+    "kind": "model",
+    "external_id": "stabilityai/sd-turbo"
+  },
+  {
+    "id": "model-pony-diffusion-v6-xl",
+    "kind": "model",
+    "external_id": "LyliaEngine/Pony_Diffusion_V6_XL"
+  },
+  {
+    "id": "model-waiillustrioussdxl-v170",
+    "kind": "model",
+    "external_id": "LyliaEngine/waiIllustriousSDXL_v170"
+  },
+  {
+    "id": "model-flux-1-schnell-4a26c4",
+    "kind": "model",
+    "external_id": "black-forest-labs/FLUX.1-schnell"
+  },
+  {
+    "id": "model-qwen-image-2-1-950225",
+    "kind": "model",
+    "external_id": "Qwen/Qwen-Image-2.1"
+  },
+  {
+    "id": "model-sdxl-lightning",
+    "kind": "model",
+    "external_id": "ByteDance/SDXL-Lightning"
+  },
+  {
+    "id": "model-flux-2-klein-4b-gguf-618f47",
+    "kind": "model",
+    "external_id": "leejet/FLUX.2-klein-4B-GGUF"
+  },
+  {
+    "id": "model-flux-3-image-klein-fp8",
+    "kind": "model",
+    "external_id": "unsloth/flux-3-image-klein-FP8"
+  },
+  {
+    "id": "model-stable-diffusion-inpainting",
+    "kind": "model",
+    "external_id": "stable-diffusion-v1-5/stable-diffusion-inpainting"
+  },
+  {
+    "id": "model-ip-adapter-faceid",
+    "kind": "model",
+    "external_id": "h94/IP-Adapter-FaceID"
+  },
+  {
+    "id": "model-controlnet-openpose-sdxl-1-0",
+    "kind": "model",
+    "external_id": "xinsir/controlnet-openpose-sdxl-1.0"
+  },
+  {
+    "id": "model-flux-1-dev-gguf",
+    "kind": "model",
+    "external_id": "city96/FLUX.1-dev-gguf"
+  },
+  {
+    "id": "model-noct-q-uncensored-qwen-image-2-1",
+    "kind": "model",
+    "external_id": "Noctaluna/Noct-Q-Uncensored-Qwen-Image-2.1"
+  },
+  {
+    "id": "model-flux-1-kontext-dev",
+    "kind": "model",
+    "external_id": "Comfy-Org/Flux-1-Kontext-Dev"
+  },
+  {
+    "id": "dataset-t2i-corebench-images",
+    "kind": "dataset",
+    "external_id": "lioooox/T2I-CoReBench-Images"
+  },
+  {
+    "id": "dataset-monet",
+    "kind": "dataset",
+    "external_id": "jasperai/monet"
+  },
+  {
+    "id": "dataset-rho-internalize-v1-20261021",
+    "kind": "dataset",
+    "external_id": "Yshh525/rho-internalize-v1-20261021"
+  },
+  {
+    "id": "dataset-pixel-art-atlas-1-4m",
+    "kind": "dataset",
+    "external_id": "Angais/pixel-art-atlas-1.4m"
+  },
+  {
+    "id": "dataset-commoncatalog-cc-by",
+    "kind": "dataset",
+    "external_id": "common-canvas/commoncatalog-cc-by"
+  },
+  {
+    "id": "dataset-unsplash-lite",
+    "kind": "dataset",
+    "external_id": "1aurent/unsplash-lite"
+  },
+  {
+    "id": "dataset-robotdesign1m",
+    "kind": "dataset",
+    "external_id": "Fsoft-AIC/RobotDesign1M"
+  },
+  {
+    "id": "dataset-fancaps-webp-4mpixel",
+    "kind": "dataset",
+    "external_id": "deepghs/fancaps-webp-4Mpixel"
+  },
+  {
+    "id": "dataset-m2rag",
+    "kind": "dataset",
+    "external_id": "whalezzz/M2RAG"
+  },
+  {
+    "id": "dataset-vaani",
+    "kind": "dataset",
+    "external_id": "ARTPARK-IISc/Vaani"
+  },
+  {
+    "id": "dataset-fine-t2i",
+    "kind": "dataset",
+    "external_id": "ma-xu/fine-t2i"
+  },
+  {
+    "id": "dataset-gpt-image-2-prompts-datasets",
+    "kind": "dataset",
+    "external_id": "Goku-OpenLab/gpt-image-2-prompts-datasets"
+  },
+  {
+    "id": "dataset-mr-rate-coreg",
+    "kind": "dataset",
+    "external_id": "Forithmus/MR-RATE-coreg"
+  },
+  {
+    "id": "dataset-videograin-dataset",
+    "kind": "dataset",
+    "external_id": "XiangpengYang/VideoGrain-dataset"
+  },
+  {
+    "id": "dataset-open-image-preferences-v1",
+    "kind": "dataset",
+    "external_id": "data-is-better-together/open-image-preferences-v1"
+  },
+  {
+    "id": "dataset-axomai-visual-garima-dataset",
+    "kind": "dataset",
+    "external_id": "axom-ai/axomai-visual-garima-dataset"
+  },
+  {
+    "id": "dataset-crawl-images-2",
+    "kind": "dataset",
+    "external_id": "simonko912/crawl-images-2"
+  },
+  {
+    "id": "dataset-commoncatalog-cc-by-nc-sa",
+    "kind": "dataset",
+    "external_id": "common-canvas/commoncatalog-cc-by-nc-sa"
+  },
+  {
+    "id": "dataset-danbooru2026",
+    "kind": "dataset",
+    "external_id": "nyanko-devs/danbooru2026"
+  },
+  {
+    "id": "dataset-commoncatalog-cc-by-sa",
+    "kind": "dataset",
+    "external_id": "common-canvas/commoncatalog-cc-by-sa"
+  },
+  {
+    "id": "dataset-anime-2024dru768-8m",
+    "kind": "dataset",
+    "external_id": "MatchaCuratio/Anime-2024Dru768-8M"
+  },
+  {
+    "id": "dataset-recap-datacomp-1b",
+    "kind": "dataset",
+    "external_id": "UCSC-VLAA/Recap-DataComp-1B"
+  },
+  {
+    "id": "model-table-transformer-structure-recognition",
+    "kind": "model",
+    "external_id": "microsoft/table-transformer-structure-recognition"
+  },
+  {
+    "id": "model-rtdetr-r101vd-coco-o365",
+    "kind": "model",
+    "external_id": "PekingU/rtdetr_r101vd_coco_o365"
+  },
+  {
+    "id": "model-yolos-small",
+    "kind": "model",
+    "external_id": "hustvl/yolos-small"
+  },
+  {
+    "id": "model-pp-doclayoutv3-safetensors",
+    "kind": "model",
+    "external_id": "PaddlePaddle/PP-DocLayoutV3_safetensors"
+  },
+  {
+    "id": "model-table-transformer-detection",
+    "kind": "model",
+    "external_id": "microsoft/table-transformer-detection"
+  },
+  {
+    "id": "model-detr-doc-table-detection",
+    "kind": "model",
+    "external_id": "TahaDouaji/detr-doc-table-detection"
+  },
+  {
+    "id": "model-rtdetr-r50vd",
+    "kind": "model",
+    "external_id": "PekingU/rtdetr_r50vd"
+  },
+  {
+    "id": "model-rtdetr-v2-r18vd",
+    "kind": "model",
+    "external_id": "PekingU/rtdetr_v2_r18vd"
+  },
+  {
+    "id": "model-detr-resnet-50",
+    "kind": "model",
+    "external_id": "facebook/detr-resnet-50"
+  },
+  {
+    "id": "model-table-transformer-structure-recognition-v1-1-all",
+    "kind": "model",
+    "external_id": "microsoft/table-transformer-structure-recognition-v1.1-all"
+  },
+  {
+    "id": "model-yolos-tiny",
+    "kind": "model",
+    "external_id": "hustvl/yolos-tiny"
+  },
+  {
+    "id": "model-rtdetr-r50vd-coco-o365",
+    "kind": "model",
+    "external_id": "PekingU/rtdetr_r50vd_coco_o365"
+  },
+  {
+    "id": "model-rtdetr-v2-r50vd",
+    "kind": "model",
+    "external_id": "PekingU/rtdetr_v2_r50vd"
+  },
+  {
+    "id": "model-yolov11-license-plate-detection",
+    "kind": "model",
+    "external_id": "morsetechlab/yolov11-license-plate-detection"
+  },
+  {
+    "id": "model-anzhcs-yolos",
+    "kind": "model",
+    "external_id": "Anzhc/Anzhcs_YOLOs"
+  },
+  {
+    "id": "model-vlx-seek-1-5-10b",
+    "kind": "model",
+    "external_id": "omlab/VLX-Seek-1.5-10B"
+  },
+  {
+    "id": "model-litter-detection-yolov8",
+    "kind": "model",
+    "external_id": "esapzoi/litter-detection-yolov8"
+  },
+  {
+    "id": "model-yolo11",
+    "kind": "model",
+    "external_id": "Ultralytics/YOLO11"
+  },
+  {
+    "id": "model-wevisone-vl-4b",
+    "kind": "model",
+    "external_id": "tencent/WeVisOne-VL-4B"
+  },
+  {
+    "id": "model-eskd-yolo26",
+    "kind": "model",
+    "external_id": "p4ulbr4dl3y/eskd-yolo26"
+  },
+  {
+    "id": "model-yolo26",
+    "kind": "model",
+    "external_id": "Ultralytics/YOLO26"
+  },
+  {
+    "id": "model-yolov8-animeface",
+    "kind": "model",
+    "external_id": "Fuyucchi/yolov8_animeface"
+  },
+  {
+    "id": "model-yolos-tiny-c01b18",
+    "kind": "model",
+    "external_id": "Xenova/yolos-tiny"
+  },
+  {
+    "id": "model-locateanything-3b",
+    "kind": "model",
+    "external_id": "nvidia/LocateAnything-3B"
+  },
+  {
+    "id": "model-rtdetr-r18vd",
+    "kind": "model",
+    "external_id": "PekingU/rtdetr_r18vd"
+  },
+  {
+    "id": "model-traffic-accident-detection-yolo11x",
+    "kind": "model",
+    "external_id": "Enos-123/traffic-accident-detection-yolo11x"
+  },
+  {
+    "id": "model-libreyolo9t",
+    "kind": "model",
+    "external_id": "LibreYOLO/LibreYOLO9t"
+  },
+  {
+    "id": "model-yoloe",
+    "kind": "model",
+    "external_id": "jameslahm/yoloe"
+  },
+  {
+    "id": "model-detr-resnet-50-251e93",
+    "kind": "model",
+    "external_id": "Xenova/detr-resnet-50"
+  },
+  {
+    "id": "model-yolo-face-person-detector",
+    "kind": "model",
+    "external_id": "iitolstykh/YOLO-Face-Person-Detector"
+  },
+  {
+    "id": "model-deformable-detr",
+    "kind": "model",
+    "external_id": "SenseTime/deformable-detr"
+  },
+  {
+    "id": "model-fire-smoke-yolov8n",
+    "kind": "model",
+    "external_id": "rabahdev/fire-smoke-yolov8n"
+  },
+  {
+    "id": "model-wilddet3d",
+    "kind": "model",
+    "external_id": "allenai/WildDet3D"
+  },
+  {
+    "id": "model-detr-resnet-101",
+    "kind": "model",
+    "external_id": "facebook/detr-resnet-101"
+  },
+  {
+    "id": "model-yolov8s-barcode-detection",
+    "kind": "model",
+    "external_id": "Piero2411/YOLOV8s-Barcode-Detection"
+  },
+  {
+    "id": "model-wevisone-vl-2b",
+    "kind": "model",
+    "external_id": "tencent/WeVisOne-VL-2B"
+  },
+  {
+    "id": "model-libreyolo9p2-s-thieves-gun-knife-mask",
+    "kind": "model",
+    "external_id": "lag25/libreyolo9p2-s-thieves-gun-knife-mask"
+  },
+  {
+    "id": "model-dfine-xlarge-coco",
+    "kind": "model",
+    "external_id": "ustc-community/dfine-xlarge-coco"
+  },
+  {
+    "id": "model-construction-ppe-yolov8",
+    "kind": "model",
+    "external_id": "killuminati1/construction-ppe-yolov8"
+  },
+  {
+    "id": "model-rex-omni",
+    "kind": "model",
+    "external_id": "IDEA-Research/Rex-Omni"
+  },
+  {
+    "id": "model-dfine-nano-coco",
+    "kind": "model",
+    "external_id": "ustc-community/dfine-nano-coco"
+  },
+  {
+    "id": "model-dfine-large-coco",
+    "kind": "model",
+    "external_id": "ustc-community/dfine-large-coco"
+  },
+  {
+    "id": "model-dfine-xlarge-obj2coco",
+    "kind": "model",
+    "external_id": "ustc-community/dfine-xlarge-obj2coco"
+  },
+  {
+    "id": "model-yolov5m-license-plate",
+    "kind": "model",
+    "external_id": "keremberke/yolov5m-license-plate"
+  },
+  {
+    "id": "model-koharu-layout-highres",
+    "kind": "model",
+    "external_id": "mayocream/koharu-layout-highres"
+  },
+  {
+    "id": "model-moondream3-1-9b-a2b",
+    "kind": "model",
+    "external_id": "moondream/moondream3.1-9B-A2B"
+  },
+  {
+    "id": "model-dfine-small-coco",
+    "kind": "model",
+    "external_id": "ustc-community/dfine-small-coco"
+  },
+  {
+    "id": "model-vlx-seek-1-5-10b-gguf",
+    "kind": "model",
+    "external_id": "Asher-1/VLX-Seek-1.5-10B-GGUF"
+  },
+  {
+    "id": "model-rtdetr-v2-r101vd",
+    "kind": "model",
+    "external_id": "PekingU/rtdetr_v2_r101vd"
+  },
+  {
+    "id": "model-rtdetr-r18vd-coco-o365",
+    "kind": "model",
+    "external_id": "PekingU/rtdetr_r18vd_coco_o365"
+  },
+  {
+    "id": "model-locate-anything-cpp-gguf",
+    "kind": "model",
+    "external_id": "mudler/locate-anything.cpp-gguf"
+  },
+  {
+    "id": "model-dfine-medium-coco",
+    "kind": "model",
+    "external_id": "ustc-community/dfine-medium-coco"
+  },
+  {
+    "id": "model-surya-layout2",
+    "kind": "model",
+    "external_id": "datalab-to/surya_layout2"
+  },
+  {
+    "id": "model-deformable-detr-doclaynet",
+    "kind": "model",
+    "external_id": "Aryn/deformable-detr-DocLayNet"
+  },
+  {
+    "id": "model-yolos-fashionpedia",
+    "kind": "model",
+    "external_id": "valentinafevu/yolos-fashionpedia"
+  },
+  {
+    "id": "model-conditional-detr-resnet-50",
+    "kind": "model",
+    "external_id": "microsoft/conditional-detr-resnet-50"
+  },
+  {
+    "id": "model-wevisone-vl-4b-gguf",
+    "kind": "model",
+    "external_id": "mradermacher/WeVisOne-VL-4B-GGUF"
+  },
+  {
+    "id": "model-yolos-tiny-signature-detection",
+    "kind": "model",
+    "external_id": "mdefrance/yolos-tiny-signature-detection"
+  },
+  {
+    "id": "dataset-lvis",
+    "kind": "dataset",
+    "external_id": "Voxel51/LVIS"
+  },
+  {
+    "id": "dataset-rdd2022",
+    "kind": "dataset",
+    "external_id": "dronefreak/RDD2022"
+  },
+  {
+    "id": "dataset-pidray",
+    "kind": "dataset",
+    "external_id": "Voxel51/PIDray"
+  },
+  {
+    "id": "dataset-onethinker-train-data",
+    "kind": "dataset",
+    "external_id": "OneThink/OneThinker-train-data"
+  },
+  {
+    "id": "dataset-sportsmot",
+    "kind": "dataset",
+    "external_id": "Hellfire98/sportsmot"
+  },
+  {
+    "id": "dataset-forestpersons",
+    "kind": "dataset",
+    "external_id": "etri/ForestPersons"
+  },
+  {
+    "id": "dataset-avid",
+    "kind": "dataset",
+    "external_id": "Dharini24/AVID"
+  },
+  {
+    "id": "dataset-coco",
+    "kind": "dataset",
+    "external_id": "detection-datasets/coco"
+  },
+  {
+    "id": "dataset-visdrone2019-vid",
+    "kind": "dataset",
+    "external_id": "huseyincavus/visdrone2019-vid"
+  },
+  {
+    "id": "dataset-multi-weather-traffic-data",
+    "kind": "dataset",
+    "external_id": "vehicle-research/multi-weather_traffic_data"
+  },
+  {
+    "id": "dataset-pavebench",
+    "kind": "dataset",
+    "external_id": "MML-Group/PaveBench"
+  },
+  {
+    "id": "dataset-viet-cultural-vqa",
+    "kind": "dataset",
+    "external_id": "Dangindev/viet-cultural-vqa"
+  },
+  {
+    "id": "dataset-bdd100k",
+    "kind": "dataset",
+    "external_id": "dronefreak/BDD100K"
+  },
+  {
+    "id": "dataset-sombench-nac-crater-detection",
+    "kind": "dataset",
+    "external_id": "nasa-ibm-ai4science/Sombench-NAC-Crater-Detection"
+  },
+  {
+    "id": "dataset-gqa-scene-graph",
+    "kind": "dataset",
+    "external_id": "Voxel51/GQA-Scene-Graph"
+  },
+  {
+    "id": "dataset-bmd-45",
+    "kind": "dataset",
+    "external_id": "weizhiweide1/BMD-45"
+  },
+  {
+    "id": "dataset-mpii-human-pose-dataset",
+    "kind": "dataset",
+    "external_id": "Voxel51/MPII_Human_Pose_Dataset"
+  },
+  {
+    "id": "dataset-omnigraphcanvas-dataset",
+    "kind": "dataset",
+    "external_id": "mastersubhajit/OmnigraphCanvas-Dataset"
+  },
+  {
+    "id": "dataset-ocr-synthetic-multilingual-v1",
+    "kind": "dataset",
+    "external_id": "nvidia/OCR-Synthetic-Multilingual-v1"
+  },
+  {
+    "id": "dataset-optsar-rsvg",
+    "kind": "dataset",
+    "external_id": "JunDong-dev/OptSAR-RSVG"
+  },
+  {
+    "id": "dataset-bmd-45-5ab1d3",
+    "kind": "dataset",
+    "external_id": "Yaseeiin/BMD-45"
+  }
+]
