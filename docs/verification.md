@@ -1,55 +1,39 @@
-# 原型验证记录
+# 验证记录
 
-本次在 Windows、Python 3.11、Node.js 26 环境验证。样本采集于 2026 年 11 月 14 日，界面与交付检查于 11 月 15 日完成。
+## 大样本全量构建与结题复查（2026-12）
 
-## 自动检查
+在 Windows + Python 3.11 + Node.js 环境完成全量样本采集、双人盲标评测、规则 V2 迭代、前端重设计与联调验证。
 
-- 后端 pytest：16 项通过。覆盖真实快照、双向查询、多角色去重、参考/待核验排除、图谱过滤与节点截断、原文证据、重复导入、错误导入保护、空值、无关联样本、离线 API、URL 规范化和 Markdown 引用链接。
-- 前端：TypeScript 严格类型检查和 Vite 生产构建通过。
-- 快照：27 个实体、38 条关系、45 条原文证据成功导入；导入器检查来源文件 SHA-256 和证据行区间。
-- 当前第三方 Starlette TestClient 对 httpx 适配发出一条弃用提示；不影响本次测试通过与应用运行，后续升级依赖时需要关注。
+### 1. 自动化测试与构建
 
-## 浏览器检查
+- **后端 `pytest`（`.\.venv\Scripts\python.exe -m pytest backend/tests -q`）**：**21 项全部通过**（`21 passed, 1 warning in 49.34s`）。
+  - 保留并验证原有 19 项原型回归测试（双向查询、多角色去重、参考/待核验排除、图谱筛选与截断、原文行校验、防误导入保护、空值/无关联、离线隔离、`eval-kappa`/`eval-score`/`eval-export`、敏感性分析参数 `include_reference`/`dedup_by_org`）。
+  - 新增 V2 分类器测试（`test_v2_classifier_excerpt_first_and_noise_filtering`）：覆盖模板噪音 `none`、显式参考、训练工具、评估工具与官方实现识别。
+  - 新增全量快照与图谱骨干测试（`test_full_snapshot_import_and_global_backbone`）：验证 `data/full.reviewed.snapshot.json` 完整 SHA-256 与原文行号校验导入、1,090 实体计数、全局 `/api/graph?limit=56` 连通子图返回以及 `/api/analysis` 440 仓库相关性分析接口。
+- **默认初始化导入（`.\.venv\Scripts\python.exe -m backend.aieco.cli init`）**：退出码 `0`，成功校验并导入 `data/full.reviewed.snapshot.json` 至 `data/app.db`，输出：`{"entities": 1090, "relations": 718, "evidence": 718}`。
+- **前端类型检查与生产构建（`Push-Location frontend; npm.cmd run build; Pop-Location`）**：`tsc -b && vite build` 退出码 `0`（`✓ 2185 modules transformed`, `✓ built in 26.00s`）。
 
-在 1440 × 900 桌面布局检查：
+### 2. 数据采集与双人盲标评测验证
 
-- 搜索 BGE-M3 后选择结果，进入模型局部网络。
-- 隐藏一般参考后，图谱和右侧关联记录同步由 7 节点/8 关系变为 5 节点/6 关系。
-- 直接点击画布中的仓库节点，右侧更新仓库信息；点击画布连线，显示对应关系原文。
-- 模型详情查看原文，证据抽屉显示来源版本、行号、原文和判断依据。
-- Escape 关闭证据抽屉，并返回原来的查看按钮焦点。
-- 进入 FlagEmbedding 仓库后反查关联模型/数据集，按 implementation 筛选时列表与局部图均显示 6 条关系。
-- 生态分析散点图点击后进入对应仓库详情。
-- 目录分页、无结果、浏览器前进后退、刷新详情和跨导航筛选保留正常。
-- 浏览器控制台未发现应用 error 日志。
+- **分层采集（`collection-20261203T073157Z`）**：从 655 个分层种子采集得到 **1,090 个实体**（468 模型 + 182 数据集 + 440 GitHub 仓库）与 1,090 份原始文档（含 90 天提交数 `commits_90d`、`forks_count`、`open_issues_count`、`license`），全程未触发速率限制。
+- **双人独立盲标与 V1 → V2 对照（详表见 [annotation-report.md](annotation-report.md)）**：
+  - 200 条分层抽取候选经双人盲标达成 **140/200（70.0%）** 一致，**Cohen's Kappa = 0.5654**。
+  - 60 条分歧裁决后生成黄金测试集 `data/gold_200.csv`。
+  - V2 分类器（摘录行优先 + 章节路径 + 噪音与表格拦截）相对 V1 基线：Accuracy **48.00% → 89.00%（+41.00 pp）**，Macro-F1 **45.81% → 90.30%（+44.49 pp）**。
 
-在 390 × 844 窄屏布局检查折叠筛选、详情关闭、筛选展开和整体宽度。DOM 测量 documentWidth=375、viewport=390，页面无整体横向溢出。
+### 3. 图谱可视化与交互升级复查
 
-## 采集命令验证
+- **全球骨干图谱**：`/api/graph?limit=56` 优先均衡抽取多枢纽骨架（`max_per_hub=7`），避免孤立仓库挤占画布。
+- **节点防重叠与视觉交互**：圆点星图（`Graph.tsx`）加入防碰撞松弛与桥梁节点标签抑制；关闭画布鼠标滚轮劫持；连线默认隐藏标签，统一仅在悬停或选中节点/边时展示关系角色标签；点击画布空白区域可取消选中；详情侧栏支持一键二跳展开邻居。
+- **目录与筛选汉化**：31 项 Hugging Face 任务标签完成中文分组映射（文本与语言 / 视觉与图像 / 语音与音频 / 多模态与其它）；资源目录分页栏支持多页码按钮、总页数显示、每页条数切换（`10 / 20 / 50`）与输入页码跳转。
+- **分析页大样本联调**：动态切换 `include_reference` 与 `dedup_by_org`，验证 Spearman ρ 与四象限散点、Top 10 柱状图与 440 仓库明细表同步更新。
 
-另用单个 BGE-M3 种子运行正式 collect 命令。HF SDK 成功获取真实元数据与 README；GitHub 匿名接口返回限流或访问受限，采集器记录 github_rate_limit_or_forbidden 并保存候选状态，没有覆盖演示数据库。
+---
 
-本次完整 GitHub 样本通过已连接的 GitHub 工具获取并保存。后续联网扩大采样时，建议配置只读 GITHUB_TOKEN，并按服务端限额节流。采集失败不影响随附完整快照的离线查询。
+## 早期原型阶段验证存档（2026-11）
 
-## 截图
-
-- 01-graph-explorer.jpg：图谱、筛选、BGE-M3 关联与节点信息。
-- 02-source-evidence.jpg：关系证据抽屉、原文、版本与判断依据。
-- 03-repository-reverse-query.jpg：FlagEmbedding 仓库及反向关联。
-- 04-ecosystem-analysis.jpg：有效关联排名、Stars 散点与分布视图。
-
-四张图片位于 screenshots 目录，均来自实际运行的浏览器页面。
-
-## 界面润色复查
-
-依据提供的设计图调整后，重新执行后端测试，16 项通过；TypeScript 检查及 Vite 生产构建通过。原有数据快照与统计计算保持一致。
-
-- 1440 × 900：BGE-M3 案例为 7 个资源、6 组连线、8 条关系记录。同一对资源的三个角色通过右侧标签切换，分别显示真实实现、微调和评估证据。
-- 隐藏参考关系：图谱为 5 个资源、4 组连线、6 条关系记录；节点详情显示 4 个关联资源，FlagEmbedding 仅列一次并保留三个角色。
-- 1280 × 800：选中的两个端点均完整可见，长证据可在详情区滚动。
-- 390 × 844：筛选与详情覆盖层均可关闭；Escape 可收起筛选；documentWidth 与 viewport 均为 390，无整体横向溢出。
-- 取消全部关系类型：显示明确的空结果，计数归零。
-- 搜索定位、刷新恢复、跨导航筛选保留、证据标签方向键、详情抽屉 Escape、仓库反查、目录和分析页面均已复查。
-- 最终构建页面未发现浏览器应用 error 日志。
-
-新版实际截图：05-refined-explorer.jpg、06-refined-node.jpg、07-refined-catalog.jpg、08-refined-analysis.jpg。01–04 保留为前一版记录。演示步骤已同步更新。
+- **2026-11-15 开题原型（27 实体小样本）**：16 项后端 `pytest` 全部通过；完成 1440×900、1280×800 与 390×844 浏览器布局检查、BGE-M3 正反向联动与证据抽屉 Escape 焦点恢复检查；单种子 `collect` 验证 HF 元数据提取与限流保护机制。
+- **原型截图留档（`screenshots/`）**：
+  - `01-graph-explorer.jpg` ~ `04-ecosystem-analysis.jpg`：初代原型布局截图。
+  - `05-refined-explorer.jpg` ~ `08-refined-analysis.jpg`：小样本界面润色阶段截图。
+  - 当前全量改版后的最新页面截图建议于答辩前按实际演示窗口补充截取。

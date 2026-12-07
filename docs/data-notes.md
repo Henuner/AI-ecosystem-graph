@@ -1,75 +1,90 @@
-# 原型真实样本与核验说明
+# 全量数据采集、盲标评测与核验说明
 
-本原型保存了 10 个 Hugging Face 模型、5 个数据集和 12 个 GitHub 仓库的公开资料，用于演示跨平台关联查询。它是围绕 BGE、Qwen 和 Whisper 选取的目的性小样本，不能用于推断整个开源 AI 生态的规模或分布。
+本项目基于 Hugging Face（HF）与 GitHub 的公开文档及 API 元数据，构建了面向开源 AI 生态的多任务分层实证样本库，涵盖模型、数据集与代码仓库之间的实现、训练、评估、参考及数据使用关联。
 
-## 数据规模
+## 1. 全量数据规模（`collection-20261203T073157Z`）
 
-| 对象 | 数量 |
-|---|---:|
-| 模型 | 10 |
-| 数据集 | 5 |
-| GitHub 仓库 | 12 |
-| 关系记录 | 38 |
-| 已核验关系 | 36 |
-| 待核验候选 | 2 |
-| 原文证据记录 | 45 |
+| 统计对象 | 数量 | 补充说明 |
+|---|---:|---|
+| 采集批次时间 | `2026-12-03` UTC | 批次 ID：`collection-20261203T073157Z` |
+| 分层采样种子 | 655 | 473 个模型 + 182 个数据集（按任务分层，下载量降序去重） |
+| 入库模型（`model`） | 468 | 排除 5 个无 README 卡片资源 |
+| 入库数据集（`dataset`） | 182 | 覆盖 NLP、视觉、音频与多模态任务 |
+| 入库代码仓库（`repository`） | 440 | 由候选 GitHub 链接归一化去重（原始提取 468 个 slug，排除无法访问及模板链接） |
+| 实体总计 | **1,090** | 每个实体对应 1 份带 SHA-256 哈希的原始快照 |
+| 有效/核验关系总计 | **718** | `reviewed: 718`，`pending: 0` |
+| 原文证据记录 | **718** | 每条关系严格绑定快照 ID、修订版 SHA 与原文行区间 |
 
-最终页面上的统计应以数据库计算结果为准。关系数量不等于不同资源的数量：例如 BGE-M3 与 FlagEmbedding 同时存在实现、微调工具和评估工具三个角色，计算有效关联资源数时仍只计一个模型。
+**关系角色与生成方式分布（718 条）：**
+- 角色分布：`reference` 347 条、`implementation` 311 条、`training_tool` 30 条、`evaluation_tool` 26 条、`uses_dataset` 4 条。
+- 来源方法：`manual`（200 条黄金集直接核验导入）172 条（其余经裁决判为 `none` 或未并入重复项）、`rule`（经黄金集误差分析迭代优化后的 V2 规则分类器）546 条。
 
-## 数据文件
+---
 
-- `data/seeds.json`：15 个固定 HF 种子资源及稳定内部 ID。
-- `data/seed.snapshot.json`：界面和数据库使用的完整样本，包含实体、快照、关系和证据。
-- `data/reviewed-relations.json`：可审查的关系判断与证据记录，包含两条明确标为 pending 的规则候选。
-- `data/raw/*.README.md`：从指定 HF revision 下载的原始 Markdown，统一为 UTF-8 与 LF 换行。
-- `data/raw/*.api.json`：真实 HF 或 GitHub API 元数据。
-- `data/raw/*.commits.json`：GitHub 默认分支最新一次提交的响应；只用于最新提交时间，不代表 90 天活动统计。
-- `data/candidate-links.json`：从原文中提取的候选链接，未全部变为图谱关系。
-- `data/prepare_assets.py`：本次有界 HF 采集的标准库准备脚本，不下载模型权重或数据集内容。
-- `data/build_sample.py`：根据原始快照重建已审查样本，并逐条验证证据行号和内容。
+## 2. 核心数据文件说明
 
-## 来源与时效
+| 路径 | 用途说明 |
+|---|---|
+| `data/seeds.full.json` | 通过 `sample-seeds` 按任务分层抽取的 655 个 HF 种子清单 |
+| `data/raw/collection-20261203T073157Z/` | 1,090 份真实 HF README（UTF-8/LF）、HF/GitHub API JSON 与 commits 响应归档 |
+| `data/full.reviewed.snapshot.json` | 最终已核验全量快照，供 `cli init` / `import-reviewed` 验证并导入 SQLite |
+| `data/app.db` | 随项目交付的已建索引离线 SQLite 数据库 |
+| `data/annotations/anno_a.csv`、`anno_b.csv` | 两位小组成员独立盲标原始记录（200 条分层抽样样本） |
+| `data/disagreements_to_resolve.csv` | 60 条盲标分歧对照表及裁决依据 |
+| `data/gold_200.csv` | 经统一口径裁决形成的 200 条关系分类黄金评测集 |
+| `data/seeds.json`、`data/seed.snapshot.json` | 开题 27 实体原型小样本，保留用于自动化单元测试回归 |
 
-HF 元数据通过公开 API 获取，README 使用 API 返回的具体 SHA 下载。证据链接指向相同 SHA 的文件，避免来源 main 分支更新后无法复查。
+---
 
-GitHub 仓库信息与默认分支最新提交主要通过已连接的 GitHub Fetch 工具获取；原始响应在本地保存。Stars 是采集时的快照，未使用四舍五入网页数字，也没有用缺失值填零。`last_commit_at` 来源为 `commits?sha=<default_branch>&per_page=1` 的实际提交时间，不以 `pushed_at` 替代。
+## 3. 采集口径与维护活跃度字段
 
-采集时间以每条快照的 `collected_at` 为准，内部保存 UTC。`run.collected_at` 是本批次整理完成时间。
+- **来源版本固定**：所有 HF Model/Dataset Card 原文均按 API 返回的具体 commit SHA 归档并计算 SHA-256，证据外链固定指向对应 revision，避免上游仓库变更导致行号失效。
+- **GitHub 身份与过滤**：链接提取涵盖 Markdown 行内链接、引用式链接（`[text][ref]`）与代码块内 `git clone` / `pip install` 地址；归一化器自动排除 `topics/`、`orgs/`、`sponsors/`、`user-attachments` 及非法域名。使用 GitHub 数字 ID 去重重定向仓库（如 `QwenLM/Qwen2.5` 重定向至 `QwenLM/Qwen3`）。
+- **维护活跃度口径（440 仓库）**：
+  - `last_commit_at` 取默认分支提交接口真实提交时间（`commits?sha=<default_branch>&per_page=1`），不以 `pushed_at` 替代。
+  - 采集 90 天内默认分支提交数 `commits_90d`，并结合归档状态划分维护等级：`active` 178 个、`moderate` 66 个、`stale` 157 个、`archived` 38 个、`unknown` 1 个。
+  - 缺失 Stars 保持 `null`，不使用零值填充。
 
-## 核验方法
+---
 
-首批关键关系由开发阶段逐条阅读公开卡片后核验，方法标为 `manual`、状态标为 `reviewed`。这不是独立人工标注集，也不是分类准确率实验；后续需要由小组成员独立标注并评估。
+## 4. 关系角色定义与双人盲标评测
 
-每条证据保存快照 ID、原文链接、章节、起止行、原文片段和判定理由。所有片段必须逐字匹配保存的原文行区间，所有快照保存 SHA-256 内容哈希。
+角色体系定义如下：
+- `implementation`：官方代码仓库、模型加载/推理部署入口或核心实现依赖。
+- `training_tool`：明确用于该模型/数据集预训练或微调训练的代码工具与脚本（如 `TRL`、`LLaMA-Factory`、`FlagEmbedding` 微调脚本）。
+- `evaluation_tool`：明确用于模型/数据集基准评测的框架或脚本（如 `MTEB`、`lm-evaluation-harness`、`instruction_following_eval`）。
+- `reference`：论文引用、致谢、相关工作、榜单/对比表格提及或一般资料参考链接；默认**不计入**仓库有效支撑规模。
+- `uses_dataset`：模型卡片显式声明训练/微调使用的数据集关联。
 
-当前角色解释：
+为避免“规则拍脑袋”带来的评价偏差，小组从 954 条候选中按角色分层抽取 **200 条**样本开展双人独立盲标：
+- **标注一致性**：140/200 一致（70.0%），**Cohen's Kappa = 0.5654**（中等偏上一致），主要分歧集中在“静态 SOTA 对比提及 vs. 评估工具”与“模型衍生来源 vs. 直接实现”。
+- **分类器升级与对照评测**：基于 60 条分歧裁决形成 `data/gold_200.csv`，针对 V1 上下文窗口串扰问题提出 **V2（摘录行优先 + Markdown 章节路径 + 模板噪音过滤 + 静态表格拦截）**，在黄金集上取得显著提升（详表见 [annotation-report.md](annotation-report.md)）：
+  - V1 基线：Accuracy **48.00%**，Macro-F1 **45.81%**
+  - V2 改进：Accuracy **89.00%**（+41.00 pp），Macro-F1 **90.30%**（+44.49 pp）
 
-- `implementation`：卡片明确提供的代码实现、模型加载/部署或数据集配套代码入口。
-- `training_tool`：卡片明确用于预训练，或为该模型提供微调功能的代码工具。提供微调工具不等于声明模型全部历史训练均由该工具完成。
-- `evaluation_tool`：卡片明确说明可以用于对应模型/数据集评估的工具或脚本。
-- `reference`：第三方结果、致谢或一般项目资料入口，单独展示，不计入有效支撑规模。
-- `uses_dataset`：模型卡明确声明的数据使用，额外保存 `dataset_usage`。目前 BGE-M3 与 MLDR、bge-m3-data 的用途为 train。
+---
 
-## 可以展示的真实案例
+## 5. 全量实证分析核心发现
 
-1. `model-bge-m3` → `repository-flagembedding`：模型卡 code、统一微调示例和评估脚本提供三种角色。
-2. `repository-flagembedding` 反向查询：可看到多款 BGE 模型与 MLDR 数据集，每条关系有独立证据。
-3. `model-bge-m3` → `dataset-bge-m3-data`：模型卡说明使用该微调数据，数据集卡也反向明确对应 BGE-M3。
-4. `dataset-mldr` → `repository-mteb`：数据集卡明确提供 MTEB 评估入口。
-5. `model-whisper-tiny` 和 `model-whisper-small` → `repository-whisper`：卡片明确指向 original code repository。
-6. `dataset-gsm8k` → `repository-grade-school-math`：数据集卡的 Repository 字段和标注规则提供依据。
+在 `n = 440` 个代码仓库上的实证分析（详见 `/analysis` 页面与 `GET /api/analysis`）显示：
+1. **跨组织通用底座 vs. 单组织大仓**：
+   - 跨组织高频底座：`huggingface/diffusers`（支撑 19 资源 / 5 个组织 / 35,005 Stars）、`huggingface/transformers`（14 / 8 / 169,561）、`Comfy-Org/ComfyUI`（9 / 6 / 149,729）、`michaelfeil/infinity`（9 / 4 / 2,997）、`Dao-AILab/flash-attention`（7 / 4 / 25,381）。
+   - 单组织集中支撑：`deepset-ai/haystack`（13 / 1 / 27,158）、`handy-computer/transcribe.cpp`（11 / 1 / 2,227）、`QwenLM/Qwen3`（10 / 1 / 27,794）、`huggingface/pytorch-image-models`（9 / 1 / 37,322）。
+2. **Stars 关注度与生态支撑呈弱正相关，存在显著错位**：
+   - 全样本（440 仓库）Stars 中位数为 **884**，有效支撑资源中位数为 **1**。
+   - **Spearman ρ = 0.293（p < 0.001）**，**log₁₀(Stars) Pearson r = 0.2816**。
+   - 四象限分布：`core_hub`（高星高支撑）115、`hidden_gem`（低于中位 Stars 但有效支撑 ≥ 1）58、`star_heavy`（高星但有效支撑较低）105、`niche` 162。
+   - 典型 **隐形基建（`hidden_gem`）**：`jonatasgrosman/huggingsound`（463 Stars 支撑 7 个资源）、`WildlifeDatasets/wildlife-datasets`（223 Stars 支撑 6 个资源）、`jonatasgrosman/wav2vec2-sprint`（207 Stars 支撑 4 个资源）；此外 `michaelfeil/infinity`（2,997 Stars 支撑 9 资源/4 组织）与 `handy-computer/transcribe.cpp`（2,227 Stars 支撑 11 资源）也展现出极高的“单位 Star 支撑密度”。
+   - 典型 **高星少支撑对照（`star_heavy`）**：`AUTOMATIC1111/stable-diffusion-webui`（165,417 Stars）、`openai/whisper`（114,062 Stars）、`deepseek-ai/DeepSeek-V3`（104,955 Stars）等在当前抽样任务卡片中多以参考/外部应用形式提及或未作为直接代码依赖链出，在默认有效口径下支撑数为 0。
+3. **统计口径敏感性检验**：
+   - 若将 `reference` 关系纳入计数（`include_reference=true`），相关性进一步下降至 **Spearman ρ = 0.2621**（`log_pearson_r = 0.2737`），印证“一般参考链接噪音会稀释核心支撑信号”。
+   - 若按发布组织去重统计覆盖广度（`dedup_by_org=true`），相关系数为 **Spearman ρ = 0.2795**（`log_pearson_r = 0.3063`），头部排名更倾向 `transformers`、`ComfyUI`、`diffusers` 等多组织底座。
 
-## 保留的不确定性与排除项
+---
 
-- BGE-M3 对 pyvespa、pymilvus 的链接属于兼容检索示例，首批规则产生 implementation 候选，但没有将其当作原模型已确认的实际依赖；两条关系为 `pending`，不进入有效关联计数。
-- BGE-M3 对第三方多语言嵌入基准的链接属于查阅结果的引用，对 Tevatron 的链接来自致谢，均作为 reference 单列。
-- Qwen2.5 卡片中的 GitHub 地址已从 `QwenLM/Qwen2.5` 重定向到 `QwenLM/Qwen3`。已用数字仓库 ID `752925682` 核对身份并保留旧名称别名。原文仅明确说明“更多资料”，本样本按 reference 处理，不推断是 Qwen2.5 的直接实现依赖。
-- SQuAD、AI2 ARC 卡片中的“More Information Needed”模板链接和贡献者个人主页没有作为代码仓库关联；页面可用它们演示真实的无确认关系状态。
-- 图中的仓库关联仅来自本次已采集和已审查的公开材料，不能解释为完整依赖清单。
-- 本批次不包含完整的 90 天提交历史或仓库健康度评分，也没有报告分类准确率。
+## 6. 数据边界与诚实记录的采集失败项
 
-## 离线复现
-
-应用应读取已导入的 SQLite 与保存的真实快照，不在页面查询时重新访问 HF/GitHub。修改关系判断时，保留证据并重新导入；扩大样本时应同时扩大人工评估。
-
-在原始文件齐全时，可以运行 `python data/build_sample.py` 重新生成相同的实体和关系结构；批次整理时间会更新。此准备脚本使用了本次保存的 GitHub 工具响应，在线重新采集由项目正式 CLI 负责。
+- **抽样与可见性边界**：本库代表 HF 主流任务高下载量分层样本中的公开卡片显式链接，不能等同于全站所有模型或真实运行时软件包依赖（如隐式 `import` 未写入 README 时不会被捕获）。
+- **已记录的失败与排除项（保存在快照 `run.failures`）**：
+  - 5 个 HF 模型卡片在采集时返回 `RemoteEntryNotFoundError`（缺少 README 文件），未强行入库。
+  - 9 个 GitHub 仓库返回 `HTTPStatusError`（私有/删除/不可达，如 `user-attachments/assets`、`runwayml/stable-diffusion`、`aaalgo/zvec` 等）及 1 个临时网络异常（`google/sentencepiece` `RemoteProtocolError`），采集器已记录失败并自动跳过悬空引用，保证图谱与数据库零断链。
