@@ -8,7 +8,7 @@ from sqlalchemy import select
 from backend.aieco.app import create_app
 from backend.aieco.database import ROOT, Entity, make_engine, session_factory
 from backend.aieco.service import import_snapshot
-from backend.aieco.collector import candidate_links, guess_roles, normalize_github
+from backend.aieco.collector import candidate_links, classify_link_role, guess_roles, normalize_github
 from backend.aieco.evaluation import compute_cohens_kappa, evaluate_predictions, export_annotation_template, load_csv_labels
 
 
@@ -216,3 +216,38 @@ def test_analysis_deep_metrics_and_sensitivity(prototype):
     flag_org = next(r for r in by_org['repositories'] if r['id'] == 'repository-flagembedding')
     assert flag_org['effective_support'] == flag['org_count']
     assert flag_org['effective_support'] < flag['support_count']
+
+
+def test_v2_classifier_excerpt_first_and_noise_filtering():
+    assert classify_link_role('See [Contributing](https://github.com/huggingface/hub/blob/main/CONTRIBUTING.md#how-to-contribute)', '', 'Model Card') == 'none'
+    assert classify_link_role('Thanks to [Tevatron](https://github.com/texttron/tevatron) for baseline', '', 'Model Card > Acknowledgements') == 'reference'
+    assert classify_link_role('Fine-tune using [TRL training script](https://github.com/huggingface/trl)', '', 'Usage > Fine-tuning') == 'training_tool'
+    assert classify_link_role('Run benchmark with [lm-eval](https://github.com/EleutherAI/lm-evaluation-harness)', '', 'Evaluation') == 'evaluation_tool'
+    assert classify_link_role('- **Repository:** https://github.com/FlagOpen/FlagEmbedding', '', 'Model Details') == 'implementation'
+
+
+def test_full_snapshot_import_and_global_backbone(tmp_path):
+    url = f'sqlite:///{(tmp_path / "full_test.db").as_posix()}'
+    engine = make_engine(url)
+    factory = session_factory(engine)
+    with factory() as session:
+        import_snapshot(session, ROOT / 'data/full.reviewed.snapshot.json')
+    app = create_app(url)
+    try:
+        with TestClient(app) as client:
+            snap = client.get('/api/snapshot').json()
+            assert snap['counts'] == {'model': 468, 'dataset': 182, 'repository': 440, 'relations': 718, 'reviewed': 718, 'pending': 0}
+
+            graph = client.get('/api/graph', params={'limit': 56}).json()
+            assert len(graph['nodes']) <= 56
+            assert len(graph['edges']) > 0
+            node_ids = {n['id'] for n in graph['nodes']}
+            assert all(e['source_id'] in node_ids and e['target_id'] in node_ids for e in graph['edges'])
+
+            analysis = client.get('/api/analysis').json()
+            assert analysis['stars_correlation']['count'] == 440
+            assert isinstance(analysis['stars_correlation']['spearman_rho'], float)
+            assert analysis['maintenance_summary']['active'] > 0
+    finally:
+        app.state.engine.dispose()
+        engine.dispose()
