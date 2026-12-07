@@ -6,7 +6,7 @@ import {date,number,roleLabels} from './types';
 import type {Entity,EvidenceData,GraphData,Relation} from './types';
 import {Empty,ErrorState,KindBadge,KindIcon,Loading,ReviewBadge,taskName} from './ui';
 
-export function NodeInspector({entity,graph,onClose,onNode,onEvidence,onFocus}:{entity:Entity;graph:GraphData;onClose:()=>void;onNode:(e:Entity)=>void;onEvidence:(id:string)=>void;onFocus:()=>void}){
+export function NodeInspector({entity,graph,onClose,onNode,onEvidence,onFocus,onExpand,isExpanded}:{entity:Entity;graph:GraphData;onClose:()=>void;onNode:(e:Entity)=>void;onEvidence:(id:string)=>void;onFocus:()=>void;onExpand?:()=>void;isExpanded?:boolean}){
  const incident=graph.edges.filter(r=>r.source_id===entity.id||r.target_id===entity.id);
  const lookup=new Map(graph.nodes.map(e=>[e.id,e]));
  const grouped=new Map<string,Relation[]>();
@@ -14,7 +14,7 @@ export function NodeInspector({entity,graph,onClose,onNode,onEvidence,onFocus}:{
  return <><div className="inspector-heading"><span>资源详情</span><button className="icon-button" aria-label="关闭详情" onClick={onClose}><X size={17}/></button></div>
  <div className="inspector-content node-content"><KindBadge kind={entity.kind}/><h2 className="entity-title">{entity.external_id}</h2><p className="entity-description">{entity.description||'暂无公开描述'}</p>
  <div className="metadata-grid"><span>发布者<strong>{entity.namespace}</strong></span><span>{entity.kind==='repository'?'Stars':'任务类型'}<strong>{entity.kind==='repository'?number(entity.metadata.stars):taskName(entity.task)}</strong></span></div>
- <div className="node-actions"><Link className="button primary" to={`/entities/${entity.id}`}>完整详情<ArrowUpRight size={15}/></Link><button className="button" onClick={onFocus}><Network size={15}/>聚焦资源</button></div>
+ <div className="node-actions"><Link className="button primary" to={`/entities/${entity.id}`}>完整详情<ArrowUpRight size={15}/></Link><button className="button" onClick={onFocus}><Network size={15}/>设为中心</button>{onExpand&&<button className={`button full-span ${isExpanded?'is-expanded':''}`} onClick={onExpand} disabled={isExpanded}>{isExpanded?'已展开此节点邻居':'展开关联邻居（二跳）'}</button>}</div>
  <div className="panel-section-title">关联资源<span>{grouped.size} 个 · {incident.length} 条关系</span></div>
  {grouped.size?[...grouped].map(([key,relations])=>{const neighbor=lookup.get(key)!;return <div className="neighbor-row" key={key}><button className="neighbor-name" onClick={()=>onNode(neighbor)}><span className={`mini-kind ${neighbor.kind}`}><KindIcon kind={neighbor.kind} size={15}/></span><strong>{neighbor.external_id}</strong><ChevronRight size={14}/></button><div className="neighbor-meta"><span>{[...new Set(relations.map(r=>roleLabels[r.role]))].join(' · ')}</span><button onClick={()=>onEvidence(relations[0].id)} aria-label={`查看与 ${neighbor.external_id} 的关联证据`}>查看证据<ArrowRight size={12}/></button></div></div>;}):<Empty text="当前视图中没有关联" hint="可以调整筛选条件或查看完整资源详情。"/>}
  <a className="source-link" href={entity.url} target="_blank" rel="noreferrer">打开原始资源<ExternalLink size={13}/></a></div></>;
@@ -48,7 +48,7 @@ export function EvidencePanel({id,onClose,relations,onRoleChange}:{id:string;onC
   <div id="relation-evidence-body" role="tabpanel" aria-labelledby={`relation-tab-${effectiveId}`} className="evidence-body"><div className="evidence-body-heading"><span><FileText size={14}/>原文证据</span><ReviewBadge status={evidence.data.relation.review_status}/></div>
   {items[0]&&<EvidenceExcerpt item={items[0]}/>}
   {items.length>1&&<details className="more-evidence"><summary>另有 {items.length-1} 条原文依据</summary>{items.slice(1).map(item=><EvidenceExcerpt key={item.id} item={item}/>)}</details>}
-  <div className="evidence-method"><Info size={14}/><span>{evidence.data.relation.method==='manual'?'已按原文逐条核验':'规则识别候选，待进一步核验'}。证据来自本地保存的公开文档快照。</span></div>
+  <div className="evidence-method"><Info size={14}/><span>{evidence.data.relation.method==='manual'?'经双人盲标与人工核验':evidence.data.relation.method==='llm'?'经 LLM 语义分类识别':'由 V2 章节与摘录规则分类'}（{evidence.data.relation.review_status==='reviewed'?'已入库核验':'待人工复核'}）。证据来自本地保存的公开文档快照。</span></div>
   <Link className="button full target-detail" to={`/entities/${evidence.data.target.id}`}>{evidence.data.target.kind==='repository'?<Code2 size={15}/>:<KindIcon kind={evidence.data.target.kind}/>}查看{evidence.data.target.kind==='repository'?'仓库':'资源'}详情<ArrowUpRight size={14}/></Link>
   </div></div>}</>;
 }
