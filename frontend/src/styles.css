@@ -202,12 +202,16 @@ select{border:1px solid #cbd5e1;border-radius:9px;background:#fff;padding:7px 26
 .relation-route>.mini-kind{width:25px;height:25px}
 .relation-route>svg{color:#64748b}
 .relation-tabs{display:flex;align-items:center;gap:16px;border-bottom:1px solid var(--line);margin-top:18px;overflow:auto;scrollbar-width:thin}
-.relation-tabs>button{padding:0 0 10px;white-space:nowrap;color:var(--muted);border-bottom:2px solid transparent;font-size:12.5px;font-weight:600}
+.relation-tabs>button{display:inline-flex;align-items:center;gap:5px;padding:0 0 10px;white-space:nowrap;color:var(--muted);border-bottom:2px solid transparent;font-size:12.5px;font-weight:600}
 .relation-tabs>button.active{color:var(--blue);border-bottom-color:var(--blue)}
+.role-rank{display:inline-flex;align-items:center;padding:1px 5px;border-radius:4px;font-size:10px;font-weight:700;line-height:1.4}
+.role-rank.primary{background:#e5edf7;color:#2c466e}
+.role-rank.secondary{background:#f1f5f9;color:#64748b}
 .relationship-explanation{font-size:13px;line-height:1.75;color:#334155;margin-top:13px}
 .evidence-body{padding:18px 20px}
 .evidence-body-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
-.evidence-body-heading>span:first-child{display:flex;align-items:center;gap:6px;color:var(--ink);font-size:12.5px;font-weight:650}
+.evidence-body-heading>span:first-child{display:flex;align-items:center;flex-wrap:wrap;gap:6px;color:var(--ink);font-size:12.5px;font-weight:650}
+.evidence-meta-pill{display:inline-flex;align-items:center;padding:1px 7px;border-radius:999px;background:#f1f5f9;border:1px solid var(--line);font-size:11px;font-weight:600;color:#475569}
 .evidence-item pre{margin:0;background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:13px 14px;font:12px/1.8 Consolas,"Microsoft YaHei",monospace;color:#0f172a;white-space:pre-wrap;overflow-wrap:break-word;overflow:auto}
 .evidence-source-line{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12px;color:#475569;padding:12px 0 10px;border-bottom:1px solid #f1f5f9;font-weight:550}
 .evidence-source-line>span:first-child{display:flex;align-items:center;gap:5px;white-space:nowrap}

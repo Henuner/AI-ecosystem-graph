@@ -37,7 +37,7 @@ export interface Entity {
   quadrant?: Quadrant;
   snapshots?: { id: string; revision: string | null; collected_at: string; source_url: string; status: string }[];
 }
-export interface Relation { id: string; source_id: string; target_id: string; role: Role; method: 'manual' | 'rule' | 'llm'; review_status: 'reviewed' | 'pending'; dataset_usage?: string | null; neighbor?: Entity }
+export interface Relation { id: string; source_id: string; target_id: string; role: Role; method: 'manual' | 'rule' | 'llm'; review_status: 'reviewed' | 'pending'; dataset_usage?: string | null; confidence?: number | null; is_primary?: boolean | null; neighbor?: Entity }
 export interface GraphData { nodes: Entity[]; edges: Relation[]; total_nodes: number; truncated: boolean; limit: number; center_id: string | null }
 export interface SnapshotData { snapshot_id: string | null; run: { id: string; collected_at: string; description: string; failures: unknown[] } | null; counts: { model: number; dataset: number; repository: number; relations: number; reviewed: number; pending: number }; facets: { tasks: string[]; namespaces: string[] } }
 export interface EvidenceData { relation: Relation; source: Entity; target: Entity; items: { id: string; source_url: string; section: string; line_start: number; line_end: number; excerpt: string; rationale: string; revision: string | null; collected_at: string; snapshot_id: string }[] }
