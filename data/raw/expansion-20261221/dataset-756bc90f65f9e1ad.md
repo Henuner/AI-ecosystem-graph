@@ -1,0 +1,8144 @@
+---
+pretty_name: dataset used for ozut! research project
+license: cc-by-nc-sa-4.0
+task_categories:
+- feature-extraction
+- audio-classification
+tags:
+- osu
+- rhythm-games
+- beatmaps
+- audio
+configs:
+- config_name: beatmaps
+  data_files:
+  - split: full
+    path: metadata/beatmaps.parquet
+- config_name: beatmapsets
+  data_files:
+  - split: full
+    path: metadata/beatmapsets.parquet
+---
+
+# dataset used for ozut! research project
+
+Parsed osu! beatmaps, normalized metadata, hit objects, timing/control points,
+difficulty attributes, individual Opus audio, and raw `.osu` content in Parquet.
+
+## Table of contents
+
+- [Snapshot](#snapshot)
+- [Loading metadata](#loading-metadata)
+- [Artifact layout](#artifact-layout)
+- [Creating splits](#creating-splits)
+- [Tables](#tables)
+- [Known coverage details](#known-coverage-details)
+- [License](#license)
+- [Copyright and takedown policy](#copyright-and-takedown-policy)
+- [Credits](#credits)
+
+
+## Snapshot
+
+- API beatmaps: 234,847
+- Parsed `.osu` files: 232,263
+- Parsed hit objects: 153,889,594
+- Artifact files: 294,698
+- Artifact payload: 190.26 GiB
+- Individual Opus files: 62,435
+- Approximate Hub files: 62,453
+- Parser: `rosu-map 0.2.1`
+- Difficulty calculator: `rosu-pp 4.0.1`
+
+Exact source hashes and generation metadata are in `snapshot.json`. Integrity
+and coverage checks are in `reports/validation.json`.
+
+
+## Loading metadata
+
+```python
+from datasets import load_dataset
+
+beatmaps = load_dataset("ozut-data", "beatmaps", split="full")
+beatmapsets = load_dataset("ozut-data", "beatmapsets", split="full")
+```
+
+The normalized high-volume tables can be loaded directly as Parquet:
+
+```python
+from datasets import load_dataset
+
+hit_objects = load_dataset(
+    "parquet",
+    data_files={"full": "hf://datasets/ozut-data/metadata/hit_objects.parquet"},
+    split="full",
+)
+```
+
+`map_key` is the stable relation key between parsed beatmaps and these tables.
+
+## Artifact layout
+
+Audio is stored as individual Opus files so a rightsholder request can be
+handled by deleting one file without rebuilding a container:
+
+```text
+audio/<bucket>/<beatmapset_id>/<filename>.opus
+```
+
+The exact original `.osu` bytes are stored as binary values in
+`metadata/osu_files.parquet`. `metadata/files.parquet` maps each source artifact
+to either its individual repository path or its Parquet `map_key`.
+
+## Creating splits
+
+This dataset deliberately provides the full corpus without predefined training,
+validation, or test sets. Create task-specific splits at `beatmapset_id` level
+so all difficulties from a beatmapset remain together. For experiments where
+song overlap would leak information, additionally group audio by the SHA-256 in
+`metadata/files.parquet` before assigning groups to splits.
+
+## Tables
+
+- `metadata/beatmapsets.parquet`: one row per API beatmapset.
+- `metadata/beatmaps.parquet`: one row per API beatmap, joined to the primary parsed file.
+- `metadata/parsed_beatmaps.parquet`: one row per parsed `.osu` file, including legacy files.
+- `metadata/osu_files.parquet`: exact original `.osu` bytes keyed by `map_key`.
+- `metadata/difficulty_attributes.parquet`: NM, HD, HR, DT, and HDDT stars/max combo.
+- `metadata/break_periods.parquet`: parsed breaks.
+- `metadata/control_points.parquet`: normalized timing, difficulty, effect, and sample points.
+- `metadata/hit_objects.parquet`: circles, sliders, spinners, and mania holds.
+- `metadata/slider_control_points.parquet`: slider path geometry.
+- `metadata/files.parquet`: artifact manifest and checksums.
+
+The original optimized `.osu` bytes are retained in Parquet, so derived tables
+can be regenerated when parser or difficulty algorithms change.
+
+## Known coverage details
+
+- 21,784 legacy files with non-positive `BeatmapID` were matched
+  unambiguously by beatmapset, mode, and difficulty version.
+- 230 parsed files could not be matched to the API snapshot and remain
+  available in `metadata/parsed_beatmaps.parquet` and
+  `reports/unmatched_parsed_beatmaps.parquet`.
+- 25 positive beatmap IDs occur in more than one source file.
+  The deterministic primary candidate is used in `beatmaps.parquet`; every
+  candidate remains in `parsed_beatmaps.parquet`.
+- 1 file header has a beatmapset ID different from its source
+  artifact directory.
+- Parser failures: 0.
+- Missing resolved audio references: 0.
+
+## License
+
+The original database compilation, schema, documentation, and
+maintainer-created transformations are licensed under the
+[Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International
+license](https://creativecommons.org/licenses/by-nc-sa/4.0/). See `LICENSE`
+for the full legal code.
+
+This license applies only to rights the dataset maintainer is legally able to
+grant. It does not relicense third-party beatmaps, original `.osu` content,
+audio recordings, or source metadata. Those materials remain subject to their
+respective rightsholders and applicable terms.
+
+
+## Copyright and takedown policy
+
+This research dataset includes the Opus audio referenced by the beatmaps.
+Metadata, beatmap files, and audio may have different rightsholders. Inclusion
+does not transfer ownership, imply endorsement, or grant rights beyond those
+held by the original authors and rightsholders.
+
+Rights holders may request removal through the Hugging Face repository's
+Community tab. A request should identify the affected track, beatmap, or
+beatmapset and the requester's relationship to the work. On the first
+good-faith request from a rightsholder, the affected audio file and its
+manifest row will be removed in the next dataset revision. No fee is required.
+
+## Credits
+
+This dataset features work from:
+
+- [Lasse](https://osu.ppy.sh/users/896613): 1,065 maps
+- [eiri-](https://osu.ppy.sh/users/3388410): 1,004 maps
+- [Faputa](https://osu.ppy.sh/users/845733): 920 maps
+- [Hinsvar](https://osu.ppy.sh/users/1249323): 863 maps
+- [gaston_2199](https://osu.ppy.sh/users/5938161): 753 maps
+- [Ayesha Altugle](https://osu.ppy.sh/users/1125647): 750 maps
+- [Andrea](https://osu.ppy.sh/users/33599): 746 maps
+- [Akitoshi](https://osu.ppy.sh/users/4754771): 717 maps
+- [Sotarks](https://osu.ppy.sh/users/4452992): 709 maps
+- [\[-E S I A-\]](https://osu.ppy.sh/users/5159715): 686 maps
+- [Tachibana_](https://osu.ppy.sh/users/13069714): 660 maps
+- [AirinCat](https://osu.ppy.sh/users/11119539): 648 maps
+- [Nao Tomori](https://osu.ppy.sh/users/5364763): 614 maps
+- [Hivie](https://osu.ppy.sh/users/14102976): 605 maps
+- [Secre](https://osu.ppy.sh/users/2306637): 597 maps
+- [Genjuro](https://osu.ppy.sh/users/3196091): 568 maps
+- [Kowari](https://osu.ppy.sh/users/5404892): 565 maps
+- [Kukkai](https://osu.ppy.sh/users/7811952): 562 maps
+- [Ryxliee](https://osu.ppy.sh/users/15823344): 552 maps
+- [iRedi](https://osu.ppy.sh/users/8005579): 547 maps
+- [DJPop](https://osu.ppy.sh/users/2363): 532 maps
+- [komasy](https://osu.ppy.sh/users/1980256): 523 maps
+- [tomatas95](https://osu.ppy.sh/users/11403815): 522 maps
+- [Garden](https://osu.ppy.sh/users/2849992): 508 maps
+- [Laurier](https://osu.ppy.sh/users/700010): 497 maps
+- [Mir](https://osu.ppy.sh/users/8688812): 494 maps
+- [pishifat](https://osu.ppy.sh/users/3178418): 485 maps
+- [Take](https://osu.ppy.sh/users/19322780): 478 maps
+- [Kyouren](https://osu.ppy.sh/users/2013571): 471 maps
+- [Wanpachi](https://osu.ppy.sh/users/12157130): 466 maps
+- [ler1211](https://osu.ppy.sh/users/19901680): 457 maps
+- [Gero](https://osu.ppy.sh/users/1467715): 455 maps
+- [Jemzuu](https://osu.ppy.sh/users/7890134): 455 maps
+- [Nardoxyribonucleic](https://osu.ppy.sh/users/876419): 450 maps
+- [Critical_Star](https://osu.ppy.sh/users/3793196): 433 maps
+- [JBHyperion](https://osu.ppy.sh/users/4879508): 425 maps
+- [Ulqui](https://osu.ppy.sh/users/1263669): 425 maps
+- [BlackBN](https://osu.ppy.sh/users/6291741): 423 maps
+- [tutuhaha](https://osu.ppy.sh/users/546991): 421 maps
+- [Ascendance](https://osu.ppy.sh/users/2931883): 419 maps
+- [Sotarks](https://osu.ppy.sh/users/3723568): 416 maps
+- [tasuke912](https://osu.ppy.sh/users/2774767): 408 maps
+- [kanpakyin](https://osu.ppy.sh/users/394326): 401 maps
+- [Spectator](https://osu.ppy.sh/users/702598): 388 maps
+- [Andrea](https://osu.ppy.sh/users/700887): 383 maps
+- [Kalibe](https://osu.ppy.sh/users/3376777): 383 maps
+- [hz404](https://osu.ppy.sh/users/14947043): 369 maps
+- [Amats](https://osu.ppy.sh/users/21662192): 366 maps
+- [Cynplytholowazy](https://osu.ppy.sh/users/3901754): 366 maps
+- [Flask](https://osu.ppy.sh/users/959763): 366 maps
+- [Irone OSU](https://osu.ppy.sh/users/10678230): 361 maps
+- [Larto](https://osu.ppy.sh/users/12328): 361 maps
+- [Momochikun](https://osu.ppy.sh/users/2032824): 361 maps
+- [Okoratu](https://osu.ppy.sh/users/1623405): 360 maps
+- [Dailycare](https://osu.ppy.sh/users/1634445): 359 maps
+- [Jaltzu](https://osu.ppy.sh/users/2597417): 352 maps
+- [rew0825](https://osu.ppy.sh/users/2488026): 345 maps
+- [bigh](https://osu.ppy.sh/users/16352736): 343 maps
+- [Smoke](https://osu.ppy.sh/users/10726630): 342 maps
+- [Amasugi](https://osu.ppy.sh/users/10415491): 336 maps
+- [Slyme](https://osu.ppy.sh/users/11695793): 333 maps
+- [\[R\]](https://osu.ppy.sh/users/3577322): 332 maps
+- [Log Off Now](https://osu.ppy.sh/users/4378277): 332 maps
+- [KaedeharaKazuha](https://osu.ppy.sh/users/6300910): 331 maps
+- [Krisom](https://osu.ppy.sh/users/99269): 330 maps
+- [Nifty](https://osu.ppy.sh/users/4956097): 329 maps
+- [FAMoss](https://osu.ppy.sh/users/7707789): 327 maps
+- [gazimal](https://osu.ppy.sh/users/6055351): 326 maps
+- [-Bakari-](https://osu.ppy.sh/users/597957): 325 maps
+- [Mismagius](https://osu.ppy.sh/users/19048): 324 maps
+- [Savageeeee](https://osu.ppy.sh/users/11420336): 324 maps
+- [Monstrata](https://osu.ppy.sh/users/2706438): 317 maps
+- [Drum-Hitnormal](https://osu.ppy.sh/users/748722): 314 maps
+- [toybot](https://osu.ppy.sh/users/2848604): 313 maps
+- [meiqth](https://osu.ppy.sh/users/12565402): 312 maps
+- [Milan-](https://osu.ppy.sh/users/1052994): 312 maps
+- [-Luminate](https://osu.ppy.sh/users/4778689): 308 maps
+- [HabiHolic](https://osu.ppy.sh/users/1974436): 307 maps
+- [AJT](https://osu.ppy.sh/users/3181083): 306 maps
+- [_DUSK_](https://osu.ppy.sh/users/6092181): 305 maps
+- [Sonnyc](https://osu.ppy.sh/users/11771): 300 maps
+- [Chaoslitz](https://osu.ppy.sh/users/3621552): 299 maps
+- [Natsu](https://osu.ppy.sh/users/1953876): 296 maps
+- [Trynna](https://osu.ppy.sh/users/2652951): 291 maps
+- [Wispy](https://osu.ppy.sh/users/11106929): 291 maps
+- [Erowdi](https://osu.ppy.sh/users/22522738): 289 maps
+- [Charlotte](https://osu.ppy.sh/users/3686901): 287 maps
+- [Andrea](https://osu.ppy.sh/users/11628790): 286 maps
+- [keksikosu](https://osu.ppy.sh/users/23097320): 286 maps
+- [arien666](https://osu.ppy.sh/users/113646): 285 maps
+- [Rizia](https://osu.ppy.sh/users/1367570): 285 maps
+- [Mocaotic](https://osu.ppy.sh/users/9487458): 284 maps
+- [alacat](https://osu.ppy.sh/users/869782): 283 maps
+- [Kibbleru](https://osu.ppy.sh/users/3193504): 283 maps
+- [Kuo Kyoka](https://osu.ppy.sh/users/2596306): 282 maps
+- [Daycore](https://osu.ppy.sh/users/5596337): 280 maps
+- [Amateurre](https://osu.ppy.sh/users/7326908): 277 maps
+- [Capu](https://osu.ppy.sh/users/2474015): 277 maps
+- [Doormat](https://osu.ppy.sh/users/3230571): 277 maps
+- [Riana](https://osu.ppy.sh/users/1997633): 277 maps
+- [ML-ysg](https://osu.ppy.sh/users/11704080): 276 maps
+- [Nevo](https://osu.ppy.sh/users/7451883): 274 maps
+- [TheShadowOfDark](https://osu.ppy.sh/users/5795337): 274 maps
+- [Agatsu](https://osu.ppy.sh/users/5579871): 271 maps
+- [Syadow-](https://osu.ppy.sh/users/3484485): 270 maps
+- [Fycho](https://osu.ppy.sh/users/1876867): 268 maps
+- [Ascended](https://osu.ppy.sh/users/4564285): 266 maps
+- [bossandy](https://osu.ppy.sh/users/360437): 264 maps
+- [hehe](https://osu.ppy.sh/users/2123087): 260 maps
+- [Volta](https://osu.ppy.sh/users/4154071): 260 maps
+- [Pata-Mon](https://osu.ppy.sh/users/6149313): 259 maps
+- [Aeril](https://osu.ppy.sh/users/4334976): 258 maps
+- [Niva](https://osu.ppy.sh/users/197805): 258 maps
+- [_gt](https://osu.ppy.sh/users/8301957): 256 maps
+- [Delis](https://osu.ppy.sh/users/1603923): 256 maps
+- [Regraz](https://osu.ppy.sh/users/3076909): 256 maps
+- [-NoName-](https://osu.ppy.sh/users/10400730): 252 maps
+- [DakeDekaane](https://osu.ppy.sh/users/1425253): 251 maps
+- [Fuxi66](https://osu.ppy.sh/users/24230576): 251 maps
+- [Deif](https://osu.ppy.sh/users/318565): 250 maps
+- [Sushi](https://osu.ppy.sh/users/43108): 250 maps
+- [Mirash](https://osu.ppy.sh/users/2841009): 249 maps
+- [_HeLLFly_](https://osu.ppy.sh/users/14225226): 248 maps
+- [Rivals_7](https://osu.ppy.sh/users/4610379): 248 maps
+- [yf_bmp](https://osu.ppy.sh/users/1243669): 247 maps
+- [Kuki1537](https://osu.ppy.sh/users/6174349): 246 maps
+- [captin1](https://osu.ppy.sh/users/689997): 245 maps
+- [Pyra-san](https://osu.ppy.sh/users/31126430): 245 maps
+- [Gaia](https://osu.ppy.sh/users/2683648): 240 maps
+- [AsuKow](https://osu.ppy.sh/users/11270361): 239 maps
+- [Eyenine](https://osu.ppy.sh/users/1259391): 239 maps
+- [Hey lululu](https://osu.ppy.sh/users/4086497): 238 maps
+- [OnosakiHito](https://osu.ppy.sh/users/290128): 238 maps
+- [hypercyte](https://osu.ppy.sh/users/9155377): 237 maps
+- [Rita Summers](https://osu.ppy.sh/users/12416885): 237 maps
+- [ztrot](https://osu.ppy.sh/users/6347): 237 maps
+- [Mao](https://osu.ppy.sh/users/2204515): 236 maps
+- [nik](https://osu.ppy.sh/users/10077264): 236 maps
+- [Undead Alice](https://osu.ppy.sh/users/17415683): 236 maps
+- [FreezingAnimenz](https://osu.ppy.sh/users/10839549): 235 maps
+- [Nelly](https://osu.ppy.sh/users/4741164): 235 maps
+- [wafer](https://osu.ppy.sh/users/9416836): 235 maps
+- [Rocma](https://osu.ppy.sh/users/566276): 233 maps
+- [Verti](https://osu.ppy.sh/users/10674528): 232 maps
+- [dahkjdas](https://osu.ppy.sh/users/5062396): 230 maps
+- [DeRandom Otaku](https://osu.ppy.sh/users/5156153): 229 maps
+- [Nozhomi](https://osu.ppy.sh/users/2716981): 229 maps
+- [Shirahane Suou](https://osu.ppy.sh/users/10820856): 228 maps
+- [Raytoly](https://osu.ppy.sh/users/8121109): 227 maps
+- [PaRaDogi](https://osu.ppy.sh/users/2054596): 226 maps
+- [pnky](https://osu.ppy.sh/users/13947939): 226 maps
+- [Xinely](https://osu.ppy.sh/users/1521445): 226 maps
+- [Hailie](https://osu.ppy.sh/users/5226970): 225 maps
+- [Affirmation](https://osu.ppy.sh/users/6186628): 223 maps
+- [Froskya](https://osu.ppy.sh/users/4230454): 223 maps
+- [SMOKELIND](https://osu.ppy.sh/users/9327302): 223 maps
+- [wcx19911123](https://osu.ppy.sh/users/376831): 223 maps
+- [Irohas](https://osu.ppy.sh/users/4403937): 221 maps
+- [A r M i N](https://osu.ppy.sh/users/5115995): 218 maps
+- [Blocko](https://osu.ppy.sh/users/4075092): 218 maps
+- [frozz](https://osu.ppy.sh/users/7891266): 218 maps
+- [Greenshell](https://osu.ppy.sh/users/8693851): 218 maps
+- [lepidopodus](https://osu.ppy.sh/users/194807): 218 maps
+- [No_Gu](https://osu.ppy.sh/users/654883): 218 maps
+- [Down](https://osu.ppy.sh/users/4694602): 217 maps
+- [Mimari](https://osu.ppy.sh/users/14339830): 217 maps
+- [arronchu1207](https://osu.ppy.sh/users/2226083): 216 maps
+- [Bellicose](https://osu.ppy.sh/users/4298072): 216 maps
+- [killian](https://osu.ppy.sh/users/12693713): 216 maps
+- [- Nilou -](https://osu.ppy.sh/users/26232141): 215 maps
+- [Ilham](https://osu.ppy.sh/users/3057154): 215 maps
+- [-Mikan](https://osu.ppy.sh/users/9063995): 214 maps
+- [browiec](https://osu.ppy.sh/users/9426712): 214 maps
+- [Mniam](https://osu.ppy.sh/users/6050530): 214 maps
+- [Sinnoh](https://osu.ppy.sh/users/4236057): 214 maps
+- [4rcheR-](https://osu.ppy.sh/users/8846762): 213 maps
+- [James](https://osu.ppy.sh/users/5728): 213 maps
+- [Ldnz](https://osu.ppy.sh/users/18505692): 213 maps
+- [Ryuusei Aika](https://osu.ppy.sh/users/7777875): 213 maps
+- [CloudSplash16](https://osu.ppy.sh/users/2099102): 212 maps
+- [Karen](https://osu.ppy.sh/users/3143784): 212 maps
+- [Icekalt](https://osu.ppy.sh/users/5410645): 211 maps
+- [Murumoo](https://osu.ppy.sh/users/8001433): 210 maps
+- [Chromoxx](https://osu.ppy.sh/users/1881639): 209 maps
+- [schoolboy](https://osu.ppy.sh/users/8722791): 209 maps
+- [Horiiizon](https://osu.ppy.sh/users/8071438): 208 maps
+- [lit120](https://osu.ppy.sh/users/3109248): 208 maps
+- [Luscent](https://osu.ppy.sh/users/2688581): 208 maps
+- [PandaHero](https://osu.ppy.sh/users/1233255): 208 maps
+- [Pepekcz](https://osu.ppy.sh/users/7784933): 207 maps
+- [KoldNoodl](https://osu.ppy.sh/users/12572294): 206 maps
+- [FerdiXIA-](https://osu.ppy.sh/users/9030389): 204 maps
+- [Linkff001](https://osu.ppy.sh/users/23322958): 203 maps
+- [VINXIS](https://osu.ppy.sh/users/4323406): 203 maps
+- [Zekk](https://osu.ppy.sh/users/9704802): 203 maps
+- [Net0](https://osu.ppy.sh/users/5099768): 202 maps
+- [Sotarks](https://osu.ppy.sh/users/2506267): 202 maps
+- [SUISEI69](https://osu.ppy.sh/users/22406733): 202 maps
+- [Axer](https://osu.ppy.sh/users/7299864): 201 maps
+- [Bloxi](https://osu.ppy.sh/users/9022451): 201 maps
+- [jonathanlfj](https://osu.ppy.sh/users/270377): 199 maps
+- [ktgster](https://osu.ppy.sh/users/53378): 199 maps
+- [Greaper](https://osu.ppy.sh/users/2369776): 198 maps
+- [Desperate-kun](https://osu.ppy.sh/users/2202645): 197 maps
+- [Shunao](https://osu.ppy.sh/users/7901324): 197 maps
+- [Shima Rin](https://osu.ppy.sh/users/6089608): 196 maps
+- [fanzhen0019](https://osu.ppy.sh/users/418699): 195 maps
+- [Left](https://osu.ppy.sh/users/5062061): 195 maps
+- [skolodojko](https://osu.ppy.sh/users/11716851): 195 maps
+- [Stardust Prism](https://osu.ppy.sh/users/8525921): 194 maps
+- [MBomb](https://osu.ppy.sh/users/3071175): 193 maps
+- [Len](https://osu.ppy.sh/users/1686145): 192 maps
+- [Shmiklak](https://osu.ppy.sh/users/5504231): 192 maps
+- [-kevincela-](https://osu.ppy.sh/users/266596): 191 maps
+- [Carpihat](https://osu.ppy.sh/users/10085090): 191 maps
+- [Lafayla](https://osu.ppy.sh/users/5312547): 190 maps
+- [Deppyforce](https://osu.ppy.sh/users/5286213): 189 maps
+- [xxheroxx](https://osu.ppy.sh/users/25999): 189 maps
+- [Yuuma](https://osu.ppy.sh/users/6644401): 189 maps
+- [liku](https://osu.ppy.sh/users/11357694): 188 maps
+- [Nwolf](https://osu.ppy.sh/users/1910766): 188 maps
+- [radar](https://osu.ppy.sh/users/7131099): 187 maps
+- [Hazu-](https://osu.ppy.sh/users/4668230): 186 maps
+- [ykcarrot](https://osu.ppy.sh/users/70730): 185 maps
+- [-Rustyy](https://osu.ppy.sh/users/16355636): 184 maps
+- [FuJu](https://osu.ppy.sh/users/10773882): 184 maps
+- [-Aqua](https://osu.ppy.sh/users/7150015): 183 maps
+- [Satellite](https://osu.ppy.sh/users/1661227): 183 maps
+- [Aakki](https://osu.ppy.sh/users/11077540): 182 maps
+- [Asphyxia](https://osu.ppy.sh/users/1715720): 182 maps
+- [LMT](https://osu.ppy.sh/users/7262798): 182 maps
+- [Heroine](https://osu.ppy.sh/users/12727076): 181 maps
+- [Stefan](https://osu.ppy.sh/users/626907): 181 maps
+- [davidminh0111](https://osu.ppy.sh/users/9623142): 180 maps
+- [DreaM117er](https://osu.ppy.sh/users/1945090): 180 maps
+- [HEAVENLY MOON](https://osu.ppy.sh/users/13681283): 180 maps
+- [JauiPlaY](https://osu.ppy.sh/users/313072): 180 maps
+- [Nymphe](https://osu.ppy.sh/users/10507407): 180 maps
+- [Rumia-](https://osu.ppy.sh/users/1787171): 180 maps
+- [Shurelia](https://osu.ppy.sh/users/3807986): 180 maps
+- [Zhuosh](https://osu.ppy.sh/users/11056763): 180 maps
+- [-Hex-](https://osu.ppy.sh/users/8630988): 179 maps
+- [Usaha](https://osu.ppy.sh/users/6443117): 179 maps
+- [Xahlt](https://osu.ppy.sh/users/13466351): 179 maps
+- [Kibitz](https://osu.ppy.sh/users/7418493): 178 maps
+- [EvilElvis](https://osu.ppy.sh/users/1848318): 175 maps
+- [Yugu](https://osu.ppy.sh/users/3161834): 175 maps
+- [EnuHQ](https://osu.ppy.sh/users/5281072): 174 maps
+- [Shinxyn](https://osu.ppy.sh/users/13996): 174 maps
+- [Vulkin](https://osu.ppy.sh/users/4901066): 174 maps
+- [Cris-](https://osu.ppy.sh/users/6175280): 173 maps
+- [AngelHoney](https://osu.ppy.sh/users/104401): 172 maps
+- [karupa](https://osu.ppy.sh/users/19380721): 172 maps
+- [S i R i R u](https://osu.ppy.sh/users/108066): 172 maps
+- [Irreversible](https://osu.ppy.sh/users/1287964): 171 maps
+- [Midnaait](https://osu.ppy.sh/users/1506011): 171 maps
+- [Realazy](https://osu.ppy.sh/users/918297): 171 maps
+- [Sanayui](https://osu.ppy.sh/users/16080485): 170 maps
+- [App](https://osu.ppy.sh/users/13650508): 169 maps
+- [Seto Kousuke](https://osu.ppy.sh/users/2857314): 169 maps
+- [-mint-](https://osu.ppy.sh/users/8976576): 168 maps
+- [\[ A v a l o n \]](https://osu.ppy.sh/users/4632359): 168 maps
+- [Iceluin](https://osu.ppy.sh/users/3558897): 168 maps
+- [Kyshiro](https://osu.ppy.sh/users/640611): 168 maps
+- [riot1133](https://osu.ppy.sh/users/11877992): 168 maps
+- [SupaV](https://osu.ppy.sh/users/19511007): 168 maps
+- [Koiyuki](https://osu.ppy.sh/users/2433507): 167 maps
+- [spboxer3](https://osu.ppy.sh/users/197974): 167 maps
+- [Cielbami](https://osu.ppy.sh/users/4138746): 166 maps
+- [fieryrage](https://osu.ppy.sh/users/3533958): 165 maps
+- [GIGACHAD](https://osu.ppy.sh/users/11081858): 165 maps
+- [mancuso_JM_](https://osu.ppy.sh/users/521568): 165 maps
+- [- Ex -](https://osu.ppy.sh/users/3947634): 164 maps
+- [Ainer](https://osu.ppy.sh/users/13371424): 164 maps
+- [Alace](https://osu.ppy.sh/users/25993): 164 maps
+- [Amamiya Yuko](https://osu.ppy.sh/users/873961): 164 maps
+- [CLSW](https://osu.ppy.sh/users/531253): 164 maps
+- [yakisode](https://osu.ppy.sh/users/35619347): 164 maps
+- [eZmmR](https://osu.ppy.sh/users/8647138): 162 maps
+- [Kyuukai](https://osu.ppy.sh/users/5337374): 162 maps
+- [Regou](https://osu.ppy.sh/users/419954): 161 maps
+- [Fresh Chicken](https://osu.ppy.sh/users/3984370): 160 maps
+- [kunka](https://osu.ppy.sh/users/1741295): 160 maps
+- [sahuang](https://osu.ppy.sh/users/5318910): 160 maps
+- [Astronic](https://osu.ppy.sh/users/9320502): 159 maps
+- [Djulus](https://osu.ppy.sh/users/4960893): 159 maps
+- [Meg](https://osu.ppy.sh/users/1872496): 159 maps
+- [Mirsaaa](https://osu.ppy.sh/users/15328093): 159 maps
+- [Slowpoke104](https://osu.ppy.sh/users/23633474): 159 maps
+- [Syrion-](https://osu.ppy.sh/users/15380643): 159 maps
+- [Aranel](https://osu.ppy.sh/users/9562117): 158 maps
+- [Frey](https://osu.ppy.sh/users/695678): 158 maps
+- [MoodyRPG](https://osu.ppy.sh/users/464889): 158 maps
+- [Antti](https://osu.ppy.sh/users/13281473): 157 maps
+- [AutotelicBrown](https://osu.ppy.sh/users/4238941): 157 maps
+- [pw384](https://osu.ppy.sh/users/1343783): 157 maps
+- [ZiRoX](https://osu.ppy.sh/users/200768): 157 maps
+- [happy30](https://osu.ppy.sh/users/27767): 156 maps
+- [IOException](https://osu.ppy.sh/users/2688103): 156 maps
+- [Kawawa](https://osu.ppy.sh/users/4647754): 156 maps
+- [qoot8123](https://osu.ppy.sh/users/766371): 156 maps
+- [P A N](https://osu.ppy.sh/users/1285234): 155 maps
+- [Crissa](https://osu.ppy.sh/users/5405836): 154 maps
+- [Petal](https://osu.ppy.sh/users/7354729): 154 maps
+- [Anwul_](https://osu.ppy.sh/users/17673611): 153 maps
+- [kioukiou](https://osu.ppy.sh/users/12248): 153 maps
+- [Matsuyuki Ame](https://osu.ppy.sh/users/12763959): 153 maps
+- [Mordred](https://osu.ppy.sh/users/7265097): 153 maps
+- [SN707](https://osu.ppy.sh/users/31404061): 153 maps
+- [__Ag](https://osu.ppy.sh/users/962837): 152 maps
+- [Du5t](https://osu.ppy.sh/users/6053071): 152 maps
+- [iljaaz](https://osu.ppy.sh/users/8501291): 152 maps
+- [K a y o k o](https://osu.ppy.sh/users/17664300): 152 maps
+- [Leader](https://osu.ppy.sh/users/631530): 152 maps
+- [Sayama Kaede](https://osu.ppy.sh/users/4888952): 152 maps
+- [-Kazuha](https://osu.ppy.sh/users/29978316): 151 maps
+- [Raiden](https://osu.ppy.sh/users/2239480): 151 maps
+- [-Maruko-](https://osu.ppy.sh/users/16494567): 150 maps
+- [Aurorance](https://osu.ppy.sh/users/13142180): 150 maps
+- [Flower](https://osu.ppy.sh/users/1033017): 150 maps
+- [Misure](https://osu.ppy.sh/users/1949710): 150 maps
+- [Seiran-](https://osu.ppy.sh/users/14351534): 150 maps
+- [Stompy_](https://osu.ppy.sh/users/16429579): 150 maps
+- [Ciyus Miapah](https://osu.ppy.sh/users/2805457): 149 maps
+- [fvrex](https://osu.ppy.sh/users/11863699): 149 maps
+- [milr_](https://osu.ppy.sh/users/4485933): 149 maps
+- [realy0_](https://osu.ppy.sh/users/8863359): 149 maps
+- [Asuka_-](https://osu.ppy.sh/users/7905848): 148 maps
+- [DeviousPanda](https://osu.ppy.sh/users/4966334): 148 maps
+- [Sarawatlism](https://osu.ppy.sh/users/3222353): 148 maps
+- [Hobbes2](https://osu.ppy.sh/users/8157492): 147 maps
+- [KyeX](https://osu.ppy.sh/users/15118934): 147 maps
+- [Mafiamaster](https://osu.ppy.sh/users/17695): 147 maps
+- [Yasuho](https://osu.ppy.sh/users/8458835): 147 maps
+- [\[TCD\] Ena-suki](https://osu.ppy.sh/users/29645291): 145 maps
+- [intiaz](https://osu.ppy.sh/users/6223841): 145 maps
+- [NatsumeRin](https://osu.ppy.sh/users/151679): 145 maps
+- [MkGuh](https://osu.ppy.sh/users/5139042): 144 maps
+- [ouranhshc](https://osu.ppy.sh/users/139493): 144 maps
+- [Kin](https://osu.ppy.sh/users/480689): 143 maps
+- [Yudragen](https://osu.ppy.sh/users/8406396): 143 maps
+- [Amiichii](https://osu.ppy.sh/users/9228569): 142 maps
+- [Basensorex](https://osu.ppy.sh/users/11655886): 142 maps
+- [cRyo\[iceeicee\]](https://osu.ppy.sh/users/835998): 142 maps
+- [Aistre](https://osu.ppy.sh/users/4879380): 141 maps
+- [m980](https://osu.ppy.sh/users/3288): 141 maps
+- [vzlen](https://osu.ppy.sh/users/22676825): 141 maps
+- [deetz](https://osu.ppy.sh/users/3513559): 140 maps
+- [ignorethis](https://osu.ppy.sh/users/27343): 140 maps
+- [NeKroMan4ik](https://osu.ppy.sh/users/11387664): 140 maps
+- [Wen](https://osu.ppy.sh/users/5210848): 140 maps
+- [Xen](https://osu.ppy.sh/users/4026817): 140 maps
+- [-Keitaro](https://osu.ppy.sh/users/3378391): 139 maps
+- [\[Karcher\]](https://osu.ppy.sh/users/11443437): 139 maps
+- [KanaRin](https://osu.ppy.sh/users/310747): 139 maps
+- [Kanui](https://osu.ppy.sh/users/14940019): 139 maps
+- [nevqr](https://osu.ppy.sh/users/14269506): 139 maps
+- [victorica_db](https://osu.ppy.sh/users/2046044): 139 maps
+- [Alchyr](https://osu.ppy.sh/users/4993032): 138 maps
+- [Chrisse](https://osu.ppy.sh/users/18382591): 138 maps
+- [Feerum](https://osu.ppy.sh/users/4815717): 138 maps
+- [gazimal](https://osu.ppy.sh/users/275300): 138 maps
+- [Lanturn](https://osu.ppy.sh/users/1446665): 138 maps
+- [ponbot](https://osu.ppy.sh/users/8939857): 138 maps
+- [Apo11o](https://osu.ppy.sh/users/9558549): 137 maps
+- [CoLouRed GlaZeE](https://osu.ppy.sh/users/3189514): 137 maps
+- [Ducky-](https://osu.ppy.sh/users/9351565): 137 maps
+- [Gens](https://osu.ppy.sh/users/23062): 137 maps
+- [Roger](https://osu.ppy.sh/users/1538223): 137 maps
+- [sanairrt](https://osu.ppy.sh/users/12941686): 137 maps
+- [Ideal](https://osu.ppy.sh/users/3869519): 136 maps
+- [moph](https://osu.ppy.sh/users/2233878): 136 maps
+- [Vanya2](https://osu.ppy.sh/users/19603724): 136 maps
+- [appleeaterx](https://osu.ppy.sh/users/2407160): 135 maps
+- [Narcissu](https://osu.ppy.sh/users/1826598): 135 maps
+- [wonjae](https://osu.ppy.sh/users/5032045): 135 maps
+- [DTM9 Nowa](https://osu.ppy.sh/users/5428909): 134 maps
+- [fayew](https://osu.ppy.sh/users/12498861): 134 maps
+- [Kensuke](https://osu.ppy.sh/users/4314710): 134 maps
+- [Molybdenum](https://osu.ppy.sh/users/14708449): 134 maps
+- [Nepuri](https://osu.ppy.sh/users/6637817): 134 maps
+- [Seolv](https://osu.ppy.sh/users/8067876): 134 maps
+- [Setu](https://osu.ppy.sh/users/12190421): 134 maps
+- [arcpotato](https://osu.ppy.sh/users/12842392): 133 maps
+- [Hollow Wings](https://osu.ppy.sh/users/416662): 133 maps
+- [midorijeon](https://osu.ppy.sh/users/10969875): 133 maps
+- [autofanboy](https://osu.ppy.sh/users/636114): 132 maps
+- [Battle](https://osu.ppy.sh/users/4037545): 132 maps
+- [iloveyou4ever](https://osu.ppy.sh/users/4964596): 132 maps
+- [Pho](https://osu.ppy.sh/users/3624692): 132 maps
+- [Sieg](https://osu.ppy.sh/users/1404615): 132 maps
+- [Aruyy](https://osu.ppy.sh/users/13857624): 131 maps
+- [D3kuu](https://osu.ppy.sh/users/7807444): 131 maps
+- [DizzyOracel](https://osu.ppy.sh/users/32159666): 131 maps
+- [Guy](https://osu.ppy.sh/users/91738): 131 maps
+- [-Sh1n1-](https://osu.ppy.sh/users/1957638): 130 maps
+- [Arzenvald](https://osu.ppy.sh/users/3027421): 130 maps
+- [Muse Dash](https://osu.ppy.sh/users/13695676): 130 maps
+- [Nymph](https://osu.ppy.sh/users/601990): 130 maps
+- [Strategas](https://osu.ppy.sh/users/2971837): 130 maps
+- [Zelq](https://osu.ppy.sh/users/8953955): 130 maps
+- [DenYi](https://osu.ppy.sh/users/14998645): 129 maps
+- [Haruto](https://osu.ppy.sh/users/3772301): 129 maps
+- [KennethBBG](https://osu.ppy.sh/users/13032817): 129 maps
+- [Yales](https://osu.ppy.sh/users/2377881): 129 maps
+- [Anxient](https://osu.ppy.sh/users/4561368): 128 maps
+- [Frostmourne](https://osu.ppy.sh/users/199669): 128 maps
+- [IamKwaN](https://osu.ppy.sh/users/1856463): 128 maps
+- [kartofle](https://osu.ppy.sh/users/32074763): 128 maps
+- [Cryceptio](https://osu.ppy.sh/users/7397496): 127 maps
+- [Louis Cyphre](https://osu.ppy.sh/users/186243): 127 maps
+- [MMzz](https://osu.ppy.sh/users/128993): 127 maps
+- [Nabi-](https://osu.ppy.sh/users/9014584): 127 maps
+- [NoHItter](https://osu.ppy.sh/users/124455): 127 maps
+- [Saten](https://osu.ppy.sh/users/444506): 127 maps
+- [Agent Spin Here](https://osu.ppy.sh/users/41481): 126 maps
+- [Lanzhu](https://osu.ppy.sh/users/12469536): 126 maps
+- [mintong89](https://osu.ppy.sh/users/966210): 126 maps
+- [Nyukai](https://osu.ppy.sh/users/1721995): 126 maps
+- [Renumi](https://osu.ppy.sh/users/1721120): 126 maps
+- [arcwinolivirus](https://osu.ppy.sh/users/2039089): 125 maps
+- [Kirishima-](https://osu.ppy.sh/users/9234078): 125 maps
+- [Kite](https://osu.ppy.sh/users/134572): 125 maps
+- [pkhg](https://osu.ppy.sh/users/343624): 125 maps
+- [eINess](https://osu.ppy.sh/users/3789302): 124 maps
+- [Evening](https://osu.ppy.sh/users/2193881): 124 maps
+- [Jinjin](https://osu.ppy.sh/users/3360737): 124 maps
+- [Leomine](https://osu.ppy.sh/users/13277919): 124 maps
+- [Taeyang](https://osu.ppy.sh/users/2732340): 124 maps
+- [Kumocha](https://osu.ppy.sh/users/10527102): 123 maps
+- [Ognjen3800](https://osu.ppy.sh/users/14706521): 123 maps
+- [SayuMana](https://osu.ppy.sh/users/12602650): 123 maps
+- [ScubDomino](https://osu.ppy.sh/users/8972308): 123 maps
+- [Syph](https://osu.ppy.sh/users/4858573): 123 maps
+- [Vicho-kun](https://osu.ppy.sh/users/115291): 123 maps
+- [Zero__wind](https://osu.ppy.sh/users/1822830): 123 maps
+- [alevi](https://osu.ppy.sh/users/17332378): 122 maps
+- [kingcobra52](https://osu.ppy.sh/users/9934): 122 maps
+- [muya-](https://osu.ppy.sh/users/12883611): 122 maps
+- [RLC](https://osu.ppy.sh/users/1047883): 122 maps
+- [TKS](https://osu.ppy.sh/users/940878): 122 maps
+- [Asagi](https://osu.ppy.sh/users/2439246): 121 maps
+- [kanor](https://osu.ppy.sh/users/3131236): 121 maps
+- [No Dap](https://osu.ppy.sh/users/3044645): 121 maps
+- [yassu-](https://osu.ppy.sh/users/7095592): 121 maps
+- [Card N'FoRcE](https://osu.ppy.sh/users/3936): 120 maps
+- [Le Mirai](https://osu.ppy.sh/users/13646997): 120 maps
+- [paz08](https://osu.ppy.sh/users/9964420): 120 maps
+- [_Rise](https://osu.ppy.sh/users/5217107): 119 maps
+- [eringiRa](https://osu.ppy.sh/users/16383529): 119 maps
+- [HeTo](https://osu.ppy.sh/users/11171976): 119 maps
+- [tyrcs](https://osu.ppy.sh/users/13026904): 119 maps
+- [Boaz](https://osu.ppy.sh/users/13302996): 118 maps
+- [iceOC](https://osu.ppy.sh/users/5482401): 118 maps
+- [Juansy-](https://osu.ppy.sh/users/12588215): 118 maps
+- [Nuvolina](https://osu.ppy.sh/users/10974170): 118 maps
+- [Skull Kid](https://osu.ppy.sh/users/3044264): 118 maps
+- [val0108](https://osu.ppy.sh/users/243917): 118 maps
+- [Fufla](https://osu.ppy.sh/users/14367317): 117 maps
+- [Hanakumo Rin](https://osu.ppy.sh/users/12895865): 117 maps
+- [Mekadon](https://osu.ppy.sh/users/10827686): 117 maps
+- [miyagishima](https://osu.ppy.sh/users/8027517): 117 maps
+- [Alexsander](https://osu.ppy.sh/users/9254241): 116 maps
+- [Doyak](https://osu.ppy.sh/users/2046893): 116 maps
+- [jericho2442](https://osu.ppy.sh/users/88904): 116 maps
+- [Muya](https://osu.ppy.sh/users/153323): 116 maps
+- [Noffy](https://osu.ppy.sh/users/1541323): 116 maps
+- [quintitem](https://osu.ppy.sh/users/24269): 116 maps
+- [Sadu](https://osu.ppy.sh/users/16301262): 116 maps
+- [Sanch-KK](https://osu.ppy.sh/users/9131844): 116 maps
+- [-MysticEyes](https://osu.ppy.sh/users/6253266): 115 maps
+- [bossandy](https://osu.ppy.sh/users/4657504): 115 maps
+- [Bunnrei](https://osu.ppy.sh/users/829284): 115 maps
+- [dopaminos](https://osu.ppy.sh/users/6570161): 115 maps
+- [_Gezo_](https://osu.ppy.sh/users/481582): 114 maps
+- [Angki](https://osu.ppy.sh/users/9038483): 114 maps
+- [Cami](https://osu.ppy.sh/users/10286675): 114 maps
+- [climbb65588](https://osu.ppy.sh/users/31610): 114 maps
+- [dakiwii](https://osu.ppy.sh/users/10447058): 114 maps
+- [Eriha](https://osu.ppy.sh/users/16320311): 114 maps
+- [Karia](https://osu.ppy.sh/users/1596078): 114 maps
+- [Share](https://osu.ppy.sh/users/14305018): 114 maps
+- [sukiNathan](https://osu.ppy.sh/users/4785223): 114 maps
+- [Ucitysm](https://osu.ppy.sh/users/14768693): 114 maps
+- [Peter](https://osu.ppy.sh/users/8623835): 113 maps
+- [smallboat](https://osu.ppy.sh/users/243049): 113 maps
+- [Umi](https://osu.ppy.sh/users/2075222): 113 maps
+- [bor](https://osu.ppy.sh/users/4116573): 112 maps
+- [Daletto](https://osu.ppy.sh/users/7592136): 112 maps
+- [Kudou Chitose](https://osu.ppy.sh/users/9936528): 112 maps
+- [The Cosmic Chef](https://osu.ppy.sh/users/23354688): 112 maps
+- [uone](https://osu.ppy.sh/users/5321719): 112 maps
+- [xornado](https://osu.ppy.sh/users/19647032): 112 maps
+- [Benita](https://osu.ppy.sh/users/4023183): 111 maps
+- [fnayR](https://osu.ppy.sh/users/2800253): 111 maps
+- [ImpurePug](https://osu.ppy.sh/users/3124248): 111 maps
+- [Lude](https://osu.ppy.sh/users/6974536): 111 maps
+- [menphiss](https://osu.ppy.sh/users/6185083): 111 maps
+- [Zetera](https://osu.ppy.sh/users/587737): 111 maps
+- [WTHBRO](https://osu.ppy.sh/users/8957119): 110 maps
+- [Firika](https://osu.ppy.sh/users/9590557): 109 maps
+- [Gibune](https://osu.ppy.sh/users/5778687): 109 maps
+- [Hydria](https://osu.ppy.sh/users/808176): 109 maps
+- [Mita](https://osu.ppy.sh/users/22882379): 109 maps
+- [celerih](https://osu.ppy.sh/users/4696296): 108 maps
+- [Deca](https://osu.ppy.sh/users/9088487): 108 maps
+- [Flade](https://osu.ppy.sh/users/11061804): 108 maps
+- [Fushimi Rio](https://osu.ppy.sh/users/1205412): 108 maps
+- [Gabe](https://osu.ppy.sh/users/654108): 108 maps
+- [Hoshimegu Mio](https://osu.ppy.sh/users/17753835): 108 maps
+- [piroshki](https://osu.ppy.sh/users/7645522): 108 maps
+- [Tyistiana](https://osu.ppy.sh/users/1421452): 108 maps
+- [Yumerios](https://osu.ppy.sh/users/11681430): 108 maps
+- [ZTH](https://osu.ppy.sh/users/5258461): 108 maps
+- [AelSan](https://osu.ppy.sh/users/14095291): 107 maps
+- [bluirre](https://osu.ppy.sh/users/22241162): 107 maps
+- [Gsuncraft](https://osu.ppy.sh/users/30496573): 107 maps
+- [layxa](https://osu.ppy.sh/users/14800030): 107 maps
+- [Melophobia](https://osu.ppy.sh/users/1077845): 107 maps
+- [My Angel Ram](https://osu.ppy.sh/users/8357007): 107 maps
+- [Odaril](https://osu.ppy.sh/users/113005): 107 maps
+- [Shoegazer](https://osu.ppy.sh/users/2520707): 107 maps
+- [_Stan](https://osu.ppy.sh/users/1653229): 106 maps
+- [CDFA](https://osu.ppy.sh/users/135630): 106 maps
+- [Inae](https://osu.ppy.sh/users/15545596): 106 maps
+- [LeCandy](https://osu.ppy.sh/users/6626249): 106 maps
+- [newton-](https://osu.ppy.sh/users/5875419): 106 maps
+- [Nytrocide_](https://osu.ppy.sh/users/11327918): 106 maps
+- [Jonarwhal](https://osu.ppy.sh/users/3653035): 105 maps
+- [Kencho](https://osu.ppy.sh/users/3178411): 105 maps
+- [OzzyOzrock](https://osu.ppy.sh/users/465153): 105 maps
+- [-Aku](https://osu.ppy.sh/users/12315824): 104 maps
+- [Dored](https://osu.ppy.sh/users/10284894): 104 maps
+- [MeAqua tete](https://osu.ppy.sh/users/5645691): 104 maps
+- [Mifune24](https://osu.ppy.sh/users/4249): 104 maps
+- [Shad0w1and](https://osu.ppy.sh/users/798668): 104 maps
+- [Vaqu](https://osu.ppy.sh/users/14714724): 104 maps
+- [xChippy](https://osu.ppy.sh/users/1026491): 104 maps
+- [Yorita Yoshino](https://osu.ppy.sh/users/4279523): 104 maps
+- [\[-Evil-\]](https://osu.ppy.sh/users/10234313): 103 maps
+- [\[Zeth\]](https://osu.ppy.sh/users/9912966): 103 maps
+- [KTYN](https://osu.ppy.sh/users/2250574): 103 maps
+- [Monoseul](https://osu.ppy.sh/users/16010604): 103 maps
+- [wajinshu](https://osu.ppy.sh/users/6339790): 103 maps
+- [Yogurtt](https://osu.ppy.sh/users/2649717): 103 maps
+- [coco](https://osu.ppy.sh/users/9579526): 102 maps
+- [ezek](https://osu.ppy.sh/users/180241): 102 maps
+- [Natteke](https://osu.ppy.sh/users/157177): 102 maps
+- [-Atri-](https://osu.ppy.sh/users/2433720): 101 maps
+- [\[C u r i\]](https://osu.ppy.sh/users/4746949): 101 maps
+- [\[Hatsune Miku\]](https://osu.ppy.sh/users/3045895): 101 maps
+- [chocomilku-](https://osu.ppy.sh/users/16687756): 101 maps
+- [ItsCactus](https://osu.ppy.sh/users/15553329): 101 maps
+- [Jiysea](https://osu.ppy.sh/users/7354700): 101 maps
+- [-Lian-](https://osu.ppy.sh/users/9048124): 100 maps
+- [aabc271](https://osu.ppy.sh/users/155707): 100 maps
+- [MTNTWarz](https://osu.ppy.sh/users/14036825): 100 maps
+- [P o M u T a](https://osu.ppy.sh/users/610988): 100 maps
+- [waidabu](https://osu.ppy.sh/users/36055680): 100 maps
+- [ailv](https://osu.ppy.sh/users/6933054): 99 maps
+- [Disguise](https://osu.ppy.sh/users/10764851): 99 maps
+- [joshywa](https://osu.ppy.sh/users/19656568): 99 maps
+- [PikAqours](https://osu.ppy.sh/users/9180442): 99 maps
+- [Rolniczy](https://osu.ppy.sh/users/8331132): 99 maps
+- [Star Stream](https://osu.ppy.sh/users/389236): 99 maps
+- [Fsjallink](https://osu.ppy.sh/users/12704035): 98 maps
+- [Gladi](https://osu.ppy.sh/users/23326): 98 maps
+- [Kurumiism](https://osu.ppy.sh/users/17302272): 98 maps
+- [melleganol](https://osu.ppy.sh/users/16452371): 98 maps
+- [MicSup08](https://osu.ppy.sh/users/8834793): 98 maps
+- [My Angel RangE](https://osu.ppy.sh/users/6336713): 98 maps
+- [tieff](https://osu.ppy.sh/users/89619): 98 maps
+- [Tsukuyomi](https://osu.ppy.sh/users/1867171): 98 maps
+- [ZZHBOY](https://osu.ppy.sh/users/1565739): 98 maps
+- [Adinda](https://osu.ppy.sh/users/15959751): 97 maps
+- [awp](https://osu.ppy.sh/users/2650): 97 maps
+- [Azunyan-](https://osu.ppy.sh/users/3361661): 97 maps
+- [Cychloryn](https://osu.ppy.sh/users/6921736): 97 maps
+- [Kurai](https://osu.ppy.sh/users/77089): 97 maps
+- [Nostril](https://osu.ppy.sh/users/11479122): 97 maps
+- [Otosaka-Yu](https://osu.ppy.sh/users/3170678): 97 maps
+- [Parad0xa](https://osu.ppy.sh/users/12187937): 97 maps
+- [richardfeder](https://osu.ppy.sh/users/2446000): 97 maps
+- [tatemae](https://osu.ppy.sh/users/5223028): 97 maps
+- [Yahuri](https://osu.ppy.sh/users/4682629): 97 maps
+- [Astrolis](https://osu.ppy.sh/users/12357714): 96 maps
+- [Kawayi Rika](https://osu.ppy.sh/users/596298): 96 maps
+- [Kuse](https://osu.ppy.sh/users/6984103): 96 maps
+- [Maxim-Miau](https://osu.ppy.sh/users/12660835): 96 maps
+- [Priti](https://osu.ppy.sh/users/2198472): 96 maps
+- [Tailsdk](https://osu.ppy.sh/users/6751666): 96 maps
+- [tomadoi](https://osu.ppy.sh/users/5712451): 96 maps
+- [\[ Azu- \]](https://osu.ppy.sh/users/8290364): 95 maps
+- [Beomsan](https://osu.ppy.sh/users/3626063): 95 maps
+- [Fatfan Kolek](https://osu.ppy.sh/users/2308676): 95 maps
+- [Hidden is fun](https://osu.ppy.sh/users/10449071): 95 maps
+- [Kawashiro](https://osu.ppy.sh/users/1533796): 95 maps
+- [kiddly](https://osu.ppy.sh/users/74937): 95 maps
+- [RVMathew](https://osu.ppy.sh/users/3718151): 95 maps
+- [SWAKE](https://osu.ppy.sh/users/12967997): 95 maps
+- [tatatat](https://osu.ppy.sh/users/6107943): 95 maps
+- [bucky](https://osu.ppy.sh/users/6750761): 94 maps
+- [Gust](https://osu.ppy.sh/users/1244312): 94 maps
+- [knzk1234](https://osu.ppy.sh/users/34027024): 94 maps
+- [Pachiru](https://osu.ppy.sh/users/2850983): 94 maps
+- [Reihynn](https://osu.ppy.sh/users/16630515): 94 maps
+- [Roupus](https://osu.ppy.sh/users/11117670): 94 maps
+- [SaltyLucario](https://osu.ppy.sh/users/6571670): 94 maps
+- [Skubi](https://osu.ppy.sh/users/3687666): 94 maps
+- [Sylas](https://osu.ppy.sh/users/3906405): 94 maps
+- [_kotachi_](https://osu.ppy.sh/users/4698485): 93 maps
+- [dkblaze](https://osu.ppy.sh/users/8095457): 93 maps
+- [Garven](https://osu.ppy.sh/users/244216): 93 maps
+- [Snow Note](https://osu.ppy.sh/users/643394): 93 maps
+- [DarknessAngel](https://osu.ppy.sh/users/353437): 92 maps
+- [ExNeko](https://osu.ppy.sh/users/7590894): 92 maps
+- [gary00737](https://osu.ppy.sh/users/6029467): 92 maps
+- [sayucat_](https://osu.ppy.sh/users/11498482): 92 maps
+- [-Enma-](https://osu.ppy.sh/users/34587251): 91 maps
+- [Colin Hou](https://osu.ppy.sh/users/196614): 91 maps
+- [DE-CADE](https://osu.ppy.sh/users/3734394): 91 maps
+- [Enon](https://osu.ppy.sh/users/2043401): 91 maps
+- [eveless](https://osu.ppy.sh/users/102976): 91 maps
+- [fllecc](https://osu.ppy.sh/users/14060327): 91 maps
+- [Fynbi](https://osu.ppy.sh/users/2164993): 91 maps
+- [HimitsuHiketsu](https://osu.ppy.sh/users/12920708): 91 maps
+- [MarioUniverseZ](https://osu.ppy.sh/users/12395688): 91 maps
+- [Rizen](https://osu.ppy.sh/users/3056732): 91 maps
+- [Armada](https://osu.ppy.sh/users/19013217): 90 maps
+- [Fumika](https://osu.ppy.sh/users/1238716): 90 maps
+- [Gamu](https://osu.ppy.sh/users/611174): 90 maps
+- [Hytex](https://osu.ppy.sh/users/8536263): 90 maps
+- [JUDYDANNY](https://osu.ppy.sh/users/1165475): 90 maps
+- [kanor](https://osu.ppy.sh/users/4030114): 90 maps
+- [KeyWee](https://osu.ppy.sh/users/10476879): 90 maps
+- [squirrelpascals](https://osu.ppy.sh/users/6151332): 90 maps
+- [sytho](https://osu.ppy.sh/users/4175698): 90 maps
+- [Cherry Blossom](https://osu.ppy.sh/users/1156742): 89 maps
+- [clockbite](https://osu.ppy.sh/users/16736934): 89 maps
+- [Dapuluous](https://osu.ppy.sh/users/8140944): 89 maps
+- [Girls Love](https://osu.ppy.sh/users/10261883): 89 maps
+- [Hinae](https://osu.ppy.sh/users/11864462): 89 maps
+- [Hitoshirenu Shourai](https://osu.ppy.sh/users/602): 89 maps
+- [Noch Einen](https://osu.ppy.sh/users/12668735): 89 maps
+- [RandomJibberish](https://osu.ppy.sh/users/157879): 89 maps
+- [Reiji Maigo](https://osu.ppy.sh/users/13875116): 89 maps
+- [Sani_](https://osu.ppy.sh/users/8402125): 89 maps
+- [Silverboxer](https://osu.ppy.sh/users/2166762): 89 maps
+- [walaowey](https://osu.ppy.sh/users/1475828): 89 maps
+- [Altai](https://osu.ppy.sh/users/5745865): 88 maps
+- [Crowley](https://osu.ppy.sh/users/6341006): 88 maps
+- [duski](https://osu.ppy.sh/users/6506484): 88 maps
+- [elicz1](https://osu.ppy.sh/users/8039342): 88 maps
+- [Flake](https://osu.ppy.sh/users/7627157): 88 maps
+- [ikin5050](https://osu.ppy.sh/users/4007649): 88 maps
+- [Lizbeth](https://osu.ppy.sh/users/21970): 88 maps
+- [moonlightleaf](https://osu.ppy.sh/users/1074648): 88 maps
+- [Nemis](https://osu.ppy.sh/users/1635091): 88 maps
+- [Reiszen](https://osu.ppy.sh/users/11798570): 88 maps
+- [rosario wknd](https://osu.ppy.sh/users/6341518): 88 maps
+- [_underjoy](https://osu.ppy.sh/users/2235750): 87 maps
+- [AIR](https://osu.ppy.sh/users/2070688): 87 maps
+- [Beige](https://osu.ppy.sh/users/685229): 87 maps
+- [Entry](https://osu.ppy.sh/users/10213311): 87 maps
+- [HiroK](https://osu.ppy.sh/users/4050738): 87 maps
+- [Sajinn](https://osu.ppy.sh/users/13513687): 87 maps
+- [Testo](https://osu.ppy.sh/users/5200881): 87 maps
+- [Yumeno Himiko](https://osu.ppy.sh/users/1806962): 87 maps
+- [Cellina](https://osu.ppy.sh/users/2490770): 86 maps
+- [Crisper](https://osu.ppy.sh/users/16482505): 86 maps
+- [Cytusine](https://osu.ppy.sh/users/11557554): 86 maps
+- [Hinacle](https://osu.ppy.sh/users/420622): 86 maps
+- [Jack Frost](https://osu.ppy.sh/users/6492475): 86 maps
+- [Kenezz](https://osu.ppy.sh/users/167050): 86 maps
+- [KnightC0re](https://osu.ppy.sh/users/7894340): 86 maps
+- [Lacrima](https://osu.ppy.sh/users/4915649): 86 maps
+- [lcfc](https://osu.ppy.sh/users/7322726): 86 maps
+- [lesjuh](https://osu.ppy.sh/users/44308): 86 maps
+- [Nerova Riuz GX](https://osu.ppy.sh/users/1557955): 86 maps
+- [Atlust](https://osu.ppy.sh/users/4086593): 85 maps
+- [Bearizm](https://osu.ppy.sh/users/3495259): 85 maps
+- [CallMeLyra](https://osu.ppy.sh/users/15272997): 85 maps
+- [cdh](https://osu.ppy.sh/users/2403621): 85 maps
+- [fuyuyu-](https://osu.ppy.sh/users/5069490): 85 maps
+- [Gamelan4](https://osu.ppy.sh/users/9856910): 85 maps
+- [lolcubes](https://osu.ppy.sh/users/578401): 85 maps
+- [TT Mouse](https://osu.ppy.sh/users/2495509): 85 maps
+- [Alwaysyukaz](https://osu.ppy.sh/users/4999506): 84 maps
+- [Asherz007](https://osu.ppy.sh/users/9014047): 84 maps
+- [dksslqj](https://osu.ppy.sh/users/87065): 84 maps
+- [Hanjamon](https://osu.ppy.sh/users/1703330): 84 maps
+- [jamesjan3](https://osu.ppy.sh/users/6260705): 84 maps
+- [Leorda](https://osu.ppy.sh/users/119134): 84 maps
+- [Muziyami](https://osu.ppy.sh/users/7003013): 84 maps
+- [PotatoDew](https://osu.ppy.sh/users/10964252): 84 maps
+- [Reiszen](https://osu.ppy.sh/users/15113810): 84 maps
+- [vrnl](https://osu.ppy.sh/users/4799788): 84 maps
+- [wmfchris](https://osu.ppy.sh/users/7401): 84 maps
+- [Yooh](https://osu.ppy.sh/users/9828042): 84 maps
+- [Yuiazu-](https://osu.ppy.sh/users/12471868): 84 maps
+- [AlejarTV](https://osu.ppy.sh/users/12568571): 83 maps
+- [allein](https://osu.ppy.sh/users/6221637): 83 maps
+- [Beren](https://osu.ppy.sh/users/171021): 83 maps
+- [neonat](https://osu.ppy.sh/users/1561995): 83 maps
+- [Noa Himesaka](https://osu.ppy.sh/users/10868788): 83 maps
+- [orioncomet](https://osu.ppy.sh/users/104827): 83 maps
+- [Starrodkirby86](https://osu.ppy.sh/users/410): 83 maps
+- [tmk](https://osu.ppy.sh/users/32993153): 83 maps
+- [Wonki](https://osu.ppy.sh/users/7898495): 83 maps
+- [Xgor](https://osu.ppy.sh/users/98661): 83 maps
+- [-Flashlight-](https://osu.ppy.sh/users/9731062): 82 maps
+- [Elinor](https://osu.ppy.sh/users/5419324): 82 maps
+- [FCL](https://osu.ppy.sh/users/4715762): 82 maps
+- [keevy](https://osu.ppy.sh/users/10584295): 82 maps
+- [Nevertary](https://osu.ppy.sh/users/7202957): 82 maps
+- [Nicknem_](https://osu.ppy.sh/users/16615040): 82 maps
+- [Rolled](https://osu.ppy.sh/users/5243): 82 maps
+- [Sallad4ever](https://osu.ppy.sh/users/185422): 82 maps
+- [SuzumeAyase](https://osu.ppy.sh/users/14190991): 82 maps
+- [verychill](https://osu.ppy.sh/users/10132936): 82 maps
+- [yuki_momoiro722](https://osu.ppy.sh/users/7186791): 82 maps
+- [CelsiusLK](https://osu.ppy.sh/users/1409012): 81 maps
+- [Florescence](https://osu.ppy.sh/users/6495550): 81 maps
+- [Harbyter](https://osu.ppy.sh/users/1147679): 81 maps
+- [Ihram-San](https://osu.ppy.sh/users/9908055): 81 maps
+- [maxie](https://osu.ppy.sh/users/6447505): 81 maps
+- [Scotty](https://osu.ppy.sh/users/11085809): 81 maps
+- [Trust](https://osu.ppy.sh/users/1470352): 81 maps
+- [ExGon](https://osu.ppy.sh/users/214187): 80 maps
+- [Joltzzz](https://osu.ppy.sh/users/15436568): 80 maps
+- [Kalindraz](https://osu.ppy.sh/users/2313166): 80 maps
+- [Linlime](https://osu.ppy.sh/users/14438535): 80 maps
+- [mingmichael](https://osu.ppy.sh/users/1570876): 80 maps
+- [mnyui](https://osu.ppy.sh/users/14261540): 80 maps
+- [Nachmark](https://osu.ppy.sh/users/17584310): 80 maps
+- [Nishizumi](https://osu.ppy.sh/users/2496768): 80 maps
+- [Phynta](https://osu.ppy.sh/users/9070739): 80 maps
+- [Surono](https://osu.ppy.sh/users/3611370): 80 maps
+- [Uta](https://osu.ppy.sh/users/9439796): 80 maps
+- [xierbaliti](https://osu.ppy.sh/users/34044): 80 maps
+- [cai_ji_ccc](https://osu.ppy.sh/users/20750584): 79 maps
+- [Crystal](https://osu.ppy.sh/users/1646397): 79 maps
+- [Dangaard](https://osu.ppy.sh/users/19488): 79 maps
+- [defreeyay](https://osu.ppy.sh/users/11913657): 79 maps
+- [Jayceko](https://osu.ppy.sh/users/19951350): 79 maps
+- [LKs](https://osu.ppy.sh/users/150768): 79 maps
+- [Marianna](https://osu.ppy.sh/users/6701398): 79 maps
+- [Nevo](https://osu.ppy.sh/users/5129592): 79 maps
+- [Plaudible](https://osu.ppy.sh/users/7149815): 79 maps
+- [Ryu Sei](https://osu.ppy.sh/users/3427638): 79 maps
+- [YokesPai](https://osu.ppy.sh/users/6399568): 79 maps
+- [Yusomi](https://osu.ppy.sh/users/4174940): 79 maps
+- [Breeze](https://osu.ppy.sh/users/77537): 78 maps
+- [Chatie](https://osu.ppy.sh/users/6524765): 78 maps
+- [Ekoro](https://osu.ppy.sh/users/284905): 78 maps
+- [Halfslashed](https://osu.ppy.sh/users/4598899): 78 maps
+- [Hishiro Chizuru](https://osu.ppy.sh/users/8402897): 78 maps
+- [HowRengar](https://osu.ppy.sh/users/6064571): 78 maps
+- [iYiyo](https://osu.ppy.sh/users/3919785): 78 maps
+- [Kyle Y](https://osu.ppy.sh/users/3565813): 78 maps
+- [Lily Bread](https://osu.ppy.sh/users/5384962): 78 maps
+- [Lissette](https://osu.ppy.sh/users/19835): 78 maps
+- [Mochi -](https://osu.ppy.sh/users/20424806): 78 maps
+- [P_O](https://osu.ppy.sh/users/831979): 78 maps
+- [Pentori](https://osu.ppy.sh/users/7452237): 78 maps
+- [Pile](https://osu.ppy.sh/users/15822813): 78 maps
+- [Reioli](https://osu.ppy.sh/users/8200707): 78 maps
+- [Simple_Star](https://osu.ppy.sh/users/2300597): 78 maps
+- [Usagi_](https://osu.ppy.sh/users/16046205): 78 maps
+- [zerokt](https://osu.ppy.sh/users/13776127): 78 maps
+- [-Joakh](https://osu.ppy.sh/users/7946084): 77 maps
+- [Bastian](https://osu.ppy.sh/users/6345176): 77 maps
+- [Charles445](https://osu.ppy.sh/users/85000): 77 maps
+- [imaginative](https://osu.ppy.sh/users/8247685): 77 maps
+- [kxlman](https://osu.ppy.sh/users/19334055): 77 maps
+- [mindmaster107](https://osu.ppy.sh/users/8819496): 77 maps
+- [nemidnight](https://osu.ppy.sh/users/14204590): 77 maps
+- [Pereira006](https://osu.ppy.sh/users/537344): 77 maps
+- [Shameimaru](https://osu.ppy.sh/users/20340480): 77 maps
+- [Tylerderp](https://osu.ppy.sh/users/16004080): 77 maps
+- [velamy](https://osu.ppy.sh/users/15538779): 77 maps
+- [-Tynamo](https://osu.ppy.sh/users/3638962): 76 maps
+- [\[Sick\]Catcat](https://osu.ppy.sh/users/11544934): 76 maps
+- [Euny](https://osu.ppy.sh/users/3896865): 76 maps
+- [Fullerene-](https://osu.ppy.sh/users/2531335): 76 maps
+- [greenhue](https://osu.ppy.sh/users/4967662): 76 maps
+- [Konei](https://osu.ppy.sh/users/1446085): 76 maps
+- [Lanttu](https://osu.ppy.sh/users/57448): 76 maps
+- [Matrix](https://osu.ppy.sh/users/5052899): 76 maps
+- [Pokie](https://osu.ppy.sh/users/207340): 76 maps
+- [Reiji-RJ](https://osu.ppy.sh/users/305389): 76 maps
+- [reiSevia](https://osu.ppy.sh/users/11276158): 76 maps
+- [Spy](https://osu.ppy.sh/users/1217122): 76 maps
+- [Xetopia](https://osu.ppy.sh/users/6689101): 76 maps
+- [AHHHHHHHHHHHHHH](https://osu.ppy.sh/users/8249608): 75 maps
+- [Amefystol](https://osu.ppy.sh/users/26748801): 75 maps
+- [Chewin](https://osu.ppy.sh/users/617323): 75 maps
+- [Ekaru](https://osu.ppy.sh/users/17938): 75 maps
+- [hakashii](https://osu.ppy.sh/users/11688893): 75 maps
+- [hoLysoup](https://osu.ppy.sh/users/160558): 75 maps
+- [KPMY](https://osu.ppy.sh/users/12464372): 75 maps
+- [LuigiHann](https://osu.ppy.sh/users/1079): 75 maps
+- [Mixagji](https://osu.ppy.sh/users/767003): 75 maps
+- [Mizujin](https://osu.ppy.sh/users/12405160): 75 maps
+- [MrTerror](https://osu.ppy.sh/users/8828420): 75 maps
+- [Omekyu](https://osu.ppy.sh/users/14348073): 75 maps
+- [P45ta](https://osu.ppy.sh/users/27834381): 75 maps
+- [Peaceful](https://osu.ppy.sh/users/165027): 75 maps
+- [Setz](https://osu.ppy.sh/users/3165798): 75 maps
+- [Uruha Migaki](https://osu.ppy.sh/users/21573458): 75 maps
+- [Yasora](https://osu.ppy.sh/users/351560): 75 maps
+- [0_o](https://osu.ppy.sh/users/56708): 74 maps
+- [announcerf](https://osu.ppy.sh/users/13245261): 74 maps
+- [Antipole](https://osu.ppy.sh/users/17258072): 74 maps
+- [banvi](https://osu.ppy.sh/users/123636): 74 maps
+- [BeatofIke](https://osu.ppy.sh/users/1103522): 74 maps
+- [Default Guy](https://osu.ppy.sh/users/7058457): 74 maps
+- [GodHacc](https://osu.ppy.sh/users/10023225): 74 maps
+- [impossiblexu](https://osu.ppy.sh/users/87381): 74 maps
+- [incandescence](https://osu.ppy.sh/users/6256027): 74 maps
+- [litoluna](https://osu.ppy.sh/users/770590): 74 maps
+- [Liyuu](https://osu.ppy.sh/users/10631018): 74 maps
+- [Mrgglock](https://osu.ppy.sh/users/10734032): 74 maps
+- [My Angel Eririn](https://osu.ppy.sh/users/19977841): 74 maps
+- [Nofool](https://osu.ppy.sh/users/672430): 74 maps
+- [Phob](https://osu.ppy.sh/users/6069462): 74 maps
+- [Rtyzen](https://osu.ppy.sh/users/2439822): 74 maps
+- [Blackener](https://osu.ppy.sh/users/3662737): 73 maps
+- [Des9](https://osu.ppy.sh/users/5404711): 73 maps
+- [eiri-](https://osu.ppy.sh/users/3988240): 73 maps
+- [Jakads](https://osu.ppy.sh/users/259972): 73 maps
+- [Kyutei](https://osu.ppy.sh/users/13421842): 73 maps
+- [Livermorium](https://osu.ppy.sh/users/16368505): 73 maps
+- [Maimaing](https://osu.ppy.sh/users/14520910): 73 maps
+- [Minorsonek](https://osu.ppy.sh/users/5377178): 73 maps
+- [Ph0eNiiXZ](https://osu.ppy.sh/users/9463721): 73 maps
+- [Revv-](https://osu.ppy.sh/users/12424909): 73 maps
+- [scanter](https://osu.ppy.sh/users/1742622): 73 maps
+- [Wither](https://osu.ppy.sh/users/11220416): 73 maps
+- [Zan -](https://osu.ppy.sh/users/1411817): 73 maps
+- [EEeee](https://osu.ppy.sh/users/19819): 72 maps
+- [elexire](https://osu.ppy.sh/users/9206093): 72 maps
+- [Glaceon](https://osu.ppy.sh/users/5545437): 72 maps
+- [Konpaku Sariel](https://osu.ppy.sh/users/533502): 72 maps
+- [Krfawy](https://osu.ppy.sh/users/1478292): 72 maps
+- [Monheim](https://osu.ppy.sh/users/6814203): 72 maps
+- [mrtn](https://osu.ppy.sh/users/7013): 72 maps
+- [Nakazawa](https://osu.ppy.sh/users/6220419): 72 maps
+- [Nharox](https://osu.ppy.sh/users/6794): 72 maps
+- [Roddie](https://osu.ppy.sh/users/121337): 72 maps
+- [Shiirn](https://osu.ppy.sh/users/465126): 72 maps
+- [Sylphi](https://osu.ppy.sh/users/1399551): 72 maps
+- [VoiceCore](https://osu.ppy.sh/users/11839745): 72 maps
+- [arutama](https://osu.ppy.sh/users/20699395): 71 maps
+- [by-ad](https://osu.ppy.sh/users/7439939): 71 maps
+- [Kyairie](https://osu.ppy.sh/users/10910405): 71 maps
+- [Lunala](https://osu.ppy.sh/users/10354460): 71 maps
+- [MonsieurSebas](https://osu.ppy.sh/users/16543098): 71 maps
+- [Veridian](https://osu.ppy.sh/users/4191702): 71 maps
+- [_Asha](https://osu.ppy.sh/users/11103764): 70 maps
+- [Armin](https://osu.ppy.sh/users/105902): 70 maps
+- [Darksonic](https://osu.ppy.sh/users/570042): 70 maps
+- [HakuYT](https://osu.ppy.sh/users/9908108): 70 maps
+- [JarJarJacob](https://osu.ppy.sh/users/25615): 70 maps
+- [Loneight](https://osu.ppy.sh/users/663131): 70 maps
+- [MapleSyrup-](https://osu.ppy.sh/users/1192936): 70 maps
+- [Murada-](https://osu.ppy.sh/users/8365335): 70 maps
+- [PokeSky](https://osu.ppy.sh/users/3617111): 70 maps
+- [popner](https://osu.ppy.sh/users/759860): 70 maps
+- [Rieri](https://osu.ppy.sh/users/5379679): 70 maps
+- [sawarabi](https://osu.ppy.sh/users/29847781): 70 maps
+- [Telzzxs](https://osu.ppy.sh/users/10210497): 70 maps
+- [tmokb93](https://osu.ppy.sh/users/159023): 70 maps
+- [woosungko](https://osu.ppy.sh/users/14184157): 70 maps
+- [Yukari_Sama](https://osu.ppy.sh/users/6316524): 70 maps
+- [aishiteiru-](https://osu.ppy.sh/users/10566388): 69 maps
+- [AncuL](https://osu.ppy.sh/users/2449200): 69 maps
+- [Astom](https://osu.ppy.sh/users/46605): 69 maps
+- [FabriGamer84](https://osu.ppy.sh/users/20882798): 69 maps
+- [HelloSCV](https://osu.ppy.sh/users/798743): 69 maps
+- [K a t a g i r i](https://osu.ppy.sh/users/9274708): 69 maps
+- [Lami](https://osu.ppy.sh/users/899031): 69 maps
+- [Poii](https://osu.ppy.sh/users/7924938): 69 maps
+- [Starfy](https://osu.ppy.sh/users/2045914): 69 maps
+- [tokiko](https://osu.ppy.sh/users/2836455): 69 maps
+- [wafer](https://osu.ppy.sh/users/12882468): 69 maps
+- [William K](https://osu.ppy.sh/users/2261651): 69 maps
+- [_Kobii](https://osu.ppy.sh/users/6209713): 68 maps
+- [Allice](https://osu.ppy.sh/users/7535045): 68 maps
+- [BOUYAAA](https://osu.ppy.sh/users/405449): 68 maps
+- [chaser01](https://osu.ppy.sh/users/18730172): 68 maps
+- [ckharv](https://osu.ppy.sh/users/9967026): 68 maps
+- [DaxMasterix](https://osu.ppy.sh/users/264914): 68 maps
+- [dtn](https://osu.ppy.sh/users/17630767): 68 maps
+- [frukoyurdakul](https://osu.ppy.sh/users/7612550): 68 maps
+- [Ichigaki](https://osu.ppy.sh/users/2403444): 68 maps
+- [icouldentthink](https://osu.ppy.sh/users/19119172): 68 maps
+- [IcyWorld](https://osu.ppy.sh/users/1383951): 68 maps
+- [Lally](https://osu.ppy.sh/users/1262490): 68 maps
+- [Maxus](https://osu.ppy.sh/users/4335785): 68 maps
+- [MiyohashiKoori](https://osu.ppy.sh/users/5050004): 68 maps
+- [Nelliel](https://osu.ppy.sh/users/7132267): 68 maps
+- [Razor Sharp](https://osu.ppy.sh/users/3414261): 68 maps
+- [rubies87](https://osu.ppy.sh/users/4949934): 68 maps
+- [Rycy](https://osu.ppy.sh/users/7394522): 68 maps
+- [Tarrasky](https://osu.ppy.sh/users/4098393): 68 maps
+- [Underforest](https://osu.ppy.sh/users/6753180): 68 maps
+- [blissfulyoshi](https://osu.ppy.sh/users/20865): 67 maps
+- [CXu](https://osu.ppy.sh/users/84841): 67 maps
+- [cyborg](https://osu.ppy.sh/users/78552): 67 maps
+- [DiamondCrash](https://osu.ppy.sh/users/123790): 67 maps
+- [dsco](https://osu.ppy.sh/users/4330511): 67 maps
+- [FrenZ396](https://osu.ppy.sh/users/9531903): 67 maps
+- [Heilia](https://osu.ppy.sh/users/9823042): 67 maps
+- [Julie](https://osu.ppy.sh/users/2420987): 67 maps
+- [Moecho](https://osu.ppy.sh/users/5075660): 67 maps
+- [Mr HeliX](https://osu.ppy.sh/users/2330619): 67 maps
+- [Natsuko](https://osu.ppy.sh/users/8266817): 67 maps
+- [Shadren](https://osu.ppy.sh/users/745494): 67 maps
+- [StarrStyx](https://osu.ppy.sh/users/4600383): 67 maps
+- [Symbolic](https://osu.ppy.sh/users/13920): 67 maps
+- [Tony](https://osu.ppy.sh/users/404169): 67 maps
+- [Turrim](https://osu.ppy.sh/users/3846265): 67 maps
+- [Yasaija 714](https://osu.ppy.sh/users/423548): 67 maps
+- [an3](https://osu.ppy.sh/users/11954090): 66 maps
+- [Ballistic](https://osu.ppy.sh/users/5170506): 66 maps
+- [banter](https://osu.ppy.sh/users/5387375): 66 maps
+- [F D Flourite](https://osu.ppy.sh/users/2459589): 66 maps
+- [lemonguy](https://osu.ppy.sh/users/4693052): 66 maps
+- [Maiev](https://osu.ppy.sh/users/10183830): 66 maps
+- [pewdekz](https://osu.ppy.sh/users/5754859): 66 maps
+- [puxtu](https://osu.ppy.sh/users/3070611): 66 maps
+- [Reba](https://osu.ppy.sh/users/3087654): 66 maps
+- [ReySHeL](https://osu.ppy.sh/users/1499299): 66 maps
+- [Roxy-](https://osu.ppy.sh/users/11931563): 66 maps
+- [semaphore](https://osu.ppy.sh/users/6313643): 66 maps
+- [sjoy](https://osu.ppy.sh/users/1514083): 66 maps
+- [Zer0-](https://osu.ppy.sh/users/4260033): 66 maps
+- [\[ TNTlealu \]](https://osu.ppy.sh/users/9502522): 65 maps
+- [_Yiiiii](https://osu.ppy.sh/users/6066359): 65 maps
+- [AchsanLovers](https://osu.ppy.sh/users/6368737): 65 maps
+- [Arsalan](https://osu.ppy.sh/users/7660383): 65 maps
+- [Asaba Harumasa](https://osu.ppy.sh/users/8984146): 65 maps
+- [Dellvangel](https://osu.ppy.sh/users/5186244): 65 maps
+- [Enneya](https://osu.ppy.sh/users/10959501): 65 maps
+- [grumd](https://osu.ppy.sh/users/530913): 65 maps
+- [guden](https://osu.ppy.sh/users/11626065): 65 maps
+- [KKipalt](https://osu.ppy.sh/users/6889573): 65 maps
+- [Lumpita](https://osu.ppy.sh/users/13097231): 65 maps
+- [Lurumic](https://osu.ppy.sh/users/17584396): 65 maps
+- [maot](https://osu.ppy.sh/users/3914271): 65 maps
+- [Modem](https://osu.ppy.sh/users/3962668): 65 maps
+- [O K U](https://osu.ppy.sh/users/18634626): 65 maps
+- [tapperruiii](https://osu.ppy.sh/users/36301446): 65 maps
+- [vastly](https://osu.ppy.sh/users/14730294): 65 maps
+- [xxdeathx](https://osu.ppy.sh/users/3034880): 65 maps
+- [YuEast 2018](https://osu.ppy.sh/users/13953619): 65 maps
+- [-Ady](https://osu.ppy.sh/users/4414426): 64 maps
+- [-Yua](https://osu.ppy.sh/users/14109405): 64 maps
+- [Amateurre](https://osu.ppy.sh/users/7904667): 64 maps
+- [Chompy](https://osu.ppy.sh/users/7427035): 64 maps
+- [chr](https://osu.ppy.sh/users/3810322): 64 maps
+- [Crazy Jay](https://osu.ppy.sh/users/44867): 64 maps
+- [Cubby](https://osu.ppy.sh/users/10914582): 64 maps
+- [doulph](https://osu.ppy.sh/users/8283661): 64 maps
+- [ErufenRito](https://osu.ppy.sh/users/131918): 64 maps
+- [Hectic](https://osu.ppy.sh/users/6885942): 64 maps
+- [Kaguya_Sama](https://osu.ppy.sh/users/9326064): 64 maps
+- [Kiiwa](https://osu.ppy.sh/users/231111): 64 maps
+- [Niko_Plays](https://osu.ppy.sh/users/9409456): 64 maps
+- [Quorum](https://osu.ppy.sh/users/5200775): 64 maps
+- [Raphalge](https://osu.ppy.sh/users/3918650): 64 maps
+- [Respirte](https://osu.ppy.sh/users/9870167): 64 maps
+- [Ryafuka](https://osu.ppy.sh/users/353821): 64 maps
+- [Sakurauchi Riko](https://osu.ppy.sh/users/5710809): 64 maps
+- [Seni](https://osu.ppy.sh/users/4830261): 64 maps
+- [Tokyo 727](https://osu.ppy.sh/users/28531530): 64 maps
+- [-MomoX](https://osu.ppy.sh/users/2150415): 63 maps
+- [Alvearia](https://osu.ppy.sh/users/6248691): 63 maps
+- [anatharax](https://osu.ppy.sh/users/14390680): 63 maps
+- [Come\[Back\]Home](https://osu.ppy.sh/users/1131716): 63 maps
+- [Dayno](https://osu.ppy.sh/users/10634465): 63 maps
+- [Gottagof4st](https://osu.ppy.sh/users/6122935): 63 maps
+- [MetalMario201](https://osu.ppy.sh/users/30655): 63 maps
+- [Mononymous](https://osu.ppy.sh/users/12656971): 63 maps
+- [My Angel Noah](https://osu.ppy.sh/users/24587831): 63 maps
+- [Nakano-](https://osu.ppy.sh/users/1893953): 63 maps
+- [nanoya](https://osu.ppy.sh/users/12366071): 63 maps
+- [Neosk](https://osu.ppy.sh/users/11310911): 63 maps
+- [Nyquill](https://osu.ppy.sh/users/682935): 63 maps
+- [OnLoong](https://osu.ppy.sh/users/13524541): 63 maps
+- [pkk](https://osu.ppy.sh/users/3620525): 63 maps
+- [Sanyi](https://osu.ppy.sh/users/7496029): 63 maps
+- [Shii](https://osu.ppy.sh/users/9186316): 63 maps
+- [Sing](https://osu.ppy.sh/users/3795679): 63 maps
+- [Yukiyo](https://osu.ppy.sh/users/4541873): 63 maps
+- [Zekira](https://osu.ppy.sh/users/36749): 63 maps
+- [Age17](https://osu.ppy.sh/users/12710311): 62 maps
+- [Aleks719](https://osu.ppy.sh/users/360176): 62 maps
+- [Arf](https://osu.ppy.sh/users/3716999): 62 maps
+- [galvenize](https://osu.ppy.sh/users/381444): 62 maps
+- [IsomirDiAngelo](https://osu.ppy.sh/users/7715620): 62 maps
+- [JeirYagtama](https://osu.ppy.sh/users/7483452): 62 maps
+- [Kazuya](https://osu.ppy.sh/users/2687320): 62 maps
+- [Kyuuchie](https://osu.ppy.sh/users/11057641): 62 maps
+- [Madoka2574](https://osu.ppy.sh/users/8819336): 62 maps
+- [narakucrimson](https://osu.ppy.sh/users/287468): 62 maps
+- [secXcscX](https://osu.ppy.sh/users/13543418): 62 maps
+- [sstari](https://osu.ppy.sh/users/27969712): 62 maps
+- [-Eresh](https://osu.ppy.sh/users/7605060): 61 maps
+- [\[Shana Lesus\]](https://osu.ppy.sh/users/2881789): 61 maps
+- [Ares](https://osu.ppy.sh/users/15929172): 61 maps
+- [Doug](https://osu.ppy.sh/users/13806900): 61 maps
+- [Elzix](https://osu.ppy.sh/users/4990127): 61 maps
+- [Firce777](https://osu.ppy.sh/users/274072): 61 maps
+- [KantoKun](https://osu.ppy.sh/users/1280801): 61 maps
+- [MEGAtive](https://osu.ppy.sh/users/3094101): 61 maps
+- [melae](https://osu.ppy.sh/users/16105816): 61 maps
+- [Protastic101](https://osu.ppy.sh/users/6712747): 61 maps
+- [Skidooskei](https://osu.ppy.sh/users/10079029): 61 maps
+- [tadahitotsu](https://osu.ppy.sh/users/11653544): 61 maps
+- [too](https://osu.ppy.sh/users/12196931): 61 maps
+- [Unlucky_w](https://osu.ppy.sh/users/4820793): 61 maps
+- [v2b](https://osu.ppy.sh/users/47060): 61 maps
+- [yaspo](https://osu.ppy.sh/users/4945926): 61 maps
+- [-Hitomi](https://osu.ppy.sh/users/15583987): 60 maps
+- [-Nya-](https://osu.ppy.sh/users/1293097): 60 maps
+- [Acylica](https://osu.ppy.sh/users/1943309): 60 maps
+- [ByBy13](https://osu.ppy.sh/users/3436326): 60 maps
+- [Damaree](https://osu.ppy.sh/users/6419597): 60 maps
+- [Gonzvlo](https://osu.ppy.sh/users/237733): 60 maps
+- [Gordon123](https://osu.ppy.sh/users/2789905): 60 maps
+- [HeatKai](https://osu.ppy.sh/users/332555): 60 maps
+- [IceBeam](https://osu.ppy.sh/users/208440): 60 maps
+- [Jerry](https://osu.ppy.sh/users/605973): 60 maps
+- [Kurisu Makise](https://osu.ppy.sh/users/2790640): 60 maps
+- [La Cataline](https://osu.ppy.sh/users/301279): 60 maps
+- [MaridiuS](https://osu.ppy.sh/users/4496961): 60 maps
+- [Megurine Luka](https://osu.ppy.sh/users/575846): 60 maps
+- [Roasted Chicken](https://osu.ppy.sh/users/9461160): 60 maps
+- [SanadaYukimura](https://osu.ppy.sh/users/2633753): 60 maps
+- [saymun](https://osu.ppy.sh/users/140188): 60 maps
+- [SkyFlame](https://osu.ppy.sh/users/3552948): 60 maps
+- [Tari](https://osu.ppy.sh/users/1779172): 60 maps
+- [Tidek](https://osu.ppy.sh/users/743282): 60 maps
+- [xChorse](https://osu.ppy.sh/users/2217628): 60 maps
+- [xLolicore-](https://osu.ppy.sh/users/4525153): 60 maps
+- [YGOkid8](https://osu.ppy.sh/users/69114): 60 maps
+- [-Mo-](https://osu.ppy.sh/users/2202163): 59 maps
+- [12BARRY21](https://osu.ppy.sh/users/849555): 59 maps
+- [bongo](https://osu.ppy.sh/users/5312202): 59 maps
+- [Concepte](https://osu.ppy.sh/users/18563362): 59 maps
+- [Gabizon04](https://osu.ppy.sh/users/17714868): 59 maps
+- [gowww](https://osu.ppy.sh/users/119404): 59 maps
+- [Ixcors](https://osu.ppy.sh/users/11194087): 59 maps
+- [kusano](https://osu.ppy.sh/users/419795): 59 maps
+- [LordRaika](https://osu.ppy.sh/users/3265023): 59 maps
+- [maikayuii](https://osu.ppy.sh/users/27370842): 59 maps
+- [mieldeprairie](https://osu.ppy.sh/users/19290397): 59 maps
+- [Onlybiscuit](https://osu.ppy.sh/users/7785535): 59 maps
+- [Rhezie](https://osu.ppy.sh/users/8525528): 59 maps
+- [Rosiie](https://osu.ppy.sh/users/12084288): 59 maps
+- [Serizawa Haruki](https://osu.ppy.sh/users/6642617): 59 maps
+- [winber1](https://osu.ppy.sh/users/270328): 59 maps
+- [Yamicchi](https://osu.ppy.sh/users/6486831): 59 maps
+- [-Kazu-](https://osu.ppy.sh/users/920861): 58 maps
+- [aesopl19193](https://osu.ppy.sh/users/91501): 58 maps
+- [AndreyChomik](https://osu.ppy.sh/users/31346265): 58 maps
+- [Blitzifyyy](https://osu.ppy.sh/users/11787713): 58 maps
+- [Byakugan249](https://osu.ppy.sh/users/660484): 58 maps
+- [DaCh1](https://osu.ppy.sh/users/26705942): 58 maps
+- [dasdwqdf](https://osu.ppy.sh/users/5403374): 58 maps
+- [Doomsday93](https://osu.ppy.sh/users/18983): 58 maps
+- [doops](https://osu.ppy.sh/users/22748140): 58 maps
+- [Dubstek](https://osu.ppy.sh/users/9555243): 58 maps
+- [Enjoy](https://osu.ppy.sh/users/4360287): 58 maps
+- [Hyokar](https://osu.ppy.sh/users/16546696): 58 maps
+- [Jesuren](https://osu.ppy.sh/users/7516567): 58 maps
+- [lushifer](https://osu.ppy.sh/users/13356408): 58 maps
+- [Maaadbot](https://osu.ppy.sh/users/8508753): 58 maps
+- [Malai](https://osu.ppy.sh/users/4863096): 58 maps
+- [NexusQI](https://osu.ppy.sh/users/13822800): 58 maps
+- [ProfessionalBox](https://osu.ppy.sh/users/3250792): 58 maps
+- [Quix](https://osu.ppy.sh/users/15492424): 58 maps
+- [Seikatu](https://osu.ppy.sh/users/654516): 58 maps
+- [Stingy](https://osu.ppy.sh/users/6777358): 58 maps
+- [Takuma](https://osu.ppy.sh/users/43677): 58 maps
+- [tom800510](https://osu.ppy.sh/users/11866): 58 maps
+- [Tycani](https://osu.ppy.sh/users/6693266): 58 maps
+- [Vitas2222](https://osu.ppy.sh/users/11742599): 58 maps
+- [- Lenkon](https://osu.ppy.sh/users/13894938): 57 maps
+- [-Ken](https://osu.ppy.sh/users/4430811): 57 maps
+- [_mtk](https://osu.ppy.sh/users/9468283): 57 maps
+- [Al-Reina](https://osu.ppy.sh/users/7037423): 57 maps
+- [Atsuro](https://osu.ppy.sh/users/2279351): 57 maps
+- [Ayucchi](https://osu.ppy.sh/users/7823498): 57 maps
+- [Behonkiss](https://osu.ppy.sh/users/106): 57 maps
+- [DavidEd](https://osu.ppy.sh/users/4287454): 57 maps
+- [defiance](https://osu.ppy.sh/users/6816873): 57 maps
+- [Emilia](https://osu.ppy.sh/users/2003326): 57 maps
+- [Kyubey](https://osu.ppy.sh/users/2195646): 57 maps
+- [lenpai](https://osu.ppy.sh/users/5314573): 57 maps
+- [lewski](https://osu.ppy.sh/users/4980738): 57 maps
+- [Marmowka](https://osu.ppy.sh/users/2907237): 57 maps
+- [Megafan](https://osu.ppy.sh/users/6632605): 57 maps
+- [meiikyuu](https://osu.ppy.sh/users/1043627): 57 maps
+- [Mihato Kano](https://osu.ppy.sh/users/9633734): 57 maps
+- [mithew](https://osu.ppy.sh/users/2571893): 57 maps
+- [Pisapou](https://osu.ppy.sh/users/16640021): 57 maps
+- [Rare](https://osu.ppy.sh/users/445907): 57 maps
+- [Shiro_122](https://osu.ppy.sh/users/28455993): 57 maps
+- [Soue](https://osu.ppy.sh/users/12931130): 57 maps
+- [Souvenir](https://osu.ppy.sh/users/14057792): 57 maps
+- [Sun](https://osu.ppy.sh/users/4115819): 57 maps
+- [timemon](https://osu.ppy.sh/users/2072005): 57 maps
+- [Vass_Bass](https://osu.ppy.sh/users/188248): 57 maps
+- [Venix](https://osu.ppy.sh/users/5999631): 57 maps
+- [yuzu__rinrin](https://osu.ppy.sh/users/4616752): 57 maps
+- [-\[ Peachy \]-](https://osu.ppy.sh/users/5238367): 56 maps
+- [Asaiga](https://osu.ppy.sh/users/2959560): 56 maps
+- [buddon](https://osu.ppy.sh/users/12330007): 56 maps
+- [buraimaster1234](https://osu.ppy.sh/users/5772): 56 maps
+- [Dubturt](https://osu.ppy.sh/users/6186199): 56 maps
+- [Esutarosa](https://osu.ppy.sh/users/12024753): 56 maps
+- [Gera](https://osu.ppy.sh/users/12086252): 56 maps
+- [jas](https://osu.ppy.sh/users/8920907): 56 maps
+- [Kisses](https://osu.ppy.sh/users/4276114): 56 maps
+- [Kuro Fuyusaki](https://osu.ppy.sh/users/2667496): 56 maps
+- [lkx_Shore](https://osu.ppy.sh/users/247937): 56 maps
+- [MJH](https://osu.ppy.sh/users/2288943): 56 maps
+- [Real1](https://osu.ppy.sh/users/40998): 56 maps
+- [SkyZaf](https://osu.ppy.sh/users/18321800): 56 maps
+- [StarCastler](https://osu.ppy.sh/users/12402453): 56 maps
+- [UberFazz](https://osu.ppy.sh/users/8646059): 56 maps
+- [Virtue-](https://osu.ppy.sh/users/6144772): 56 maps
+- [Wafu](https://osu.ppy.sh/users/888955): 56 maps
+- [Worthlessnut9](https://osu.ppy.sh/users/23384715): 56 maps
+- [Yohanes](https://osu.ppy.sh/users/4075595): 56 maps
+- [\[ Zzz \]](https://osu.ppy.sh/users/937761): 55 maps
+- [Aka](https://osu.ppy.sh/users/1307553): 55 maps
+- [Asahina Momoko](https://osu.ppy.sh/users/3650145): 55 maps
+- [bite you death](https://osu.ppy.sh/users/6398464): 55 maps
+- [BKwind](https://osu.ppy.sh/users/8900975): 55 maps
+- [Bonsai](https://osu.ppy.sh/users/987334): 55 maps
+- [CrystilonZ](https://osu.ppy.sh/users/2304063): 55 maps
+- [dal4ra](https://osu.ppy.sh/users/16504559): 55 maps
+- [Defectum](https://osu.ppy.sh/users/8631719): 55 maps
+- [Enjuxx](https://osu.ppy.sh/users/10727985): 55 maps
+- [Flame Haze](https://osu.ppy.sh/users/8922155): 55 maps
+- [Mapper 31](https://osu.ppy.sh/users/156215): 55 maps
+- [Mun](https://osu.ppy.sh/users/6699165): 55 maps
+- [Niks](https://osu.ppy.sh/users/3037469): 55 maps
+- [Rurvker](https://osu.ppy.sh/users/24526335): 55 maps
+- [Saggin](https://osu.ppy.sh/users/12464107): 55 maps
+- [Sayaka-](https://osu.ppy.sh/users/398275): 55 maps
+- [SpokenAway](https://osu.ppy.sh/users/7742067): 55 maps
+- [Xandit](https://osu.ppy.sh/users/11308433): 55 maps
+- [09kami](https://osu.ppy.sh/users/443031): 54 maps
+- [\[TCD\] Dzar03](https://osu.ppy.sh/users/16712231): 54 maps
+- [Arrival](https://osu.ppy.sh/users/1694000): 54 maps
+- [chairIess](https://osu.ppy.sh/users/26031453): 54 maps
+- [EiJi](https://osu.ppy.sh/users/2024): 54 maps
+- [Firiiu](https://osu.ppy.sh/users/7825971): 54 maps
+- [Glassive](https://osu.ppy.sh/users/12453848): 54 maps
+- [im yeojin](https://osu.ppy.sh/users/20907417): 54 maps
+- [Izzeee](https://osu.ppy.sh/users/8503743): 54 maps
+- [Namki](https://osu.ppy.sh/users/5248582): 54 maps
+- [Ness_Okey](https://osu.ppy.sh/users/11311583): 54 maps
+- [Nyanaro](https://osu.ppy.sh/users/4157611): 54 maps
+- [Voli](https://osu.ppy.sh/users/2522275): 54 maps
+- [X a v y](https://osu.ppy.sh/users/3738344): 54 maps
+- [XinCrin](https://osu.ppy.sh/users/1331447): 54 maps
+- [xtrem3x](https://osu.ppy.sh/users/136385): 54 maps
+- [-Sylvari](https://osu.ppy.sh/users/3493804): 53 maps
+- [Arphimigon](https://osu.ppy.sh/users/5392762): 53 maps
+- [Asahina Oleshev](https://osu.ppy.sh/users/10324016): 53 maps
+- [Azukkii](https://osu.ppy.sh/users/20347142): 53 maps
+- [BPChingu](https://osu.ppy.sh/users/4236855): 53 maps
+- [Burak](https://osu.ppy.sh/users/13213075): 53 maps
+- [Creamy Candy](https://osu.ppy.sh/users/9769199): 53 maps
+- [DarkeBluu](https://osu.ppy.sh/users/10423765): 53 maps
+- [Didah](https://osu.ppy.sh/users/8030129): 53 maps
+- [ErunamoJAZZ](https://osu.ppy.sh/users/1869764): 53 maps
+- [LeiN-](https://osu.ppy.sh/users/2162939): 53 maps
+- [Ohwow](https://osu.ppy.sh/users/3028729): 53 maps
+- [rui](https://osu.ppy.sh/users/74313): 53 maps
+- [Saut](https://osu.ppy.sh/users/3799202): 53 maps
+- [SenSenko](https://osu.ppy.sh/users/17633940): 53 maps
+- [Sotarks](https://osu.ppy.sh/users/10719127): 53 maps
+- [STaLeRGooD](https://osu.ppy.sh/users/10048024): 53 maps
+- [Toofu](https://osu.ppy.sh/users/11004271): 53 maps
+- [- G I D Z -](https://osu.ppy.sh/users/2286528): 52 maps
+- [-\[Shady\]-](https://osu.ppy.sh/users/7588074): 52 maps
+- [-Kamikaze-](https://osu.ppy.sh/users/2124783): 52 maps
+- [-NanoRIPE-](https://osu.ppy.sh/users/3457553): 52 maps
+- [17VA](https://osu.ppy.sh/users/1895984): 52 maps
+- [_Epreus](https://osu.ppy.sh/users/7342798): 52 maps
+- [_Karaage](https://osu.ppy.sh/users/11864461): 52 maps
+- [Aerous](https://osu.ppy.sh/users/3323762): 52 maps
+- [Airiesu](https://osu.ppy.sh/users/14094058): 52 maps
+- [Auriga](https://osu.ppy.sh/users/15563306): 52 maps
+- [Camo](https://osu.ppy.sh/users/5194391): 52 maps
+- [chidodou](https://osu.ppy.sh/users/13868581): 52 maps
+- [climbx3145](https://osu.ppy.sh/users/14014646): 52 maps
+- [Dusty](https://osu.ppy.sh/users/126859): 52 maps
+- [Eltigant](https://osu.ppy.sh/users/15191942): 52 maps
+- [Fixxis](https://osu.ppy.sh/users/4673089): 52 maps
+- [Fleure De Lapin](https://osu.ppy.sh/users/5569341): 52 maps
+- [Jole](https://osu.ppy.sh/users/2883132): 52 maps
+- [jschlatt](https://osu.ppy.sh/users/6787940): 52 maps
+- [killian](https://osu.ppy.sh/users/18614817): 52 maps
+- [koreapenguin](https://osu.ppy.sh/users/1458069): 52 maps
+- [LaurKappita](https://osu.ppy.sh/users/23040683): 52 maps
+- [Mei](https://osu.ppy.sh/users/1482243): 52 maps
+- [miccoliasms](https://osu.ppy.sh/users/100324): 52 maps
+- [Nikakis](https://osu.ppy.sh/users/4351739): 52 maps
+- [op45667](https://osu.ppy.sh/users/21973491): 52 maps
+- [payney](https://osu.ppy.sh/users/11237996): 52 maps
+- [ReFaller](https://osu.ppy.sh/users/4841608): 52 maps
+- [Stixy](https://osu.ppy.sh/users/9000308): 52 maps
+- [Suzully](https://osu.ppy.sh/users/431791): 52 maps
+- [-Nanaka-](https://osu.ppy.sh/users/3001783): 51 maps
+- [-Yuzuriha](https://osu.ppy.sh/users/1459960): 51 maps
+- [0ppInOsu](https://osu.ppy.sh/users/12551840): 51 maps
+- [_yu68](https://osu.ppy.sh/users/6170507): 51 maps
+- [alacat](https://osu.ppy.sh/users/1331937): 51 maps
+- [Astromi](https://osu.ppy.sh/users/14272534): 51 maps
+- [bnmc](https://osu.ppy.sh/users/14829744): 51 maps
+- [Crysisters](https://osu.ppy.sh/users/16151710): 51 maps
+- [DarkDunskin](https://osu.ppy.sh/users/98985): 51 maps
+- [Dergo](https://osu.ppy.sh/users/7439226): 51 maps
+- [Gaz](https://osu.ppy.sh/users/3648459): 51 maps
+- [Hugged](https://osu.ppy.sh/users/12589220): 51 maps
+- [Kloyd](https://osu.ppy.sh/users/1574070): 51 maps
+- [Kuroneko-sHerald](https://osu.ppy.sh/users/28052): 51 maps
+- [leo16834](https://osu.ppy.sh/users/1026904): 51 maps
+- [Mentai](https://osu.ppy.sh/users/8554786): 51 maps
+- [Raisky757](https://osu.ppy.sh/users/14635553): 51 maps
+- [Sparhten](https://osu.ppy.sh/users/7601720): 51 maps
+- [SuperBox](https://osu.ppy.sh/users/4783121): 51 maps
+- [wenect](https://osu.ppy.sh/users/10261029): 51 maps
+- [X Light](https://osu.ppy.sh/users/1814662): 51 maps
+- [Xinhong1003](https://osu.ppy.sh/users/19821902): 51 maps
+- [yhsh](https://osu.ppy.sh/users/14340786): 51 maps
+- [Ascendance](https://osu.ppy.sh/users/3922569): 50 maps
+- [Backfire](https://osu.ppy.sh/users/263110): 50 maps
+- [BounceBabe](https://osu.ppy.sh/users/551125): 50 maps
+- [Cafe_deCoral](https://osu.ppy.sh/users/8147142): 50 maps
+- [diamant66](https://osu.ppy.sh/users/6051688): 50 maps
+- [Draftnell](https://osu.ppy.sh/users/3406652): 50 maps
+- [Elcheer](https://osu.ppy.sh/users/4420014): 50 maps
+- [Garalulu](https://osu.ppy.sh/users/757783): 50 maps
+- [karenying](https://osu.ppy.sh/users/26507): 50 maps
+- [Leniane](https://osu.ppy.sh/users/7138602): 50 maps
+- [Mako Sakata](https://osu.ppy.sh/users/1857063): 50 maps
+- [MarioKartya](https://osu.ppy.sh/users/16833061): 50 maps
+- [MrSergio](https://osu.ppy.sh/users/2581696): 50 maps
+- [NeilPerry](https://osu.ppy.sh/users/841391): 50 maps
+- [Paran](https://osu.ppy.sh/users/13340203): 50 maps
+- [Rakuen](https://osu.ppy.sh/users/2426126): 50 maps
+- [Secretpipe](https://osu.ppy.sh/users/2208964): 50 maps
+- [Sh4rq_](https://osu.ppy.sh/users/11684622): 50 maps
+- [taka1235](https://osu.ppy.sh/users/73453): 50 maps
+- [yeahyeahyeahhh](https://osu.ppy.sh/users/58042): 50 maps
+- [\[_Chichinya_\]](https://osu.ppy.sh/users/2140739): 49 maps
+- [Arcyol](https://osu.ppy.sh/users/19421910): 49 maps
+- [Delette](https://osu.ppy.sh/users/7835664): 49 maps
+- [Fall](https://osu.ppy.sh/users/4800816): 49 maps
+- [fartownik](https://osu.ppy.sh/users/56917): 49 maps
+- [gdeath](https://osu.ppy.sh/users/104700): 49 maps
+- [Ipas](https://osu.ppy.sh/users/3262377): 49 maps
+- [JeZag](https://osu.ppy.sh/users/3087506): 49 maps
+- [kakifly](https://osu.ppy.sh/users/4219034): 49 maps
+- [Kyousuke-](https://osu.ppy.sh/users/2616570): 49 maps
+- [Miya](https://osu.ppy.sh/users/909167): 49 maps
+- [N a s y a](https://osu.ppy.sh/users/1473106): 49 maps
+- [Nakano Ichika](https://osu.ppy.sh/users/3498251): 49 maps
+- [Nitrous](https://osu.ppy.sh/users/7293512): 49 maps
+- [pieguy1372](https://osu.ppy.sh/users/107485): 49 maps
+- [Rio1-](https://osu.ppy.sh/users/5604329): 49 maps
+- [samplefish](https://osu.ppy.sh/users/573722): 49 maps
+- [Saturnalize](https://osu.ppy.sh/users/762487): 49 maps
+- [Shime](https://osu.ppy.sh/users/11558207): 49 maps
+- [Sylvarus](https://osu.ppy.sh/users/4505918): 49 maps
+- [taiko_maniac1811](https://osu.ppy.sh/users/595764): 49 maps
+- [WildOne94](https://osu.ppy.sh/users/3482692): 49 maps
+- [Xexxar](https://osu.ppy.sh/users/2773526): 49 maps
+- [Zerostarry](https://osu.ppy.sh/users/3480): 49 maps
+- [-Koppe-](https://osu.ppy.sh/users/31770077): 48 maps
+- [domSaur](https://osu.ppy.sh/users/3806893): 48 maps
+- [Initial D](https://osu.ppy.sh/users/8382535): 48 maps
+- [kajiyatta](https://osu.ppy.sh/users/807817): 48 maps
+- [Kecco](https://osu.ppy.sh/users/172707): 48 maps
+- [Kim_GodSSI](https://osu.ppy.sh/users/2218047): 48 maps
+- [Kudosu](https://osu.ppy.sh/users/11038155): 48 maps
+- [Kuroise](https://osu.ppy.sh/users/14547127): 48 maps
+- [Lami-](https://osu.ppy.sh/users/16505281): 48 maps
+- [Lan wings](https://osu.ppy.sh/users/467860): 48 maps
+- [Lince Cosmico](https://osu.ppy.sh/users/6070370): 48 maps
+- [LunarSakuya](https://osu.ppy.sh/users/1027860): 48 maps
+- [Matthewwwwww](https://osu.ppy.sh/users/14141683): 48 maps
+- [Meyrink](https://osu.ppy.sh/users/4028934): 48 maps
+- [Mortem](https://osu.ppy.sh/users/2959862): 48 maps
+- [Mystearica](https://osu.ppy.sh/users/91699): 48 maps
+- [nold_1702](https://osu.ppy.sh/users/515967): 48 maps
+- [Reenix](https://osu.ppy.sh/users/15318322): 48 maps
+- [Shiny Braixen](https://osu.ppy.sh/users/6346081): 48 maps
+- [Soraka](https://osu.ppy.sh/users/16711065): 48 maps
+- [Sutherland](https://osu.ppy.sh/users/2032353): 48 maps
+- [thzz](https://osu.ppy.sh/users/1614839): 48 maps
+- [Vell](https://osu.ppy.sh/users/3414541): 48 maps
+- [yongtw123](https://osu.ppy.sh/users/103929): 48 maps
+- [-Miya](https://osu.ppy.sh/users/1942877): 47 maps
+- [Appetible](https://osu.ppy.sh/users/14694998): 47 maps
+- [AruOtta](https://osu.ppy.sh/users/1587976): 47 maps
+- [FLeVI](https://osu.ppy.sh/users/12519616): 47 maps
+- [Invisible O](https://osu.ppy.sh/users/22907037): 47 maps
+- [Kyle73](https://osu.ppy.sh/users/3767927): 47 maps
+- [Lugu](https://osu.ppy.sh/users/12851847): 47 maps
+- [Moete](https://osu.ppy.sh/users/4824692): 47 maps
+- [N4iveDx](https://osu.ppy.sh/users/21340543): 47 maps
+- [Nevo](https://osu.ppy.sh/users/5728295): 47 maps
+- [Nichiyouki](https://osu.ppy.sh/users/1011056): 47 maps
+- [Remuring](https://osu.ppy.sh/users/6522146): 47 maps
+- [Sagisawa Arisa](https://osu.ppy.sh/users/7633130): 47 maps
+- [taba2](https://osu.ppy.sh/users/7850508): 47 maps
+- [toara_fict](https://osu.ppy.sh/users/1786588): 47 maps
+- [Ultima Fox](https://osu.ppy.sh/users/3198109): 47 maps
+- [Underdogs](https://osu.ppy.sh/users/4675839): 47 maps
+- [z1085684963](https://osu.ppy.sh/users/1816779): 47 maps
+- [zhu](https://osu.ppy.sh/users/8034889): 47 maps
+- [abalee](https://osu.ppy.sh/users/13103): 46 maps
+- [Akonine](https://osu.ppy.sh/users/7774222): 46 maps
+- [Anto](https://osu.ppy.sh/users/276444): 46 maps
+- [cmn_891127](https://osu.ppy.sh/users/408461): 46 maps
+- [Dada](https://osu.ppy.sh/users/9119507): 46 maps
+- [DakiniBrave](https://osu.ppy.sh/users/5174427): 46 maps
+- [Gahyeonln](https://osu.ppy.sh/users/2685408): 46 maps
+- [kosiga](https://osu.ppy.sh/users/855209): 46 maps
+- [Kyubey](https://osu.ppy.sh/users/682919): 46 maps
+- [Lilyanna](https://osu.ppy.sh/users/8144098): 46 maps
+- [Metroid](https://osu.ppy.sh/users/10542): 46 maps
+- [Mystearica](https://osu.ppy.sh/users/951): 46 maps
+- [nantokanaru](https://osu.ppy.sh/users/15241257): 46 maps
+- [Pairoxd](https://osu.ppy.sh/users/14453829): 46 maps
+- [plambob](https://osu.ppy.sh/users/10077431): 46 maps
+- [S o r d a](https://osu.ppy.sh/users/131270): 46 maps
+- [Sandrew](https://osu.ppy.sh/users/4142332): 46 maps
+- [Snowy Dream](https://osu.ppy.sh/users/170501): 46 maps
+- [Tesla173](https://osu.ppy.sh/users/18038026): 46 maps
+- [Vincus](https://osu.ppy.sh/users/16124906): 46 maps
+- [-infinite-](https://osu.ppy.sh/users/13198488): 45 maps
+- [-Joni-](https://osu.ppy.sh/users/9988837): 45 maps
+- [6_9](https://osu.ppy.sh/users/2998248): 45 maps
+- [7_7](https://osu.ppy.sh/users/7491106): 45 maps
+- [Celektus](https://osu.ppy.sh/users/4294993): 45 maps
+- [Echo49](https://osu.ppy.sh/users/431): 45 maps
+- [Froskya](https://osu.ppy.sh/users/7019221): 45 maps
+- [GfMRT](https://osu.ppy.sh/users/3163649): 45 maps
+- [hac](https://osu.ppy.sh/users/17853754): 45 maps
+- [Imakuri](https://osu.ppy.sh/users/6100837): 45 maps
+- [Kirylln](https://osu.ppy.sh/users/7228554): 45 maps
+- [Kosi](https://osu.ppy.sh/users/17768842): 45 maps
+- [Linada](https://osu.ppy.sh/users/5239047): 45 maps
+- [Love](https://osu.ppy.sh/users/467487): 45 maps
+- [Moway](https://osu.ppy.sh/users/1352672): 45 maps
+- [My Angel Jeremy](https://osu.ppy.sh/users/10038441): 45 maps
+- [nai_](https://osu.ppy.sh/users/37783133): 45 maps
+- [Nanatsu](https://osu.ppy.sh/users/2786984): 45 maps
+- [posydomojka](https://osu.ppy.sh/users/13723628): 45 maps
+- [Santi199](https://osu.ppy.sh/users/9346502): 45 maps
+- [Settia](https://osu.ppy.sh/users/2445897): 45 maps
+- [Skyripper](https://osu.ppy.sh/users/31803): 45 maps
+- [vytalibus](https://osu.ppy.sh/users/10028): 45 maps
+- [Xnery](https://osu.ppy.sh/users/9661048): 45 maps
+- [Yamakudzi](https://osu.ppy.sh/users/10232284): 45 maps
+- [Abyssgard](https://osu.ppy.sh/users/23471878): 44 maps
+- [ajmosca](https://osu.ppy.sh/users/19884809): 44 maps
+- [Alptraum](https://osu.ppy.sh/users/26496648): 44 maps
+- [Alumetri](https://osu.ppy.sh/users/5371497): 44 maps
+- [Atalanta](https://osu.ppy.sh/users/7543834): 44 maps
+- [Awaken](https://osu.ppy.sh/users/1380253): 44 maps
+- [CookieBite](https://osu.ppy.sh/users/4835997): 44 maps
+- [Kroytz](https://osu.ppy.sh/users/2339768): 44 maps
+- [Lavender](https://osu.ppy.sh/users/3850859): 44 maps
+- [Lecana](https://osu.ppy.sh/users/1476203): 44 maps
+- [liangv587](https://osu.ppy.sh/users/2554967): 44 maps
+- [Local Hero](https://osu.ppy.sh/users/16134122): 44 maps
+- [Marirose](https://osu.ppy.sh/users/1899763): 44 maps
+- [Metzo](https://osu.ppy.sh/users/10633982): 44 maps
+- [mtmcl](https://osu.ppy.sh/users/5960): 44 maps
+- [Oriental](https://osu.ppy.sh/users/16142512): 44 maps
+- [Raose](https://osu.ppy.sh/users/1762954): 44 maps
+- [Ryax](https://osu.ppy.sh/users/8949769): 44 maps
+- [Stelar](https://osu.ppy.sh/users/15205070): 44 maps
+- [tsuka](https://osu.ppy.sh/users/106767): 44 maps
+- [TsumugiP](https://osu.ppy.sh/users/14257870): 44 maps
+- [craxtz](https://osu.ppy.sh/users/12344917): 43 maps
+- [Cris-](https://osu.ppy.sh/users/5741153): 43 maps
+- [Damnae](https://osu.ppy.sh/users/989377): 43 maps
+- [DannyPX](https://osu.ppy.sh/users/11253722): 43 maps
+- [dogeosu](https://osu.ppy.sh/users/8485861): 43 maps
+- [Fursum](https://osu.ppy.sh/users/4865030): 43 maps
+- [gazimal](https://osu.ppy.sh/users/592971): 43 maps
+- [Ghouru](https://osu.ppy.sh/users/6273855): 43 maps
+- [GodKei](https://osu.ppy.sh/users/2542623): 43 maps
+- [HootOwlStar](https://osu.ppy.sh/users/4341302): 43 maps
+- [ItsWinter](https://osu.ppy.sh/users/6381153): 43 maps
+- [Kagetsu](https://osu.ppy.sh/users/6203841): 43 maps
+- [leledorf](https://osu.ppy.sh/users/23450686): 43 maps
+- [Mipha-](https://osu.ppy.sh/users/5767941): 43 maps
+- [pearto](https://osu.ppy.sh/users/35140581): 43 maps
+- [Ppass](https://osu.ppy.sh/users/4782226): 43 maps
+- [QQwiwi2012](https://osu.ppy.sh/users/1757117): 43 maps
+- [RiP46](https://osu.ppy.sh/users/5222596): 43 maps
+- [rrtyui](https://osu.ppy.sh/users/352328): 43 maps
+- [SeaRasp](https://osu.ppy.sh/users/4789626): 43 maps
+- [shizehao](https://osu.ppy.sh/users/4928674): 43 maps
+- [TicClick](https://osu.ppy.sh/users/672931): 43 maps
+- [- Heatwave -](https://osu.ppy.sh/users/4166621): 42 maps
+- [-H i k a r i-](https://osu.ppy.sh/users/7109287): 42 maps
+- [Akali](https://osu.ppy.sh/users/2127359): 42 maps
+- [AlexaBM](https://osu.ppy.sh/users/2445027): 42 maps
+- [assassincread](https://osu.ppy.sh/users/365331): 42 maps
+- [August](https://osu.ppy.sh/users/6387433): 42 maps
+- [aundy](https://osu.ppy.sh/users/19028240): 42 maps
+- [Bassmaster](https://osu.ppy.sh/users/63829): 42 maps
+- [Beuchi-chan](https://osu.ppy.sh/users/67192): 42 maps
+- [Clare](https://osu.ppy.sh/users/179520): 42 maps
+- [elchxyrlia](https://osu.ppy.sh/users/1722835): 42 maps
+- [Ellyu](https://osu.ppy.sh/users/4438154): 42 maps
+- [gay nerd](https://osu.ppy.sh/users/14185739): 42 maps
+- [Gloria Guard](https://osu.ppy.sh/users/873758): 42 maps
+- [Golo-](https://osu.ppy.sh/users/12588486): 42 maps
+- [KawaiiBass](https://osu.ppy.sh/users/11992585): 42 maps
+- [Kieost](https://osu.ppy.sh/users/17823832): 42 maps
+- [Lost The Lights](https://osu.ppy.sh/users/1255920): 42 maps
+- [Lott](https://osu.ppy.sh/users/13821222): 42 maps
+- [mantasu](https://osu.ppy.sh/users/7321833): 42 maps
+- [osu_CN_yaya](https://osu.ppy.sh/users/50163): 42 maps
+- [Oyatsu](https://osu.ppy.sh/users/2209412): 42 maps
+- [Patchouli-R](https://osu.ppy.sh/users/1061213): 42 maps
+- [Prophecy](https://osu.ppy.sh/users/3793769): 42 maps
+- [pwhk](https://osu.ppy.sh/users/4887865): 42 maps
+- [quantumvortex](https://osu.ppy.sh/users/10660777): 42 maps
+- [Raveille](https://osu.ppy.sh/users/1388767): 42 maps
+- [SKSalt](https://osu.ppy.sh/users/3280542): 42 maps
+- [Snepif](https://osu.ppy.sh/users/408088): 42 maps
+- [sodarose](https://osu.ppy.sh/users/986714): 42 maps
+- [-Zeraora](https://osu.ppy.sh/users/5179950): 41 maps
+- [_Rokii](https://osu.ppy.sh/users/12770065): 41 maps
+- [Ametrin](https://osu.ppy.sh/users/1588934): 41 maps
+- [Apis035](https://osu.ppy.sh/users/12941916): 41 maps
+- [Aspheria](https://osu.ppy.sh/users/14781224): 41 maps
+- [BakaHuang](https://osu.ppy.sh/users/176044): 41 maps
+- [emu1337](https://osu.ppy.sh/users/2185987): 41 maps
+- [Ermi](https://osu.ppy.sh/users/8468590): 41 maps
+- [FruktoLove](https://osu.ppy.sh/users/8417087): 41 maps
+- [Hanazawa Kana](https://osu.ppy.sh/users/2345298): 41 maps
+- [Hantrik](https://osu.ppy.sh/users/10059654): 41 maps
+- [Heaxys](https://osu.ppy.sh/users/5671417): 41 maps
+- [Kaifin](https://osu.ppy.sh/users/2596942): 41 maps
+- [Karin-](https://osu.ppy.sh/users/28330584): 41 maps
+- [LINQAQ](https://osu.ppy.sh/users/36321027): 41 maps
+- [LuminousFox](https://osu.ppy.sh/users/23711278): 41 maps
+- [Naryuga](https://osu.ppy.sh/users/522188): 41 maps
+- [nebuwua](https://osu.ppy.sh/users/14729352): 41 maps
+- [Peachtrees](https://osu.ppy.sh/users/2633955): 41 maps
+- [Sharlo](https://osu.ppy.sh/users/1622450): 41 maps
+- [ShiraKai](https://osu.ppy.sh/users/487668): 41 maps
+- [Shulin](https://osu.ppy.sh/users/150488): 41 maps
+- [Skymin](https://osu.ppy.sh/users/3223044): 41 maps
+- [Sotarks](https://osu.ppy.sh/users/6383137): 41 maps
+- [tilda](https://osu.ppy.sh/users/6233296): 41 maps
+- [Toaph Daddy](https://osu.ppy.sh/users/7616811): 41 maps
+- [we vibing](https://osu.ppy.sh/users/14146327): 41 maps
+- [xHappy-](https://osu.ppy.sh/users/1574724): 41 maps
+- [YaniFR](https://osu.ppy.sh/users/11260982): 41 maps
+- [yousick](https://osu.ppy.sh/users/13883978): 41 maps
+- [4sbet1](https://osu.ppy.sh/users/11563671): 40 maps
+- [\[ S a k u r a \]](https://osu.ppy.sh/users/3653042): 40 maps
+- [Alheak](https://osu.ppy.sh/users/3583061): 40 maps
+- [alvisto](https://osu.ppy.sh/users/95480): 40 maps
+- [aquabluu](https://osu.ppy.sh/users/6537): 40 maps
+- [caren_sk](https://osu.ppy.sh/users/542498): 40 maps
+- [Cloudchaser](https://osu.ppy.sh/users/1576498): 40 maps
+- [Darksonic](https://osu.ppy.sh/users/378377): 40 maps
+- [Dashyy-](https://osu.ppy.sh/users/6513356): 40 maps
+- [ExPew](https://osu.ppy.sh/users/665612): 40 maps
+- [Finshie](https://osu.ppy.sh/users/2018960): 40 maps
+- [Flux3on](https://osu.ppy.sh/users/9401932): 40 maps
+- [Glass](https://osu.ppy.sh/users/228532): 40 maps
+- [Graphical](https://osu.ppy.sh/users/21397778): 40 maps
+- [Hikan](https://osu.ppy.sh/users/7968702): 40 maps
+- [Houshou Hari](https://osu.ppy.sh/users/4284198): 40 maps
+- [iiJohn0](https://osu.ppy.sh/users/12578741): 40 maps
+- [Ilay](https://osu.ppy.sh/users/9005293): 40 maps
+- [Kana Arima](https://osu.ppy.sh/users/25569111): 40 maps
+- [karta](https://osu.ppy.sh/users/17958775): 40 maps
+- [KatK1](https://osu.ppy.sh/users/21203707): 40 maps
+- [LNP-](https://osu.ppy.sh/users/4402842): 40 maps
+- [mjw5150](https://osu.ppy.sh/users/270509): 40 maps
+- [Mythol](https://osu.ppy.sh/users/735289): 40 maps
+- [Pass_ing](https://osu.ppy.sh/users/11798717): 40 maps
+- [Remillion Cross](https://osu.ppy.sh/users/1983784): 40 maps
+- [rustbell](https://osu.ppy.sh/users/227717): 40 maps
+- [SapphireGhost](https://osu.ppy.sh/users/388602): 40 maps
+- [sharpay](https://osu.ppy.sh/users/11251594): 40 maps
+- [Shinzo-](https://osu.ppy.sh/users/4720038): 40 maps
+- [UnitedWeSin](https://osu.ppy.sh/users/1778050): 40 maps
+- [Unpredictable](https://osu.ppy.sh/users/7560872): 40 maps
+- [WashedUp Player](https://osu.ppy.sh/users/9112395): 40 maps
+- [wyit](https://osu.ppy.sh/users/6117184): 40 maps
+- [yShadowXOP_](https://osu.ppy.sh/users/7754679): 40 maps
+- [-Zell](https://osu.ppy.sh/users/37767001): 39 maps
+- [11Bit](https://osu.ppy.sh/users/14804526): 39 maps
+- [\[Luanny\]](https://osu.ppy.sh/users/802909): 39 maps
+- [Absolute Zero](https://osu.ppy.sh/users/4847256): 39 maps
+- [Akito](https://osu.ppy.sh/users/5716327): 39 maps
+- [AnimeStyle](https://osu.ppy.sh/users/2189372): 39 maps
+- [ArcherLove](https://osu.ppy.sh/users/2468021): 39 maps
+- [Chizu-Kun](https://osu.ppy.sh/users/10288461): 39 maps
+- [Enerugi](https://osu.ppy.sh/users/4475985): 39 maps
+- [Gabi](https://osu.ppy.sh/users/57057): 39 maps
+- [hanabyte](https://osu.ppy.sh/users/8617799): 39 maps
+- [Hyrstrill](https://osu.ppy.sh/users/14563850): 39 maps
+- [Jennifer](https://osu.ppy.sh/users/6761853): 39 maps
+- [Kinpo](https://osu.ppy.sh/users/27613947): 39 maps
+- [KwAIMSuckASFuk](https://osu.ppy.sh/users/9629457): 39 maps
+- [luxoDeh](https://osu.ppy.sh/users/1385760): 39 maps
+- [Lybydose](https://osu.ppy.sh/users/64501): 39 maps
+- [Mattay](https://osu.ppy.sh/users/9748303): 39 maps
+- [milkgreen](https://osu.ppy.sh/users/12764229): 39 maps
+- [Nabori](https://osu.ppy.sh/users/8668139): 39 maps
+- [piklopedia](https://osu.ppy.sh/users/7863082): 39 maps
+- [Reol](https://osu.ppy.sh/users/1945351): 39 maps
+- [Revolver](https://osu.ppy.sh/users/7873446): 39 maps
+- [seros](https://osu.ppy.sh/users/10562853): 39 maps
+- [sinn](https://osu.ppy.sh/users/4262229): 39 maps
+- [Sorcerer](https://osu.ppy.sh/users/1913190): 39 maps
+- [TheFunk](https://osu.ppy.sh/users/13981991): 39 maps
+- [Umi Sonoda](https://osu.ppy.sh/users/7755084): 39 maps
+- [Utiba](https://osu.ppy.sh/users/11354436): 39 maps
+- [Vert](https://osu.ppy.sh/users/3420746): 39 maps
+- [Wh1teh](https://osu.ppy.sh/users/2640467): 39 maps
+- [Xilver15](https://osu.ppy.sh/users/3099689): 39 maps
+- [0OoMickeyoO0](https://osu.ppy.sh/users/317494): 38 maps
+- [_VianK_](https://osu.ppy.sh/users/6889055): 38 maps
+- [advu_](https://osu.ppy.sh/users/19687662): 38 maps
+- [Amateurre](https://osu.ppy.sh/users/12308923): 38 maps
+- [bad boy](https://osu.ppy.sh/users/3545323): 38 maps
+- [BarkingMadDog](https://osu.ppy.sh/users/3475189): 38 maps
+- [BlankFace74](https://osu.ppy.sh/users/21401083): 38 maps
+- [Chanmann](https://osu.ppy.sh/users/7270089): 38 maps
+- [CyborKk](https://osu.ppy.sh/users/9331243): 38 maps
+- [Fragmented](https://osu.ppy.sh/users/847434): 38 maps
+- [Hakura](https://osu.ppy.sh/users/3789276): 38 maps
+- [Hakusui3820](https://osu.ppy.sh/users/12893682): 38 maps
+- [Hirosheap](https://osu.ppy.sh/users/22172595): 38 maps
+- [Irin](https://osu.ppy.sh/users/13102983): 38 maps
+- [Kocari](https://osu.ppy.sh/users/3592149): 38 maps
+- [Maeda](https://osu.ppy.sh/users/12615278): 38 maps
+- [nominomu](https://osu.ppy.sh/users/30485380): 38 maps
+- [Pengdoll](https://osu.ppy.sh/users/6392061): 38 maps
+- [shoyeu](https://osu.ppy.sh/users/11854343): 38 maps
+- [silasw](https://osu.ppy.sh/users/9631): 38 maps
+- [Tatan](https://osu.ppy.sh/users/5646529): 38 maps
+- [TheMefisto](https://osu.ppy.sh/users/4759935): 38 maps
+- [Weezy](https://osu.ppy.sh/users/67211): 38 maps
+- [Yoshi_green](https://osu.ppy.sh/users/1035891): 38 maps
+- [- Inui Toko -](https://osu.ppy.sh/users/13495225): 37 maps
+- [\[ Drop \]](https://osu.ppy.sh/users/2391299): 37 maps
+- [Chloe](https://osu.ppy.sh/users/787542): 37 maps
+- [dipsy](https://osu.ppy.sh/users/7824): 37 maps
+- [Eclipse-](https://osu.ppy.sh/users/8493070): 37 maps
+- [ertyukjh010](https://osu.ppy.sh/users/220939): 37 maps
+- [fergas](https://osu.ppy.sh/users/3144542): 37 maps
+- [Flexo123](https://osu.ppy.sh/users/5367287): 37 maps
+- [Giralda](https://osu.ppy.sh/users/1823446): 37 maps
+- [GoldenWolf](https://osu.ppy.sh/users/1612624): 37 maps
+- [Hooni](https://osu.ppy.sh/users/7562402): 37 maps
+- [Hylotl](https://osu.ppy.sh/users/18270260): 37 maps
+- [Kagari](https://osu.ppy.sh/users/3366264): 37 maps
+- [Kagayaki](https://osu.ppy.sh/users/14531350): 37 maps
+- [Kagetsu](https://osu.ppy.sh/users/4442006): 37 maps
+- [Krisom](https://osu.ppy.sh/users/23374): 37 maps
+- [Kuroame](https://osu.ppy.sh/users/6057004): 37 maps
+- [Loctav](https://osu.ppy.sh/users/71366): 37 maps
+- [LuroxS](https://osu.ppy.sh/users/22504149): 37 maps
+- [Lyvai](https://osu.ppy.sh/users/17081761): 37 maps
+- [MarioBros777](https://osu.ppy.sh/users/58197): 37 maps
+- [Raijodo](https://osu.ppy.sh/users/13400075): 37 maps
+- [rHO](https://osu.ppy.sh/users/1629553): 37 maps
+- [Saturos-fangirl](https://osu.ppy.sh/users/11874): 37 maps
+- [SReisen](https://osu.ppy.sh/users/1155059): 37 maps
+- [tacoyaki5](https://osu.ppy.sh/users/24168968): 37 maps
+- [Tokiwa Kano](https://osu.ppy.sh/users/28638246): 37 maps
+- [Yes](https://osu.ppy.sh/users/112302): 37 maps
+- [yuinn](https://osu.ppy.sh/users/11239593): 37 maps
+- [Yuuya_ke](https://osu.ppy.sh/users/6441720): 37 maps
+- [- t e n n y a -](https://osu.ppy.sh/users/678794): 36 maps
+- [Arushii09](https://osu.ppy.sh/users/15664628): 36 maps
+- [dragonicz](https://osu.ppy.sh/users/11601269): 36 maps
+- [Entozer](https://osu.ppy.sh/users/277044): 36 maps
+- [Fallmorph](https://osu.ppy.sh/users/5720389): 36 maps
+- [Fight69](https://osu.ppy.sh/users/232601): 36 maps
+- [hikikochan](https://osu.ppy.sh/users/6512678): 36 maps
+- [homwu](https://osu.ppy.sh/users/18292810): 36 maps
+- [Katty Pie](https://osu.ppy.sh/users/1367296): 36 maps
+- [Kayamori Ruka](https://osu.ppy.sh/users/14227494): 36 maps
+- [Kqrth](https://osu.ppy.sh/users/4115718): 36 maps
+- [kwk](https://osu.ppy.sh/users/365586): 36 maps
+- [McEndu](https://osu.ppy.sh/users/14059135): 36 maps
+- [Niizuma Yae](https://osu.ppy.sh/users/11970894): 36 maps
+- [NineSey](https://osu.ppy.sh/users/25454675): 36 maps
+- [nyanmi-1828](https://osu.ppy.sh/users/6866480): 36 maps
+- [ponpokorin](https://osu.ppy.sh/users/5330236): 36 maps
+- [Reikin](https://osu.ppy.sh/users/7186): 36 maps
+- [soulfear](https://osu.ppy.sh/users/226171): 36 maps
+- [Suzully](https://osu.ppy.sh/users/409957): 36 maps
+- [those](https://osu.ppy.sh/users/557166): 36 maps
+- [TritoBandito](https://osu.ppy.sh/users/8801502): 36 maps
+- [Ulis-](https://osu.ppy.sh/users/11638947): 36 maps
+- [Vararaup](https://osu.ppy.sh/users/8257675): 36 maps
+- [\[Arc\]](https://osu.ppy.sh/users/13869387): 35 maps
+- [_llkey_18](https://osu.ppy.sh/users/160158): 35 maps
+- [aqilmanuar](https://osu.ppy.sh/users/9482176): 35 maps
+- [DarkistDeci](https://osu.ppy.sh/users/13360768): 35 maps
+- [Dekovner](https://osu.ppy.sh/users/19859015): 35 maps
+- [Hakurei Yoru](https://osu.ppy.sh/users/3280555): 35 maps
+- [hna](https://osu.ppy.sh/users/12335541): 35 maps
+- [Kaitjuh](https://osu.ppy.sh/users/2225327): 35 maps
+- [Kharl](https://osu.ppy.sh/users/452): 35 maps
+- [Kytoxid](https://osu.ppy.sh/users/98460): 35 maps
+- [Kyuare](https://osu.ppy.sh/users/2705312): 35 maps
+- [Lexa14](https://osu.ppy.sh/users/15397129): 35 maps
+- [LLENN-](https://osu.ppy.sh/users/7428653): 35 maps
+- [merchat7](https://osu.ppy.sh/users/593215): 35 maps
+- [My Angel Koishi](https://osu.ppy.sh/users/8273098): 35 maps
+- [My Angel Shinku](https://osu.ppy.sh/users/32179762): 35 maps
+- [Nidoking](https://osu.ppy.sh/users/7034422): 35 maps
+- [Nodoro](https://osu.ppy.sh/users/9042918): 35 maps
+- [PukPow](https://osu.ppy.sh/users/16407679): 35 maps
+- [RikiH_](https://osu.ppy.sh/users/686209): 35 maps
+- [semfi](https://osu.ppy.sh/users/7746157): 35 maps
+- [Setz](https://osu.ppy.sh/users/2558570): 35 maps
+- [Sinistro](https://osu.ppy.sh/users/5530): 35 maps
+- [Ska](https://osu.ppy.sh/users/10313023): 35 maps
+- [Smokeman](https://osu.ppy.sh/users/2140676): 35 maps
+- [SquareTude](https://osu.ppy.sh/users/6280862): 35 maps
+- [TakJun](https://osu.ppy.sh/users/4356322): 35 maps
+- [towerofheaven](https://osu.ppy.sh/users/15393915): 35 maps
+- [UndeadCapulet](https://osu.ppy.sh/users/2523533): 35 maps
+- [XRedyRatyX](https://osu.ppy.sh/users/10099934): 35 maps
+- [zglock](https://osu.ppy.sh/users/4193171): 35 maps
+- [-Syncro](https://osu.ppy.sh/users/4338923): 34 maps
+- [-Tochi](https://osu.ppy.sh/users/3664366): 34 maps
+- [_Meep_](https://osu.ppy.sh/users/4315188): 34 maps
+- [ababa](https://osu.ppy.sh/users/8599070): 34 maps
+- [Abraxos](https://osu.ppy.sh/users/5025064): 34 maps
+- [ARGENTINE DREAM](https://osu.ppy.sh/users/1981781): 34 maps
+- [DarkVortex](https://osu.ppy.sh/users/1940325): 34 maps
+- [GIGAROBLOXIAN21](https://osu.ppy.sh/users/15315086): 34 maps
+- [Heratikus](https://osu.ppy.sh/users/12603368): 34 maps
+- [HFIG](https://osu.ppy.sh/users/11389321): 34 maps
+- [iamtickrate](https://osu.ppy.sh/users/10772580): 34 maps
+- [Irin](https://osu.ppy.sh/users/2126338): 34 maps
+- [James2250](https://osu.ppy.sh/users/16978): 34 maps
+- [Jenny](https://osu.ppy.sh/users/579428): 34 maps
+- [KaedekaShizuru](https://osu.ppy.sh/users/2248417): 34 maps
+- [Kiddo-Kun](https://osu.ppy.sh/users/104751): 34 maps
+- [Kuria](https://osu.ppy.sh/users/870067): 34 maps
+- [Lancien](https://osu.ppy.sh/users/3993153): 34 maps
+- [Lumael](https://osu.ppy.sh/users/5400261): 34 maps
+- [Lust](https://osu.ppy.sh/users/2316951): 34 maps
+- [Mikii](https://osu.ppy.sh/users/3107791): 34 maps
+- [Mustaash](https://osu.ppy.sh/users/251683): 34 maps
+- [NatsumeRin](https://osu.ppy.sh/users/177116): 34 maps
+- [netzoid](https://osu.ppy.sh/users/25673755): 34 maps
+- [Ninjaking311](https://osu.ppy.sh/users/11420364): 34 maps
+- [OSUDriver](https://osu.ppy.sh/users/30620439): 34 maps
+- [pocket-](https://osu.ppy.sh/users/6808091): 34 maps
+- [popner](https://osu.ppy.sh/users/477744): 34 maps
+- [Ralkinson](https://osu.ppy.sh/users/10646707): 34 maps
+- [Sajinn](https://osu.ppy.sh/users/15342657): 34 maps
+- [Smoothie](https://osu.ppy.sh/users/1065180): 34 maps
+- [snyc](https://osu.ppy.sh/users/35146572): 34 maps
+- [SpectorDG](https://osu.ppy.sh/users/4477451): 34 maps
+- [Takane6](https://osu.ppy.sh/users/4568037): 34 maps
+- [Touru0711](https://osu.ppy.sh/users/8625854): 34 maps
+- [Visionary](https://osu.ppy.sh/users/7704651): 34 maps
+- [vivicat](https://osu.ppy.sh/users/276786): 34 maps
+- [Xingyue](https://osu.ppy.sh/users/9614083): 34 maps
+- [Yui Funami](https://osu.ppy.sh/users/14752579): 34 maps
+- [YunoMaya](https://osu.ppy.sh/users/12606730): 34 maps
+- [ZHSteven](https://osu.ppy.sh/users/142413): 34 maps
+- [-Kirito](https://osu.ppy.sh/users/1133005): 33 maps
+- [-Tenshi-](https://osu.ppy.sh/users/1442333): 33 maps
+- [\[Kagamine Rin\]](https://osu.ppy.sh/users/11629649): 33 maps
+- [\[Mad\]](https://osu.ppy.sh/users/4505479): 33 maps
+- [_IceRain](https://osu.ppy.sh/users/7859973): 33 maps
+- [a_Blue](https://osu.ppy.sh/users/5645667): 33 maps
+- [AdeAAa](https://osu.ppy.sh/users/12914206): 33 maps
+- [al2e10](https://osu.ppy.sh/users/27896): 33 maps
+- [ATing](https://osu.ppy.sh/users/4763040): 33 maps
+- [Azure](https://osu.ppy.sh/users/587361): 33 maps
+- [Azzedd](https://osu.ppy.sh/users/8889054): 33 maps
+- [Bloxi](https://osu.ppy.sh/users/14498926): 33 maps
+- [byfar](https://osu.ppy.sh/users/4674054): 33 maps
+- [Castiello](https://osu.ppy.sh/users/15369635): 33 maps
+- [Cerulean Veyron](https://osu.ppy.sh/users/1886524): 33 maps
+- [Chocola_2287](https://osu.ppy.sh/users/1163051): 33 maps
+- [Crimmi](https://osu.ppy.sh/users/126823): 33 maps
+- [Dark_Ai](https://osu.ppy.sh/users/427076): 33 maps
+- [DoNotMess](https://osu.ppy.sh/users/1596318): 33 maps
+- [eldnl](https://osu.ppy.sh/users/285756): 33 maps
+- [Evil_Twilight](https://osu.ppy.sh/users/409347): 33 maps
+- [Faito](https://osu.ppy.sh/users/9706291): 33 maps
+- [Fawcro](https://osu.ppy.sh/users/12170494): 33 maps
+- [Foxy Grandpa](https://osu.ppy.sh/users/5580983): 33 maps
+- [GDBlack](https://osu.ppy.sh/users/16976072): 33 maps
+- [HinaMommy](https://osu.ppy.sh/users/10259935): 33 maps
+- [kanpakyin](https://osu.ppy.sh/users/421286): 33 maps
+- [Kim Yoohyeon](https://osu.ppy.sh/users/14517269): 33 maps
+- [Kurokami](https://osu.ppy.sh/users/260933): 33 maps
+- [kuyusu](https://osu.ppy.sh/users/11758667): 33 maps
+- [Licnect](https://osu.ppy.sh/users/352804): 33 maps
+- [Lune](https://osu.ppy.sh/users/7106283): 33 maps
+- [Luqua](https://osu.ppy.sh/users/9022173): 33 maps
+- [Nagi Hisakawa](https://osu.ppy.sh/users/5477793): 33 maps
+- [nextplay](https://osu.ppy.sh/users/7501935): 33 maps
+- [nooj](https://osu.ppy.sh/users/8271086): 33 maps
+- [papapa213](https://osu.ppy.sh/users/5260915): 33 maps
+- [perevod](https://osu.ppy.sh/users/19821599): 33 maps
+- [PinkHeart](https://osu.ppy.sh/users/1269067): 33 maps
+- [Renamon](https://osu.ppy.sh/users/5980661): 33 maps
+- [Ryuusei Aika](https://osu.ppy.sh/users/17735305): 33 maps
+- [sdafsf](https://osu.ppy.sh/users/3523418): 33 maps
+- [Shiino](https://osu.ppy.sh/users/9839375): 33 maps
+- [simplistiC](https://osu.ppy.sh/users/103666): 33 maps
+- [Streliteela](https://osu.ppy.sh/users/1347489): 33 maps
+- [Sumisola](https://osu.ppy.sh/users/382221): 33 maps
+- [wafer](https://osu.ppy.sh/users/8398948): 33 maps
+- [Yauxo](https://osu.ppy.sh/users/898306): 33 maps
+- [Yuemiao](https://osu.ppy.sh/users/4493348): 33 maps
+- [YukiZura-](https://osu.ppy.sh/users/7272036): 33 maps
+- [zilaxx](https://osu.ppy.sh/users/11490996): 33 maps
+- [ZLOdeuka-](https://osu.ppy.sh/users/120823): 33 maps
+- [\[-Shabondama-\]](https://osu.ppy.sh/users/15129840): 32 maps
+- [\[Crz\]Alleyne](https://osu.ppy.sh/users/11279273): 32 maps
+- [AlexDunk](https://osu.ppy.sh/users/9194799): 32 maps
+- [Arach](https://osu.ppy.sh/users/8512755): 32 maps
+- [Aratoji](https://osu.ppy.sh/users/18523761): 32 maps
+- [Atipir](https://osu.ppy.sh/users/8991722): 32 maps
+- [Blizs](https://osu.ppy.sh/users/3528699): 32 maps
+- [bob](https://osu.ppy.sh/users/5346261): 32 maps
+- [chy030_ft_pH5_6](https://osu.ppy.sh/users/9492856): 32 maps
+- [D33d](https://osu.ppy.sh/users/791387): 32 maps
+- [dkun](https://osu.ppy.sh/users/154400): 32 maps
+- [DraterTD](https://osu.ppy.sh/users/11671725): 32 maps
+- [Elayue](https://osu.ppy.sh/users/6400861): 32 maps
+- [Elie](https://osu.ppy.sh/users/15922951): 32 maps
+- [ErfaniUs](https://osu.ppy.sh/users/27725629): 32 maps
+- [faxaxaxa](https://osu.ppy.sh/users/11076738): 32 maps
+- [Forthnos](https://osu.ppy.sh/users/15130491): 32 maps
+- [Foxide](https://osu.ppy.sh/users/22059126): 32 maps
+- [Furox](https://osu.ppy.sh/users/4537219): 32 maps
+- [GalaxySkys](https://osu.ppy.sh/users/8841535): 32 maps
+- [guineaQ](https://osu.ppy.sh/users/3720242): 32 maps
+- [h6zy](https://osu.ppy.sh/users/20793704): 32 maps
+- [Halogen-](https://osu.ppy.sh/users/169992): 32 maps
+- [heitonto](https://osu.ppy.sh/users/34750396): 32 maps
+- [Hikato](https://osu.ppy.sh/users/26551): 32 maps
+- [kazumikos](https://osu.ppy.sh/users/252527): 32 maps
+- [KyZzo](https://osu.ppy.sh/users/9014203): 32 maps
+- [Muchin](https://osu.ppy.sh/users/9834516): 32 maps
+- [Nhawak](https://osu.ppy.sh/users/1572385): 32 maps
+- [Paraxia](https://osu.ppy.sh/users/14001000): 32 maps
+- [qinche](https://osu.ppy.sh/users/219282): 32 maps
+- [regisnalin](https://osu.ppy.sh/users/15378480): 32 maps
+- [Robeats](https://osu.ppy.sh/users/19446399): 32 maps
+- [Sagu](https://osu.ppy.sh/users/4556542): 32 maps
+- [Shanipika](https://osu.ppy.sh/users/6336729): 32 maps
+- [Shocko](https://osu.ppy.sh/users/9956935): 32 maps
+- [Smug Nanachi](https://osu.ppy.sh/users/10063190): 32 maps
+- [Teara](https://osu.ppy.sh/users/123491): 32 maps
+- [The Fart Lord](https://osu.ppy.sh/users/7912447): 32 maps
+- [theramdans](https://osu.ppy.sh/users/1913736): 32 maps
+- [UjiMatcha](https://osu.ppy.sh/users/13107354): 32 maps
+- [yukic](https://osu.ppy.sh/users/6977273): 32 maps
+- [Ziny](https://osu.ppy.sh/users/20098206): 32 maps
+- [zohie](https://osu.ppy.sh/users/11314928): 32 maps
+- [- Ly0572 -](https://osu.ppy.sh/users/4861005): 31 maps
+- [-Mikan](https://osu.ppy.sh/users/87546): 31 maps
+- [Azure_Kyte](https://osu.ppy.sh/users/66296): 31 maps
+- [buhei](https://osu.ppy.sh/users/1371514): 31 maps
+- [Del05](https://osu.ppy.sh/users/4458550): 31 maps
+- [E4pi4mak](https://osu.ppy.sh/users/11199892): 31 maps
+- [eee](https://osu.ppy.sh/users/5352): 31 maps
+- [Elekton](https://osu.ppy.sh/users/4990211): 31 maps
+- [Eloxrad](https://osu.ppy.sh/users/9713372): 31 maps
+- [eLy](https://osu.ppy.sh/users/1014222): 31 maps
+- [Faust](https://osu.ppy.sh/users/65152): 31 maps
+- [Foxeru](https://osu.ppy.sh/users/7479684): 31 maps
+- [Frakturehawkens](https://osu.ppy.sh/users/7458583): 31 maps
+- [Frutiger_](https://osu.ppy.sh/users/10589721): 31 maps
+- [HyperPigeon](https://osu.ppy.sh/users/9956596): 31 maps
+- [Ibrahim](https://osu.ppy.sh/users/2899823): 31 maps
+- [Irie Miyuki](https://osu.ppy.sh/users/520957): 31 maps
+- [itay](https://osu.ppy.sh/users/10701418): 31 maps
+- [Keiga](https://osu.ppy.sh/users/6866022): 31 maps
+- [KIA](https://osu.ppy.sh/users/71611): 31 maps
+- [Kurosanyan](https://osu.ppy.sh/users/201785): 31 maps
+- [MaxwellDemon](https://osu.ppy.sh/users/4254): 31 maps
+- [Melwoine](https://osu.ppy.sh/users/12091109): 31 maps
+- [mintIceCream_](https://osu.ppy.sh/users/13221589): 31 maps
+- [MocaLoca](https://osu.ppy.sh/users/13474391): 31 maps
+- [Mogsworth](https://osu.ppy.sh/users/4018): 31 maps
+- [Mr Color](https://osu.ppy.sh/users/116078): 31 maps
+- [NatsumeRin](https://osu.ppy.sh/users/764425): 31 maps
+- [NikoSek](https://osu.ppy.sh/users/4088977): 31 maps
+- [Nivrad00](https://osu.ppy.sh/users/1984634): 31 maps
+- [revoh](https://osu.ppy.sh/users/8165181): 31 maps
+- [riunosk](https://osu.ppy.sh/users/5594381): 31 maps
+- [rollpan](https://osu.ppy.sh/users/3062998): 31 maps
+- [Rucker](https://osu.ppy.sh/users/147515): 31 maps
+- [Seibei4211](https://osu.ppy.sh/users/31537): 31 maps
+- [Shiwakaze](https://osu.ppy.sh/users/12016948): 31 maps
+- [thou bad](https://osu.ppy.sh/users/637635): 31 maps
+- [tsuka](https://osu.ppy.sh/users/159431): 31 maps
+- [Vortex-](https://osu.ppy.sh/users/4999669): 31 maps
+- [wetdog123](https://osu.ppy.sh/users/2164888): 31 maps
+- [-\[Pino\]-](https://osu.ppy.sh/users/10120527): 30 maps
+- [-jordan-](https://osu.ppy.sh/users/7288862): 30 maps
+- [-Zel](https://osu.ppy.sh/users/7042978): 30 maps
+- [Abelia](https://osu.ppy.sh/users/1843224): 30 maps
+- [arley_](https://osu.ppy.sh/users/9039824): 30 maps
+- [azuki](https://osu.ppy.sh/users/60574): 30 maps
+- [BadGames](https://osu.ppy.sh/users/10089248): 30 maps
+- [Broccoly](https://osu.ppy.sh/users/1629059): 30 maps
+- [Chills](https://osu.ppy.sh/users/13918392): 30 maps
+- [DaNILMaZ1](https://osu.ppy.sh/users/14899675): 30 maps
+- [Disoy](https://osu.ppy.sh/users/276993): 30 maps
+- [gecho](https://osu.ppy.sh/users/4455632): 30 maps
+- [Gordon](https://osu.ppy.sh/users/7856835): 30 maps
+- [GYGY](https://osu.ppy.sh/users/7201269): 30 maps
+- [Half](https://osu.ppy.sh/users/7515767): 30 maps
+- [jiwoas](https://osu.ppy.sh/users/10778215): 30 maps
+- [Lleethenoob](https://osu.ppy.sh/users/22462348): 30 maps
+- [lukewarmholiday](https://osu.ppy.sh/users/12506): 30 maps
+- [LunarSticks](https://osu.ppy.sh/users/25689188): 30 maps
+- [Lundlerol](https://osu.ppy.sh/users/855219): 30 maps
+- [Mazzerin](https://osu.ppy.sh/users/2942381): 30 maps
+- [Mcen314](https://osu.ppy.sh/users/9641731): 30 maps
+- [Mimiliaa](https://osu.ppy.sh/users/7117621): 30 maps
+- [Moa](https://osu.ppy.sh/users/2193723): 30 maps
+- [Nattu](https://osu.ppy.sh/users/1886722): 30 maps
+- [Phten02](https://osu.ppy.sh/users/16678364): 30 maps
+- [ProjectGreat](https://osu.ppy.sh/users/15516059): 30 maps
+- [rinkiha](https://osu.ppy.sh/users/10786819): 30 maps
+- [RyoKazuka](https://osu.ppy.sh/users/6258586): 30 maps
+- [Sotarks](https://osu.ppy.sh/users/2935923): 30 maps
+- [Tenshi-nyan](https://osu.ppy.sh/users/503033): 30 maps
+- [Verniy_Chan](https://osu.ppy.sh/users/4428053): 30 maps
+- [Wanijimaru](https://osu.ppy.sh/users/22670606): 30 maps
+- [whymeman](https://osu.ppy.sh/users/51994): 30 maps
+- [wIntEr7z](https://osu.ppy.sh/users/16509588): 30 maps
+- [-Bakari-](https://osu.ppy.sh/users/879200): 29 maps
+- [-Light-](https://osu.ppy.sh/users/6017901): 29 maps
+- [\[Crz\]hinako1804](https://osu.ppy.sh/users/13747903): 29 maps
+- [\[GB\]Sanae](https://osu.ppy.sh/users/11238501): 29 maps
+- [bagjettka](https://osu.ppy.sh/users/18338179): 29 maps
+- [boifrosty](https://osu.ppy.sh/users/12926684): 29 maps
+- [Calvaria](https://osu.ppy.sh/users/12381096): 29 maps
+- [caps](https://osu.ppy.sh/users/10176062): 29 maps
+- [chaica](https://osu.ppy.sh/users/4455389): 29 maps
+- [CheeseWarlock](https://osu.ppy.sh/users/9072): 29 maps
+- [cheesiest](https://osu.ppy.sh/users/167453): 29 maps
+- [CracK](https://osu.ppy.sh/users/119933): 29 maps
+- [DaddyPeeka](https://osu.ppy.sh/users/25289651): 29 maps
+- [danar](https://osu.ppy.sh/users/11184912): 29 maps
+- [deta5859](https://osu.ppy.sh/users/15275662): 29 maps
+- [Ex Boy](https://osu.ppy.sh/users/78227): 29 maps
+- [foulcoon](https://osu.ppy.sh/users/19883): 29 maps
+- [frawog](https://osu.ppy.sh/users/16018038): 29 maps
+- [Fuuko](https://osu.ppy.sh/users/122623): 29 maps
+- [Gabdu09](https://osu.ppy.sh/users/8852605): 29 maps
+- [happy623](https://osu.ppy.sh/users/324768): 29 maps
+- [Hokichi](https://osu.ppy.sh/users/6607303): 29 maps
+- [hvick225](https://osu.ppy.sh/users/50265): 29 maps
+- [Indicolite](https://osu.ppy.sh/users/19309181): 29 maps
+- [inteliser](https://osu.ppy.sh/users/1824775): 29 maps
+- [Kai](https://osu.ppy.sh/users/4537): 29 maps
+- [killian](https://osu.ppy.sh/users/9397193): 29 maps
+- [krrcream](https://osu.ppy.sh/users/14769563): 29 maps
+- [L_P](https://osu.ppy.sh/users/982308): 29 maps
+- [Lartie](https://osu.ppy.sh/users/19791618): 29 maps
+- [MashaSG](https://osu.ppy.sh/users/6480305): 29 maps
+- [monkerzaza](https://osu.ppy.sh/users/11025701): 29 maps
+- [Morusya](https://osu.ppy.sh/users/13681464): 29 maps
+- [NewRulerNA](https://osu.ppy.sh/users/605540): 29 maps
+- [oid45](https://osu.ppy.sh/users/27710732): 29 maps
+- [Polarin](https://osu.ppy.sh/users/15104680): 29 maps
+- [pporse](https://osu.ppy.sh/users/4991434): 29 maps
+- [qodtjr](https://osu.ppy.sh/users/3021168): 29 maps
+- [Ratarok](https://osu.ppy.sh/users/9014033): 29 maps
+- [Riana](https://osu.ppy.sh/users/3216107): 29 maps
+- [salchow](https://osu.ppy.sh/users/9738159): 29 maps
+- [Sayuka](https://osu.ppy.sh/users/11322604): 29 maps
+- [Scorpiour](https://osu.ppy.sh/users/867259): 29 maps
+- [Skey](https://osu.ppy.sh/users/7718539): 29 maps
+- [SOGASOGAMO](https://osu.ppy.sh/users/102682): 29 maps
+- [spoes](https://osu.ppy.sh/users/9505704): 29 maps
+- [Striderin](https://osu.ppy.sh/users/10193902): 29 maps
+- [Suicune3](https://osu.ppy.sh/users/6895187): 29 maps
+- [Sulfur](https://osu.ppy.sh/users/5297447): 29 maps
+- [T w i g](https://osu.ppy.sh/users/15776151): 29 maps
+- [TheKingHenry](https://osu.ppy.sh/users/5128277): 29 maps
+- [Tighnari](https://osu.ppy.sh/users/23059830): 29 maps
+- [Timorisu](https://osu.ppy.sh/users/2128920): 29 maps
+- [uranosu1030](https://osu.ppy.sh/users/9029238): 29 maps
+- [Valedict](https://osu.ppy.sh/users/2537082): 29 maps
+- [vetoed](https://osu.ppy.sh/users/10909373): 29 maps
+- [waefwerf](https://osu.ppy.sh/users/3868653): 29 maps
+- [Zileni](https://osu.ppy.sh/users/23525574): 29 maps
+- [-Chata-](https://osu.ppy.sh/users/739813): 28 maps
+- [-Kemsyt](https://osu.ppy.sh/users/3170401): 28 maps
+- [0DZ0](https://osu.ppy.sh/users/28156707): 28 maps
+- [239hachiman](https://osu.ppy.sh/users/3261991): 28 maps
+- [\[Sc4v4ng3r\]](https://osu.ppy.sh/users/4838429): 28 maps
+- [\[Shalon\]](https://osu.ppy.sh/users/317802): 28 maps
+- [_xyliac](https://osu.ppy.sh/users/7989480): 28 maps
+- [A04360436](https://osu.ppy.sh/users/15409186): 28 maps
+- [BaAR_Vendel](https://osu.ppy.sh/users/8679346): 28 maps
+- [C00L](https://osu.ppy.sh/users/4930630): 28 maps
+- [Castagne](https://osu.ppy.sh/users/12270596): 28 maps
+- [cerule](https://osu.ppy.sh/users/10775413): 28 maps
+- [Chandelure](https://osu.ppy.sh/users/12013943): 28 maps
+- [ColdTooth](https://osu.ppy.sh/users/1654186): 28 maps
+- [DealerOfMelons](https://osu.ppy.sh/users/12105003): 28 maps
+- [Dereck101026](https://osu.ppy.sh/users/24227143): 28 maps
+- [Ducky-](https://osu.ppy.sh/users/13653298): 28 maps
+- [EdgyKing](https://osu.ppy.sh/users/11809892): 28 maps
+- [Falcon](https://osu.ppy.sh/users/3541394): 28 maps
+- [Fanteer](https://osu.ppy.sh/users/7989641): 28 maps
+- [FelixSpade](https://osu.ppy.sh/users/2651304): 28 maps
+- [FreeSongs](https://osu.ppy.sh/users/2116792): 28 maps
+- [Hajime](https://osu.ppy.sh/users/1844862): 28 maps
+- [HonigFNA](https://osu.ppy.sh/users/16138333): 28 maps
+- [HowToPlayLN](https://osu.ppy.sh/users/10879600): 28 maps
+- [hutka](https://osu.ppy.sh/users/70863): 28 maps
+- [iamveryfat](https://osu.ppy.sh/users/23134914): 28 maps
+- [Jemmmmy](https://osu.ppy.sh/users/1921587): 28 maps
+- [KanbeKotori](https://osu.ppy.sh/users/107426): 28 maps
+- [Kaoruishi](https://osu.ppy.sh/users/16048968): 28 maps
+- [Kazuma](https://osu.ppy.sh/users/10642837): 28 maps
+- [Kihhou](https://osu.ppy.sh/users/2484123): 28 maps
+- [Kurboh](https://osu.ppy.sh/users/15243233): 28 maps
+- [Kyptoric](https://osu.ppy.sh/users/1361268): 28 maps
+- [Magicphoenix](https://osu.ppy.sh/users/329616): 28 maps
+- [Maiiy](https://osu.ppy.sh/users/14106312): 28 maps
+- [Midget](https://osu.ppy.sh/users/256907): 28 maps
+- [minyeob](https://osu.ppy.sh/users/9207): 28 maps
+- [Mochi-](https://osu.ppy.sh/users/9312734): 28 maps
+- [Moka21](https://osu.ppy.sh/users/5412891): 28 maps
+- [MrMoai](https://osu.ppy.sh/users/26869017): 28 maps
+- [mynt](https://osu.ppy.sh/users/4611708): 28 maps
+- [NakaRoniX](https://osu.ppy.sh/users/13292803): 28 maps
+- [nanonbandusty](https://osu.ppy.sh/users/15543726): 28 maps
+- [nika mika](https://osu.ppy.sh/users/3878832): 28 maps
+- [ninore](https://osu.ppy.sh/users/16063282): 28 maps
+- [Nyarue](https://osu.ppy.sh/users/10022433): 28 maps
+- [ohm002](https://osu.ppy.sh/users/4468239): 28 maps
+- [Patchouli-R](https://osu.ppy.sh/users/10927454): 28 maps
+- [Philippines](https://osu.ppy.sh/users/1258160): 28 maps
+- [Relae](https://osu.ppy.sh/users/14455536): 28 maps
+- [Sakaue Nachi](https://osu.ppy.sh/users/1947052): 28 maps
+- [sheela901](https://osu.ppy.sh/users/1138027): 28 maps
+- [Skylish](https://osu.ppy.sh/users/2845958): 28 maps
+- [steben](https://osu.ppy.sh/users/13567114): 28 maps
+- [Stereotype](https://osu.ppy.sh/users/25311011): 28 maps
+- [tsunyun](https://osu.ppy.sh/users/11545816): 28 maps
+- [V1do-](https://osu.ppy.sh/users/17527968): 28 maps
+- [Voxa](https://osu.ppy.sh/users/9229539): 28 maps
+- [yea](https://osu.ppy.sh/users/6874332): 28 maps
+- [-aly](https://osu.ppy.sh/users/32660651): 27 maps
+- [\[CSGA\]Ar3sgice](https://osu.ppy.sh/users/989563): 27 maps
+- [aishiteiru-](https://osu.ppy.sh/users/15899606): 27 maps
+- [Akiko](https://osu.ppy.sh/users/20636973): 27 maps
+- [Al-Azif](https://osu.ppy.sh/users/21961): 27 maps
+- [Alex Li](https://osu.ppy.sh/users/2241849): 27 maps
+- [amulet-pp](https://osu.ppy.sh/users/9913452): 27 maps
+- [bakabaka](https://osu.ppy.sh/users/298471): 27 maps
+- [Boombox](https://osu.ppy.sh/users/11844203): 27 maps
+- [buddon](https://osu.ppy.sh/users/3136279): 27 maps
+- [Cure](https://osu.ppy.sh/users/14892190): 27 maps
+- [Dored](https://osu.ppy.sh/users/9562068): 27 maps
+- [Dored](https://osu.ppy.sh/users/13198627): 27 maps
+- [eon](https://osu.ppy.sh/users/3443963): 27 maps
+- [Etsu](https://osu.ppy.sh/users/3442319): 27 maps
+- [fooders](https://osu.ppy.sh/users/7545218): 27 maps
+- [GiGas](https://osu.ppy.sh/users/7300747): 27 maps
+- [GOD82028](https://osu.ppy.sh/users/12702107): 27 maps
+- [Haypzeh](https://osu.ppy.sh/users/9950381): 27 maps
+- [hutunohito](https://osu.ppy.sh/users/501551): 27 maps
+- [JInxyjem](https://osu.ppy.sh/users/69333): 27 maps
+- [K-S-O](https://osu.ppy.sh/users/2154): 27 maps
+- [K4L1](https://osu.ppy.sh/users/11334594): 27 maps
+- [Kaine](https://osu.ppy.sh/users/1786945): 27 maps
+- [Kataryn](https://osu.ppy.sh/users/19044162): 27 maps
+- [LostF4te](https://osu.ppy.sh/users/30370354): 27 maps
+- [MiLu](https://osu.ppy.sh/users/303929): 27 maps
+- [mizto](https://osu.ppy.sh/users/13330123): 27 maps
+- [never FC on osu](https://osu.ppy.sh/users/12283473): 27 maps
+- [NYAN_KOT_NYAN](https://osu.ppy.sh/users/25260508): 27 maps
+- [OniJAM](https://osu.ppy.sh/users/961752): 27 maps
+- [Parachor](https://osu.ppy.sh/users/5241655): 27 maps
+- [Pata-Mon](https://osu.ppy.sh/users/12756920): 27 maps
+- [phonic](https://osu.ppy.sh/users/550523): 27 maps
+- [Pope Gadget](https://osu.ppy.sh/users/2288341): 27 maps
+- [Quilt](https://osu.ppy.sh/users/352740): 27 maps
+- [rEdo](https://osu.ppy.sh/users/49329): 27 maps
+- [Remilie](https://osu.ppy.sh/users/7716455): 27 maps
+- [Reyi](https://osu.ppy.sh/users/13385865): 27 maps
+- [Rinzler](https://osu.ppy.sh/users/2133381): 27 maps
+- [SadEgg](https://osu.ppy.sh/users/10278243): 27 maps
+- [Sunny Holic](https://osu.ppy.sh/users/297086): 27 maps
+- [TasseDeThe](https://osu.ppy.sh/users/18254365): 27 maps
+- [Timevid](https://osu.ppy.sh/users/9125335): 27 maps
+- [Tuffiii](https://osu.ppy.sh/users/8531410): 27 maps
+- [- Clubber -](https://osu.ppy.sh/users/12905443): 26 maps
+- [-Mercury-](https://osu.ppy.sh/users/11905309): 26 maps
+- [-Ryuji-](https://osu.ppy.sh/users/18603653): 26 maps
+- [\[Crz\]Rachel](https://osu.ppy.sh/users/8369409): 26 maps
+- [\[HR\]RalseiMania](https://osu.ppy.sh/users/27620293): 26 maps
+- [\[Ping\]](https://osu.ppy.sh/users/6291395): 26 maps
+- [Agent_James](https://osu.ppy.sh/users/7989003): 26 maps
+- [ak74qbz95xm8](https://osu.ppy.sh/users/1231762): 26 maps
+- [Akiyama Riemyo](https://osu.ppy.sh/users/2998491): 26 maps
+- [Aldwych](https://osu.ppy.sh/users/1416484): 26 maps
+- [animask](https://osu.ppy.sh/users/42460): 26 maps
+- [Another Flower](https://osu.ppy.sh/users/6854920): 26 maps
+- [Antares-](https://osu.ppy.sh/users/2194763): 26 maps
+- [applerss](https://osu.ppy.sh/users/983349): 26 maps
+- [AstralXynsm](https://osu.ppy.sh/users/16022233): 26 maps
+- [backstep](https://osu.ppy.sh/users/161091): 26 maps
+- [ccbp](https://osu.ppy.sh/users/145343): 26 maps
+- [Chitanda Eru](https://osu.ppy.sh/users/10004804): 26 maps
+- [Consified](https://osu.ppy.sh/users/6502903): 26 maps
+- [ConsumerOfBean](https://osu.ppy.sh/users/6293158): 26 maps
+- [CoroQuetz](https://osu.ppy.sh/users/499843): 26 maps
+- [CrayZeei](https://osu.ppy.sh/users/10625447): 26 maps
+- [Dabbe_01](https://osu.ppy.sh/users/12172073): 26 maps
+- [DivineJudas](https://osu.ppy.sh/users/17610080): 26 maps
+- [Feb](https://osu.ppy.sh/users/4571914): 26 maps
+- [flvxify](https://osu.ppy.sh/users/17698463): 26 maps
+- [Gillstar](https://osu.ppy.sh/users/7948210): 26 maps
+- [Hiicantpk](https://osu.ppy.sh/users/2065771): 26 maps
+- [K2J](https://osu.ppy.sh/users/2316): 26 maps
+- [katacheh](https://osu.ppy.sh/users/6651672): 26 maps
+- [Katsuri](https://osu.ppy.sh/users/701726): 26 maps
+- [KDS](https://osu.ppy.sh/users/257977): 26 maps
+- [Laquarius](https://osu.ppy.sh/users/18319978): 26 maps
+- [Li Syaoran](https://osu.ppy.sh/users/12241690): 26 maps
+- [M i X](https://osu.ppy.sh/users/7160660): 26 maps
+- [MeowUsername](https://osu.ppy.sh/users/13241584): 26 maps
+- [Mew](https://osu.ppy.sh/users/2345156): 26 maps
+- [nananass](https://osu.ppy.sh/users/7231722): 26 maps
+- [Nekomata](https://osu.ppy.sh/users/3748189): 26 maps
+- [Nokris](https://osu.ppy.sh/users/5960077): 26 maps
+- [otudou](https://osu.ppy.sh/users/15839554): 26 maps
+- [Pappy](https://osu.ppy.sh/users/3080783): 26 maps
+- [Pururut](https://osu.ppy.sh/users/1480622): 26 maps
+- [Reed_405](https://osu.ppy.sh/users/9965069): 26 maps
+- [roria](https://osu.ppy.sh/users/16784607): 26 maps
+- [Seitora](https://osu.ppy.sh/users/18473578): 26 maps
+- [Sellenite](https://osu.ppy.sh/users/3364931): 26 maps
+- [Senritsu](https://osu.ppy.sh/users/1165368): 26 maps
+- [sing216](https://osu.ppy.sh/users/6096445): 26 maps
+- [sionKotori](https://osu.ppy.sh/users/1083407): 26 maps
+- [SK_la](https://osu.ppy.sh/users/6601796): 26 maps
+- [SudoKu37](https://osu.ppy.sh/users/19926884): 26 maps
+- [supergarlic](https://osu.ppy.sh/users/10466): 26 maps
+- [SurfChu85](https://osu.ppy.sh/users/4469895): 26 maps
+- [Tachibana Gekka](https://osu.ppy.sh/users/4363530): 26 maps
+- [terametis](https://osu.ppy.sh/users/102152): 26 maps
+- [ThunderBird2678](https://osu.ppy.sh/users/3388082): 26 maps
+- [traqqy](https://osu.ppy.sh/users/13438435): 26 maps
+- [trollocat](https://osu.ppy.sh/users/9228032): 26 maps
+- [Ultimate](https://osu.ppy.sh/users/53940): 26 maps
+- [Vanity8](https://osu.ppy.sh/users/12029122): 26 maps
+- [Yuzu-](https://osu.ppy.sh/users/3003978): 26 maps
+- [Zyzyx](https://osu.ppy.sh/users/2888013): 26 maps
+- [-Waterlemon](https://osu.ppy.sh/users/17100083): 25 maps
+- [\[Kamiya\]](https://osu.ppy.sh/users/2139130): 25 maps
+- [_Misti](https://osu.ppy.sh/users/10605929): 25 maps
+- [Akareh](https://osu.ppy.sh/users/275450): 25 maps
+- [AliomLoung](https://osu.ppy.sh/users/1211748): 25 maps
+- [Ancelysia](https://osu.ppy.sh/users/7118575): 25 maps
+- [artcore](https://osu.ppy.sh/users/9713839): 25 maps
+- [atlas-](https://osu.ppy.sh/users/9074780): 25 maps
+- [bolobolo123](https://osu.ppy.sh/users/11364455): 25 maps
+- [Catch The Beat](https://osu.ppy.sh/users/1252928): 25 maps
+- [cesc](https://osu.ppy.sh/users/22684): 25 maps
+- [Claren](https://osu.ppy.sh/users/9362562): 25 maps
+- [Coryn](https://osu.ppy.sh/users/2828556): 25 maps
+- [DawnII](https://osu.ppy.sh/users/8399): 25 maps
+- [epic man 2](https://osu.ppy.sh/users/14566000): 25 maps
+- [fedora](https://osu.ppy.sh/users/11016828): 25 maps
+- [Feiri](https://osu.ppy.sh/users/3214844): 25 maps
+- [Fisky](https://osu.ppy.sh/users/8352623): 25 maps
+- [Flowziee](https://osu.ppy.sh/users/9205650): 25 maps
+- [girls kissing](https://osu.ppy.sh/users/29429252): 25 maps
+- [Gordon123](https://osu.ppy.sh/users/3806179): 25 maps
+- [growcanine](https://osu.ppy.sh/users/10468512): 25 maps
+- [HanzeR](https://osu.ppy.sh/users/1592447): 25 maps
+- [Ianos](https://osu.ppy.sh/users/9351553): 25 maps
+- [juankristal](https://osu.ppy.sh/users/443656): 25 maps
+- [Jycool](https://osu.ppy.sh/users/1546760): 25 maps
+- [Karai](https://osu.ppy.sh/users/17493476): 25 maps
+- [kiddly](https://osu.ppy.sh/users/16158742): 25 maps
+- [Kine](https://osu.ppy.sh/users/10291667): 25 maps
+- [Krekker](https://osu.ppy.sh/users/8265940): 25 maps
+- [Krimek](https://osu.ppy.sh/users/2345078): 25 maps
+- [krytwal](https://osu.ppy.sh/users/17540374): 25 maps
+- [LeCrazy](https://osu.ppy.sh/users/28272898): 25 maps
+- [Lieselotte](https://osu.ppy.sh/users/1032874): 25 maps
+- [maaagic](https://osu.ppy.sh/users/1170595): 25 maps
+- [maziari1105](https://osu.ppy.sh/users/4469725): 25 maps
+- [Midasmens](https://osu.ppy.sh/users/936631): 25 maps
+- [NEVlR](https://osu.ppy.sh/users/8339126): 25 maps
+- [olc](https://osu.ppy.sh/users/7081160): 25 maps
+- [Orkay](https://osu.ppy.sh/users/9321674): 25 maps
+- [QuadroKiller](https://osu.ppy.sh/users/7552072): 25 maps
+- [Sajinn](https://osu.ppy.sh/users/7858823): 25 maps
+- [Sandpig](https://osu.ppy.sh/users/491754): 25 maps
+- [Sey](https://osu.ppy.sh/users/553656): 25 maps
+- [Sidetail](https://osu.ppy.sh/users/2036217): 25 maps
+- [Skibidi Toilet](https://osu.ppy.sh/users/18782031): 25 maps
+- [Sprixx](https://osu.ppy.sh/users/17076146): 25 maps
+- [StripedGoose](https://osu.ppy.sh/users/4533168): 25 maps
+- [tity](https://osu.ppy.sh/users/12318332): 25 maps
+- [ts8zs](https://osu.ppy.sh/users/838176): 25 maps
+- [Uberzolik](https://osu.ppy.sh/users/1314547): 25 maps
+- [Umo-](https://osu.ppy.sh/users/8228043): 25 maps
+- [ursa](https://osu.ppy.sh/users/321063): 25 maps
+- [Weoweet](https://osu.ppy.sh/users/16861790): 25 maps
+- [Wien Margarete](https://osu.ppy.sh/users/9334812): 25 maps
+- [Woood13](https://osu.ppy.sh/users/14592663): 25 maps
+- [woyouyuyuzheng](https://osu.ppy.sh/users/34186004): 25 maps
+- [y u c a](https://osu.ppy.sh/users/93392): 25 maps
+- [yeeeter](https://osu.ppy.sh/users/15274666): 25 maps
+- [Ylinestra44](https://osu.ppy.sh/users/213961): 25 maps
+- [YunoFanatic](https://osu.ppy.sh/users/2575684): 25 maps
+- [Zweib](https://osu.ppy.sh/users/1211737): 25 maps
+- [-Amia](https://osu.ppy.sh/users/1872936): 24 maps
+- [-Magic-](https://osu.ppy.sh/users/11333236): 24 maps
+- [619](https://osu.ppy.sh/users/6449388): 24 maps
+- [\[Te\]\[Amo\]](https://osu.ppy.sh/users/602695): 24 maps
+- [Alarido](https://osu.ppy.sh/users/1948827): 24 maps
+- [AlexDemon-](https://osu.ppy.sh/users/16253321): 24 maps
+- [apaffy](https://osu.ppy.sh/users/1929729): 24 maps
+- [Baraatje123](https://osu.ppy.sh/users/2533040): 24 maps
+- [ByeForNow](https://osu.ppy.sh/users/7199159): 24 maps
+- [Chirony](https://osu.ppy.sh/users/1686709): 24 maps
+- [Cokii-](https://osu.ppy.sh/users/6760124): 24 maps
+- [Cosmolade](https://osu.ppy.sh/users/2172778): 24 maps
+- [danissima](https://osu.ppy.sh/users/7164546): 24 maps
+- [DaRRi MIx](https://osu.ppy.sh/users/60294): 24 maps
+- [DoKoLP](https://osu.ppy.sh/users/537084): 24 maps
+- [Embo](https://osu.ppy.sh/users/10045409): 24 maps
+- [Eunie](https://osu.ppy.sh/users/24092731): 24 maps
+- [Frill](https://osu.ppy.sh/users/290738): 24 maps
+- [Hayakou](https://osu.ppy.sh/users/21180640): 24 maps
+- [HinagikuKatsura](https://osu.ppy.sh/users/2760619): 24 maps
+- [Huzz](https://osu.ppy.sh/users/12479389): 24 maps
+- [Hyper Stream](https://osu.ppy.sh/users/2238637): 24 maps
+- [indyinyou](https://osu.ppy.sh/users/126664): 24 maps
+- [jacky10186](https://osu.ppy.sh/users/3167864): 24 maps
+- [Kei](https://osu.ppy.sh/users/346677): 24 maps
+- [Kinshara](https://osu.ppy.sh/users/3552507): 24 maps
+- [Kitsuneko](https://osu.ppy.sh/users/384802): 24 maps
+- [Klee_fs](https://osu.ppy.sh/users/11590982): 24 maps
+- [LimeTwist](https://osu.ppy.sh/users/13097881): 24 maps
+- [lovely_hyahya](https://osu.ppy.sh/users/10318380): 24 maps
+- [lovhin456](https://osu.ppy.sh/users/55096): 24 maps
+- [Mage](https://osu.ppy.sh/users/5527957): 24 maps
+- [MCPXiaoBai](https://osu.ppy.sh/users/11259611): 24 maps
+- [MeAqua tete](https://osu.ppy.sh/users/16000731): 24 maps
+- [Mejiro Dober](https://osu.ppy.sh/users/19425672): 24 maps
+- [MeLLoN](https://osu.ppy.sh/users/133783): 24 maps
+- [Melt](https://osu.ppy.sh/users/836434): 24 maps
+- [murutattack](https://osu.ppy.sh/users/4480237): 24 maps
+- [Naverlyn](https://osu.ppy.sh/users/14324722): 24 maps
+- [Nexy](https://osu.ppy.sh/users/57526): 24 maps
+- [Niko-nyan](https://osu.ppy.sh/users/906991): 24 maps
+- [Nozuchi](https://osu.ppy.sh/users/5858447): 24 maps
+- [PantyDev](https://osu.ppy.sh/users/5420543): 24 maps
+- [Qiyana](https://osu.ppy.sh/users/4272879): 24 maps
+- [Red Riding Hood](https://osu.ppy.sh/users/8050850): 24 maps
+- [roxkyuubiforever](https://osu.ppy.sh/users/40981): 24 maps
+- [rustbell](https://osu.ppy.sh/users/3072921): 24 maps
+- [Ryuukan Ameri](https://osu.ppy.sh/users/8260206): 24 maps
+- [Serafeim](https://osu.ppy.sh/users/14165931): 24 maps
+- [Seulgi](https://osu.ppy.sh/users/4918394): 24 maps
+- [Sharkie](https://osu.ppy.sh/users/4349223): 24 maps
+- [Shyotamaze](https://osu.ppy.sh/users/5306970): 24 maps
+- [Silicosis 2](https://osu.ppy.sh/users/18560307): 24 maps
+- [Sir Minelli](https://osu.ppy.sh/users/39872): 24 maps
+- [snowball112](https://osu.ppy.sh/users/2350722): 24 maps
+- [Starry-](https://osu.ppy.sh/users/2166199): 24 maps
+- [Sunazuka Akira](https://osu.ppy.sh/users/8846632): 24 maps
+- [sytho](https://osu.ppy.sh/users/10374819): 24 maps
+- [taku](https://osu.ppy.sh/users/684433): 24 maps
+- [Thite](https://osu.ppy.sh/users/306700): 24 maps
+- [Toyosaki Aki](https://osu.ppy.sh/users/4044376): 24 maps
+- [vick](https://osu.ppy.sh/users/4729546): 24 maps
+- [Whulf](https://osu.ppy.sh/users/11601107): 24 maps
+- [Y O U T A](https://osu.ppy.sh/users/4909860): 24 maps
+- [Zare](https://osu.ppy.sh/users/1437117): 24 maps
+- [Zawajiro](https://osu.ppy.sh/users/15082028): 24 maps
+- [- Aries -](https://osu.ppy.sh/users/6639880): 23 maps
+- [-Askel-](https://osu.ppy.sh/users/14262323): 23 maps
+- [-Doodle](https://osu.ppy.sh/users/12337329): 23 maps
+- [-NeBu-](https://osu.ppy.sh/users/4099626): 23 maps
+- [477](https://osu.ppy.sh/users/12228085): 23 maps
+- [77hina](https://osu.ppy.sh/users/38544129): 23 maps
+- [\[Akito\]](https://osu.ppy.sh/users/2582058): 23 maps
+- [\[GS\]hina](https://osu.ppy.sh/users/20040607): 23 maps
+- [An64fan](https://osu.ppy.sh/users/38836): 23 maps
+- [Asa Kazato](https://osu.ppy.sh/users/13547767): 23 maps
+- [Ash](https://osu.ppy.sh/users/11593): 23 maps
+- [bgm16](https://osu.ppy.sh/users/11476143): 23 maps
+- [biemote](https://osu.ppy.sh/users/799606): 23 maps
+- [bigfrog](https://osu.ppy.sh/users/1149962): 23 maps
+- [biwako](https://osu.ppy.sh/users/579512): 23 maps
+- [Bonzi](https://osu.ppy.sh/users/1313969): 23 maps
+- [ceytnot](https://osu.ppy.sh/users/17040639): 23 maps
+- [Chalwa](https://osu.ppy.sh/users/4826159): 23 maps
+- [Cheesecake](https://osu.ppy.sh/users/3700647): 23 maps
+- [Cyclone](https://osu.ppy.sh/users/18589): 23 maps
+- [DEtermination21](https://osu.ppy.sh/users/17741163): 23 maps
+- [Dika312](https://osu.ppy.sh/users/741613): 23 maps
+- [Donpa-chan](https://osu.ppy.sh/users/31885922): 23 maps
+- [Duckys](https://osu.ppy.sh/users/28845808): 23 maps
+- [Emiru](https://osu.ppy.sh/users/3306180): 23 maps
+- [Emre1504](https://osu.ppy.sh/users/13392709): 23 maps
+- [enri](https://osu.ppy.sh/users/8640970): 23 maps
+- [EpicDisaster](https://osu.ppy.sh/users/18480245): 23 maps
+- [erlinadewi-](https://osu.ppy.sh/users/3655315): 23 maps
+- [f0012979](https://osu.ppy.sh/users/12143): 23 maps
+- [FunnyA](https://osu.ppy.sh/users/8239380): 23 maps
+- [GlaZe](https://osu.ppy.sh/users/8009626): 23 maps
+- [Grimbow](https://osu.ppy.sh/users/1387762): 23 maps
+- [haha5957](https://osu.ppy.sh/users/412787): 23 maps
+- [imariL](https://osu.ppy.sh/users/685079): 23 maps
+- [Jayblue](https://osu.ppy.sh/users/19618924): 23 maps
+- [Kiarah](https://osu.ppy.sh/users/8260550): 23 maps
+- [KRZY](https://osu.ppy.sh/users/114017): 23 maps
+- [Liiraye](https://osu.ppy.sh/users/1280641): 23 maps
+- [Lime717](https://osu.ppy.sh/users/7918664): 23 maps
+- [LostCool](https://osu.ppy.sh/users/766374): 23 maps
+- [Mazuki](https://osu.ppy.sh/users/15208771): 23 maps
+- [midwest](https://osu.ppy.sh/users/29873531): 23 maps
+- [MinuteMaid](https://osu.ppy.sh/users/18649304): 23 maps
+- [Mystyk](https://osu.ppy.sh/users/930165): 23 maps
+- [NaPiii_](https://osu.ppy.sh/users/9849451): 23 maps
+- [Nene Sakura](https://osu.ppy.sh/users/6701104): 23 maps
+- [Night Mare](https://osu.ppy.sh/users/11370251): 23 maps
+- [NiniDialga](https://osu.ppy.sh/users/14870723): 23 maps
+- [Nlxus](https://osu.ppy.sh/users/20930368): 23 maps
+- [NOT A WEEB](https://osu.ppy.sh/users/4998118): 23 maps
+- [original3s](https://osu.ppy.sh/users/15022846): 23 maps
+- [Patchouli](https://osu.ppy.sh/users/137168): 23 maps
+- [pimpG](https://osu.ppy.sh/users/328615): 23 maps
+- [Ryuusei Aika](https://osu.ppy.sh/users/6184386): 23 maps
+- [S a n d](https://osu.ppy.sh/users/676578): 23 maps
+- [Sakura Hana](https://osu.ppy.sh/users/289422): 23 maps
+- [SB Rookie](https://osu.ppy.sh/users/10659264): 23 maps
+- [sendol](https://osu.ppy.sh/users/4433058): 23 maps
+- [Sieu Phan Dong](https://osu.ppy.sh/users/9863870): 23 maps
+- [Skalim](https://osu.ppy.sh/users/2225008): 23 maps
+- [soncak](https://osu.ppy.sh/users/3866821): 23 maps
+- [Strawberry](https://osu.ppy.sh/users/519978): 23 maps
+- [Vaf](https://osu.ppy.sh/users/12589048): 23 maps
+- [Whithard](https://osu.ppy.sh/users/24552396): 23 maps
+- [XDerbyX](https://osu.ppy.sh/users/7326238): 23 maps
+- [YeLing](https://osu.ppy.sh/users/14726718): 23 maps
+- [YeongSeok](https://osu.ppy.sh/users/13471105): 23 maps
+- [yukenao](https://osu.ppy.sh/users/34274689): 23 maps
+- [Zelos](https://osu.ppy.sh/users/347691): 23 maps
+- [- AzRaeL -](https://osu.ppy.sh/users/10027577): 22 maps
+- [-xNaCLx-](https://osu.ppy.sh/users/1530993): 22 maps
+- [aceticke](https://osu.ppy.sh/users/8838763): 22 maps
+- [Aia](https://osu.ppy.sh/users/3492472): 22 maps
+- [Akemi_Homura](https://osu.ppy.sh/users/707980): 22 maps
+- [AnreFM](https://osu.ppy.sh/users/1895678): 22 maps
+- [AquaTC](https://osu.ppy.sh/users/24490429): 22 maps
+- [aspen](https://osu.ppy.sh/users/17707250): 22 maps
+- [ayel](https://osu.ppy.sh/users/10645649): 22 maps
+- [Bariton](https://osu.ppy.sh/users/2026274): 22 maps
+- [Bonesnake](https://osu.ppy.sh/users/2592): 22 maps
+- [Booliix](https://osu.ppy.sh/users/17516640): 22 maps
+- [Chocopikel](https://osu.ppy.sh/users/382840): 22 maps
+- [CSLM](https://osu.ppy.sh/users/2675027): 22 maps
+- [Dahcreeper](https://osu.ppy.sh/users/6926006): 22 maps
+- [DMK7](https://osu.ppy.sh/users/13066283): 22 maps
+- [Elly-chan](https://osu.ppy.sh/users/660622): 22 maps
+- [eyup](https://osu.ppy.sh/users/88): 22 maps
+- [FCL](https://osu.ppy.sh/users/6110111): 22 maps
+- [Genocide](https://osu.ppy.sh/users/2479487): 22 maps
+- [GimBab](https://osu.ppy.sh/users/3141964): 22 maps
+- [girls kissing](https://osu.ppy.sh/users/10060797): 22 maps
+- [Guilhermeziat](https://osu.ppy.sh/users/3661387): 22 maps
+- [Holoaz](https://osu.ppy.sh/users/199540): 22 maps
+- [Hoshikuz](https://osu.ppy.sh/users/9892196): 22 maps
+- [Janpai](https://osu.ppy.sh/users/6204933): 22 maps
+- [jmaeshawn](https://osu.ppy.sh/users/9018): 22 maps
+- [Koxiuuu](https://osu.ppy.sh/users/9079969): 22 maps
+- [Lalarun](https://osu.ppy.sh/users/177045): 22 maps
+- [law38204](https://osu.ppy.sh/users/10927256): 22 maps
+- [Logic Agent](https://osu.ppy.sh/users/6341262): 22 maps
+- [Mahiru Shiina](https://osu.ppy.sh/users/13866023): 22 maps
+- [Mak Kau Hijau](https://osu.ppy.sh/users/3556629): 22 maps
+- [mex1337](https://osu.ppy.sh/users/14710618): 22 maps
+- [Mikurio](https://osu.ppy.sh/users/10734140): 22 maps
+- [neko ds](https://osu.ppy.sh/users/4688735): 22 maps
+- [Net0](https://osu.ppy.sh/users/4077912): 22 maps
+- [Nevo](https://osu.ppy.sh/users/3937810): 22 maps
+- [Noi Komazawa](https://osu.ppy.sh/users/13893348): 22 maps
+- [Onta_Bekasi](https://osu.ppy.sh/users/8677684): 22 maps
+- [Oracle](https://osu.ppy.sh/users/1504456): 22 maps
+- [Parachute](https://osu.ppy.sh/users/1175275): 22 maps
+- [Rakuen](https://osu.ppy.sh/users/2427693): 22 maps
+- [Realazy](https://osu.ppy.sh/users/4477199): 22 maps
+- [RepL4y](https://osu.ppy.sh/users/1974797): 22 maps
+- [Rizen](https://osu.ppy.sh/users/3277244): 22 maps
+- [Rohit6](https://osu.ppy.sh/users/3206945): 22 maps
+- [S h i o n](https://osu.ppy.sh/users/439845): 22 maps
+- [Salty Mermaid](https://osu.ppy.sh/users/9037365): 22 maps
+- [Side](https://osu.ppy.sh/users/3442339): 22 maps
+- [Sillot](https://osu.ppy.sh/users/29716889): 22 maps
+- [Sillyp](https://osu.ppy.sh/users/4556538): 22 maps
+- [tano c enjoyer](https://osu.ppy.sh/users/11278761): 22 maps
+- [Teta](https://osu.ppy.sh/users/93813): 22 maps
+- [thiev](https://osu.ppy.sh/users/1028922): 22 maps
+- [Ticy](https://osu.ppy.sh/users/15142530): 22 maps
+- [Tsukani](https://osu.ppy.sh/users/5146144): 22 maps
+- [U1d](https://osu.ppy.sh/users/10125072): 22 maps
+- [Urition](https://osu.ppy.sh/users/19111992): 22 maps
+- [Weber](https://osu.ppy.sh/users/6410432): 22 maps
+- [xfraczynho](https://osu.ppy.sh/users/2192669): 22 maps
+- [Yoshimaro](https://osu.ppy.sh/users/3823413): 22 maps
+- [Zuid-Afrikaan](https://osu.ppy.sh/users/29282944): 22 maps
+- [-Amia-](https://osu.ppy.sh/users/12803843): 21 maps
+- [-Kori](https://osu.ppy.sh/users/12490530): 21 maps
+- [8230](https://osu.ppy.sh/users/9950563): 21 maps
+- [\[Mahua\]](https://osu.ppy.sh/users/568761): 21 maps
+- [_Destiny](https://osu.ppy.sh/users/16345483): 21 maps
+- [Alty](https://osu.ppy.sh/users/16407988): 21 maps
+- [Amon-](https://osu.ppy.sh/users/18161041): 21 maps
+- [Autumn](https://osu.ppy.sh/users/1177149): 21 maps
+- [Ayu](https://osu.ppy.sh/users/1267151): 21 maps
+- [BeautifulKisa](https://osu.ppy.sh/users/10030328): 21 maps
+- [bmin11](https://osu.ppy.sh/users/43468): 21 maps
+- [bonrai](https://osu.ppy.sh/users/13746903): 21 maps
+- [CrumpetFiddler](https://osu.ppy.sh/users/3518705): 21 maps
+- [Dark Accelerator](https://osu.ppy.sh/users/1703474): 21 maps
+- [de_sync](https://osu.ppy.sh/users/13838485): 21 maps
+- [Delta_](https://osu.ppy.sh/users/14272323): 21 maps
+- [dressurf](https://osu.ppy.sh/users/758406): 21 maps
+- [EmPao](https://osu.ppy.sh/users/858254): 21 maps
+- [Eterdesp](https://osu.ppy.sh/users/11436348): 21 maps
+- [Fixxis](https://osu.ppy.sh/users/10676118): 21 maps
+- [Fuccho](https://osu.ppy.sh/users/3053382): 21 maps
+- [GalenTori](https://osu.ppy.sh/users/5057420): 21 maps
+- [gzdongsheng](https://osu.ppy.sh/users/8660315): 21 maps
+- [Homura-](https://osu.ppy.sh/users/482120): 21 maps
+- [JarvisGaming](https://osu.ppy.sh/users/8601048): 21 maps
+- [KinomiCandy](https://osu.ppy.sh/users/375143): 21 maps
+- [kitafuma](https://osu.ppy.sh/users/8987606): 21 maps
+- [kodama](https://osu.ppy.sh/users/8382196): 21 maps
+- [Ksardas](https://osu.ppy.sh/users/6115007): 21 maps
+- [Kyshi](https://osu.ppy.sh/users/18425405): 21 maps
+- [MapRequester](https://osu.ppy.sh/users/6969823): 21 maps
+- [Matma Rex](https://osu.ppy.sh/users/83268): 21 maps
+- [Melons](https://osu.ppy.sh/users/12049607): 21 maps
+- [My Angel Kazuha](https://osu.ppy.sh/users/14438960): 21 maps
+- [namriee](https://osu.ppy.sh/users/15762036): 21 maps
+- [NekuMagetsu](https://osu.ppy.sh/users/4937690): 21 maps
+- [nowsmart](https://osu.ppy.sh/users/1935034): 21 maps
+- [Nozdormu](https://osu.ppy.sh/users/7169208): 21 maps
+- [oTwinkle](https://osu.ppy.sh/users/15095654): 21 maps
+- [Poggers](https://osu.ppy.sh/users/14142110): 21 maps
+- [PORTTAYER](https://osu.ppy.sh/users/8790200): 21 maps
+- [Pyo](https://osu.ppy.sh/users/6641784): 21 maps
+- [QwertYui345](https://osu.ppy.sh/users/34901103): 21 maps
+- [Reikosaka](https://osu.ppy.sh/users/1814885): 21 maps
+- [reychurd](https://osu.ppy.sh/users/13547798): 21 maps
+- [rickyboi](https://osu.ppy.sh/users/45036): 21 maps
+- [roxorotto](https://osu.ppy.sh/users/17307654): 21 maps
+- [RTrigger](https://osu.ppy.sh/users/25308131): 21 maps
+- [ruka](https://osu.ppy.sh/users/6117525): 21 maps
+- [Ryxliee](https://osu.ppy.sh/users/11642599): 21 maps
+- [Sakisagee](https://osu.ppy.sh/users/9938020): 21 maps
+- [Servatory](https://osu.ppy.sh/users/4013317): 21 maps
+- [Sharu](https://osu.ppy.sh/users/5597639): 21 maps
+- [Sky_Demon](https://osu.ppy.sh/users/1542713): 21 maps
+- [SrSkyPlayer](https://osu.ppy.sh/users/3860376): 21 maps
+- [Stratos](https://osu.ppy.sh/users/8910688): 21 maps
+- [Sun Rainbow](https://osu.ppy.sh/users/648885): 21 maps
+- [The 08 team_Bourdon](https://osu.ppy.sh/users/275686): 21 maps
+- [TheSea](https://osu.ppy.sh/users/10461699): 21 maps
+- [Toumei Dragon](https://osu.ppy.sh/users/6673830): 21 maps
+- [Urghi](https://osu.ppy.sh/users/12445673): 21 maps
+- [VanMoNky](https://osu.ppy.sh/users/117865): 21 maps
+- [Ventilo le vrai](https://osu.ppy.sh/users/13661408): 21 maps
+- [Vyassel](https://osu.ppy.sh/users/14450486): 21 maps
+- [wa_](https://osu.ppy.sh/users/1572001): 21 maps
+- [xBomb72](https://osu.ppy.sh/users/7688476): 21 maps
+- [yanlu](https://osu.ppy.sh/users/567153): 21 maps
+- [YellowManul](https://osu.ppy.sh/users/614413): 21 maps
+- [Yoshino-Sakura](https://osu.ppy.sh/users/649494): 21 maps
+- [yurishe](https://osu.ppy.sh/users/14890963): 21 maps
+- [zigizigiefe](https://osu.ppy.sh/users/2463434): 21 maps
+- [ZirconEscalus](https://osu.ppy.sh/users/13364553): 21 maps
+- [- Magic Girl -](https://osu.ppy.sh/users/3095784): 20 maps
+- [-Arche](https://osu.ppy.sh/users/5352689): 20 maps
+- [-Links](https://osu.ppy.sh/users/10804237): 20 maps
+- [\[Crz\]FolAH1217](https://osu.ppy.sh/users/6232458): 20 maps
+- [\[TCD\]SnowyCutie](https://osu.ppy.sh/users/26853034): 20 maps
+- [a night parrot](https://osu.ppy.sh/users/8395155): 20 maps
+- [A-40](https://osu.ppy.sh/users/14510301): 20 maps
+- [arien666](https://osu.ppy.sh/users/224280): 20 maps
+- [AsuKow](https://osu.ppy.sh/users/7743935): 20 maps
+- [Benzopirene](https://osu.ppy.sh/users/1887068): 20 maps
+- [Briesmas](https://osu.ppy.sh/users/2865172): 20 maps
+- [Buster](https://osu.ppy.sh/users/8208277): 20 maps
+- [casperisapotato](https://osu.ppy.sh/users/15971098): 20 maps
+- [CatzerTM](https://osu.ppy.sh/users/11626462): 20 maps
+- [CrewK](https://osu.ppy.sh/users/11488604): 20 maps
+- [darrihuka](https://osu.ppy.sh/users/20855): 20 maps
+- [Ducky-](https://osu.ppy.sh/users/8705545): 20 maps
+- [Exote](https://osu.ppy.sh/users/2528415): 20 maps
+- [FCL](https://osu.ppy.sh/users/3411824): 20 maps
+- [fujinn](https://osu.ppy.sh/users/11221442): 20 maps
+- [G G G G G](https://osu.ppy.sh/users/11294546): 20 maps
+- [G1NYA](https://osu.ppy.sh/users/31767575): 20 maps
+- [gogozzzx](https://osu.ppy.sh/users/4556901): 20 maps
+- [Halgoh](https://osu.ppy.sh/users/4109923): 20 maps
+- [Hpocks](https://osu.ppy.sh/users/5816501): 20 maps
+- [Jacob](https://osu.ppy.sh/users/976963): 20 maps
+- [Janko](https://osu.ppy.sh/users/2424823): 20 maps
+- [JJburstOwO](https://osu.ppy.sh/users/1776055): 20 maps
+- [Jusenkyo](https://osu.ppy.sh/users/1237535): 20 maps
+- [kasumi99](https://osu.ppy.sh/users/13191908): 20 maps
+- [Kodora](https://osu.ppy.sh/users/8596): 20 maps
+- [Kokoro Natsume](https://osu.ppy.sh/users/17685407): 20 maps
+- [lthefuryl](https://osu.ppy.sh/users/36222): 20 maps
+- [Lulu-](https://osu.ppy.sh/users/4201715): 20 maps
+- [Madoka Ayukawa](https://osu.ppy.sh/users/1595221): 20 maps
+- [Maneh](https://osu.ppy.sh/users/5179995): 20 maps
+- [mirac1e_xf](https://osu.ppy.sh/users/14938264): 20 maps
+- [Mirea](https://osu.ppy.sh/users/8404646): 20 maps
+- [Narrative](https://osu.ppy.sh/users/9772095): 20 maps
+- [Nyan](https://osu.ppy.sh/users/36102): 20 maps
+- [OneShotFox](https://osu.ppy.sh/users/8840398): 20 maps
+- [Oui](https://osu.ppy.sh/users/5538419): 20 maps
+- [Pizza69](https://osu.ppy.sh/users/25285704): 20 maps
+- [POCARI SWEAT](https://osu.ppy.sh/users/5082685): 20 maps
+- [regenz](https://osu.ppy.sh/users/204190): 20 maps
+- [Reyzra](https://osu.ppy.sh/users/2684831): 20 maps
+- [rezoons](https://osu.ppy.sh/users/1893035): 20 maps
+- [RoseusJaeger](https://osu.ppy.sh/users/6709840): 20 maps
+- [Rue](https://osu.ppy.sh/users/417551): 20 maps
+- [Scritshell](https://osu.ppy.sh/users/18525126): 20 maps
+- [Share](https://osu.ppy.sh/users/21345722): 20 maps
+- [Shinde](https://osu.ppy.sh/users/103282): 20 maps
+- [skwql](https://osu.ppy.sh/users/10348768): 20 maps
+- [Snaggletooth](https://osu.ppy.sh/users/2087439): 20 maps
+- [Stjpa](https://osu.ppy.sh/users/2954693): 20 maps
+- [StrengeMistake](https://osu.ppy.sh/users/10874984): 20 maps
+- [subahibi](https://osu.ppy.sh/users/10627594): 20 maps
+- [Superboygamer](https://osu.ppy.sh/users/16531365): 20 maps
+- [Time Freeze](https://osu.ppy.sh/users/8092686): 20 maps
+- [Tokiwa Kano](https://osu.ppy.sh/users/8038420): 20 maps
+- [vanucik](https://osu.ppy.sh/users/5407943): 20 maps
+- [Vincs](https://osu.ppy.sh/users/2026299): 20 maps
+- [vipto](https://osu.ppy.sh/users/838877): 20 maps
+- [Vivien](https://osu.ppy.sh/users/15250472): 20 maps
+- [wanhyrzh](https://osu.ppy.sh/users/223168): 20 maps
+- [Xay](https://osu.ppy.sh/users/961417): 20 maps
+- [yahweh](https://osu.ppy.sh/users/10465260): 20 maps
+- [Youru](https://osu.ppy.sh/users/16808089): 20 maps
+- [-koreangod1111](https://osu.ppy.sh/users/18750002): 19 maps
+- [-Nanako-](https://osu.ppy.sh/users/7483636): 19 maps
+- [3mplify](https://osu.ppy.sh/users/5688171): 19 maps
+- [\[DBF\]](https://osu.ppy.sh/users/61866): 19 maps
+- [\]o\[](https://osu.ppy.sh/users/16740086): 19 maps
+- [aeoliancarp](https://osu.ppy.sh/users/1027529): 19 maps
+- [Arusha Shuna](https://osu.ppy.sh/users/155648): 19 maps
+- [Aste-](https://osu.ppy.sh/users/4915137): 19 maps
+- [avira0922](https://osu.ppy.sh/users/7114): 19 maps
+- [BlueberrySansy](https://osu.ppy.sh/users/6221188): 19 maps
+- [cev](https://osu.ppy.sh/users/22942234): 19 maps
+- [chapter](https://osu.ppy.sh/users/12362243): 19 maps
+- [Chromasia](https://osu.ppy.sh/users/7306251): 19 maps
+- [Cilvery](https://osu.ppy.sh/users/855713): 19 maps
+- [Creeperbrine303](https://osu.ppy.sh/users/22515524): 19 maps
+- [Daanny](https://osu.ppy.sh/users/7183087): 19 maps
+- [Dainesl](https://osu.ppy.sh/users/1588551): 19 maps
+- [DakkyChan](https://osu.ppy.sh/users/2107017): 19 maps
+- [dksslqj](https://osu.ppy.sh/users/194653): 19 maps
+- [Dr Manhattan](https://osu.ppy.sh/users/18227942): 19 maps
+- [eLtigreXXx](https://osu.ppy.sh/users/805629): 19 maps
+- [Everest Hope](https://osu.ppy.sh/users/3750651): 19 maps
+- [Eways](https://osu.ppy.sh/users/11376058): 19 maps
+- [Fanboyyou](https://osu.ppy.sh/users/6867974): 19 maps
+- [farq](https://osu.ppy.sh/users/25780921): 19 maps
+- [FinnaDie](https://osu.ppy.sh/users/13626241): 19 maps
+- [Frostings](https://osu.ppy.sh/users/2652543): 19 maps
+- [game rock](https://osu.ppy.sh/users/547882): 19 maps
+- [h3k1ru](https://osu.ppy.sh/users/291211): 19 maps
+- [Hana Hayashi](https://osu.ppy.sh/users/4601806): 19 maps
+- [Hanyuu](https://osu.ppy.sh/users/73480): 19 maps
+- [hoku](https://osu.ppy.sh/users/9503098): 19 maps
+- [ikari_kyon](https://osu.ppy.sh/users/348714): 19 maps
+- [Judge1st](https://osu.ppy.sh/users/10610737): 19 maps
+- [kerupt](https://osu.ppy.sh/users/4398740): 19 maps
+- [kino77](https://osu.ppy.sh/users/77221): 19 maps
+- [KogumaX](https://osu.ppy.sh/users/525262): 19 maps
+- [kuuti](https://osu.ppy.sh/users/11756000): 19 maps
+- [lazurie](https://osu.ppy.sh/users/11899559): 19 maps
+- [Lightin](https://osu.ppy.sh/users/7595619): 19 maps
+- [MaestroSplinter](https://osu.ppy.sh/users/6707918): 19 maps
+- [Mako Sakata](https://osu.ppy.sh/users/1843939): 19 maps
+- [Marcialus](https://osu.ppy.sh/users/19306399): 19 maps
+- [MBmasher](https://osu.ppy.sh/users/4498616): 19 maps
+- [Muu-chan](https://osu.ppy.sh/users/4818155): 19 maps
+- [Mysty](https://osu.ppy.sh/users/10210657): 19 maps
+- [Neptunus](https://osu.ppy.sh/users/306018): 19 maps
+- [Neto](https://osu.ppy.sh/users/22704581): 19 maps
+- [nhlx](https://osu.ppy.sh/users/3827077): 19 maps
+- [Norman](https://osu.ppy.sh/users/2393051): 19 maps
+- [osuplayer111](https://osu.ppy.sh/users/343490): 19 maps
+- [Pepti](https://osu.ppy.sh/users/8408065): 19 maps
+- [Primonix](https://osu.ppy.sh/users/7904647): 19 maps
+- [R3aCt10n](https://osu.ppy.sh/users/17020051): 19 maps
+- [ReaL motion](https://osu.ppy.sh/users/2556958): 19 maps
+- [riktoi](https://osu.ppy.sh/users/4940393): 19 maps
+- [Ririchi](https://osu.ppy.sh/users/23016502): 19 maps
+- [S_Saika](https://osu.ppy.sh/users/14242784): 19 maps
+- [Selee](https://osu.ppy.sh/users/261529): 19 maps
+- [Shad0wStar](https://osu.ppy.sh/users/16866460): 19 maps
+- [Slips](https://osu.ppy.sh/users/7438108): 19 maps
+- [Smoothie World](https://osu.ppy.sh/users/1855540): 19 maps
+- [Snow_summer_](https://osu.ppy.sh/users/15037158): 19 maps
+- [Watanabe Akari](https://osu.ppy.sh/users/12201098): 19 maps
+- [Woey](https://osu.ppy.sh/users/3792472): 19 maps
+- [wwwww](https://osu.ppy.sh/users/8434466): 19 maps
+- [xNett](https://osu.ppy.sh/users/4998501): 19 maps
+- [Yuutosan](https://osu.ppy.sh/users/3262914): 19 maps
+- [Zekao](https://osu.ppy.sh/users/7630462): 19 maps
+- [- Ayumi](https://osu.ppy.sh/users/14582975): 18 maps
+- [-Aqua](https://osu.ppy.sh/users/7575461): 18 maps
+- [-Faded-](https://osu.ppy.sh/users/2175201): 18 maps
+- [-PC](https://osu.ppy.sh/users/2916414): 18 maps
+- [1103](https://osu.ppy.sh/users/7306698): 18 maps
+- [\[ Joey \]](https://osu.ppy.sh/users/2693954): 18 maps
+- [\[GraveChaos\]](https://osu.ppy.sh/users/3009472): 18 maps
+- [\[Seo-a\]](https://osu.ppy.sh/users/7222699): 18 maps
+- [_Vex](https://osu.ppy.sh/users/12070518): 18 maps
+- [Aakiha](https://osu.ppy.sh/users/179133): 18 maps
+- [Aikiyo Fuuka](https://osu.ppy.sh/users/5179764): 18 maps
+- [Aix-](https://osu.ppy.sh/users/13952802): 18 maps
+- [Aloda](https://osu.ppy.sh/users/1190127): 18 maps
+- [Amami Yuu](https://osu.ppy.sh/users/19270348): 18 maps
+- [AoiX](https://osu.ppy.sh/users/322004): 18 maps
+- [apoq](https://osu.ppy.sh/users/4349246): 18 maps
+- [App](https://osu.ppy.sh/users/13108233): 18 maps
+- [araran](https://osu.ppy.sh/users/8937198): 18 maps
+- [ArtZone](https://osu.ppy.sh/users/15548034): 18 maps
+- [ArXe](https://osu.ppy.sh/users/14013313): 18 maps
+- [Ascendance](https://osu.ppy.sh/users/4994598): 18 maps
+- [Asgard](https://osu.ppy.sh/users/917786): 18 maps
+- [ASPIRIN](https://osu.ppy.sh/users/6487115): 18 maps
+- [azphyx](https://osu.ppy.sh/users/15137544): 18 maps
+- [Banana](https://osu.ppy.sh/users/551805): 18 maps
+- [beat4you](https://osu.ppy.sh/users/100497): 18 maps
+- [BoatKrab](https://osu.ppy.sh/users/1916181): 18 maps
+- [Cocoyu](https://osu.ppy.sh/users/20101640): 18 maps
+- [CodeS](https://osu.ppy.sh/users/2620107): 18 maps
+- [cosilgam](https://osu.ppy.sh/users/15960747): 18 maps
+- [Defy](https://osu.ppy.sh/users/15428357): 18 maps
+- [den0saur](https://osu.ppy.sh/users/5385151): 18 maps
+- [Dephynia](https://osu.ppy.sh/users/19625186): 18 maps
+- [discode](https://osu.ppy.sh/users/9448273): 18 maps
+- [DrawdeX](https://osu.ppy.sh/users/2228215): 18 maps
+- [DrLou](https://osu.ppy.sh/users/13472706): 18 maps
+- [Edward_Tsui](https://osu.ppy.sh/users/8609627): 18 maps
+- [faxaxaxa](https://osu.ppy.sh/users/11112643): 18 maps
+- [fieryrage](https://osu.ppy.sh/users/4681578): 18 maps
+- [Foreverends](https://osu.ppy.sh/users/968756): 18 maps
+- [FreudeMan](https://osu.ppy.sh/users/15003543): 18 maps
+- [Friggy-chan](https://osu.ppy.sh/users/6306704): 18 maps
+- [Frobe](https://osu.ppy.sh/users/670365): 18 maps
+- [funny](https://osu.ppy.sh/users/8473573): 18 maps
+- [Furely](https://osu.ppy.sh/users/853694): 18 maps
+- [GiNa](https://osu.ppy.sh/users/511286): 18 maps
+- [guro](https://osu.ppy.sh/users/3679326): 18 maps
+- [gyt](https://osu.ppy.sh/users/2296): 18 maps
+- [Haneii](https://osu.ppy.sh/users/197682): 18 maps
+- [Hellzero](https://osu.ppy.sh/users/335784): 18 maps
+- [ilikexd](https://osu.ppy.sh/users/2450614): 18 maps
+- [J1_](https://osu.ppy.sh/users/5918561): 18 maps
+- [kamisamaaa](https://osu.ppy.sh/users/951893): 18 maps
+- [Kardshark](https://osu.ppy.sh/users/4724315): 18 maps
+- [Kazaze](https://osu.ppy.sh/users/4354389): 18 maps
+- [KIA](https://osu.ppy.sh/users/46538): 18 maps
+- [Kimchi Sandwich](https://osu.ppy.sh/users/13567121): 18 maps
+- [Kochiya Sanae](https://osu.ppy.sh/users/395591): 18 maps
+- [KoiSuru_](https://osu.ppy.sh/users/747356): 18 maps
+- [Kuron-kun](https://osu.ppy.sh/users/2697284): 18 maps
+- [Ly_tou](https://osu.ppy.sh/users/24234724): 18 maps
+- [Lyawi](https://osu.ppy.sh/users/5851253): 18 maps
+- [melloe](https://osu.ppy.sh/users/2367616): 18 maps
+- [Momovely](https://osu.ppy.sh/users/1713512): 18 maps
+- [NeonLights](https://osu.ppy.sh/users/5277199): 18 maps
+- [Nimagan](https://osu.ppy.sh/users/2375048): 18 maps
+- [nine19](https://osu.ppy.sh/users/8874115): 18 maps
+- [Nokashi](https://osu.ppy.sh/users/5431196): 18 maps
+- [NotShinta](https://osu.ppy.sh/users/162159): 18 maps
+- [O R 3 0](https://osu.ppy.sh/users/37346656): 18 maps
+- [Pata-Mon](https://osu.ppy.sh/users/15114200): 18 maps
+- [PSPDS Eddie](https://osu.ppy.sh/users/204736): 18 maps
+- [Punnies](https://osu.ppy.sh/users/8700468): 18 maps
+- [R-18](https://osu.ppy.sh/users/4637369): 18 maps
+- [R3m](https://osu.ppy.sh/users/6990066): 18 maps
+- [Rin Desu](https://osu.ppy.sh/users/2466181): 18 maps
+- [Roxas](https://osu.ppy.sh/users/1041833): 18 maps
+- [Rukarioman](https://osu.ppy.sh/users/110372): 18 maps
+- [S o a p](https://osu.ppy.sh/users/1481684): 18 maps
+- [sainoo](https://osu.ppy.sh/users/8715734): 18 maps
+- [Shallty](https://osu.ppy.sh/users/6205471): 18 maps
+- [Skytuna](https://osu.ppy.sh/users/9079936): 18 maps
+- [SspoksS](https://osu.ppy.sh/users/14380867): 18 maps
+- [SteRRuM](https://osu.ppy.sh/users/42585): 18 maps
+- [Sumi Serina](https://osu.ppy.sh/users/21138904): 18 maps
+- [swish](https://osu.ppy.sh/users/71917): 18 maps
+- [Terrapin](https://osu.ppy.sh/users/6477): 18 maps
+- [Uniform](https://osu.ppy.sh/users/14894675): 18 maps
+- [Urushi38](https://osu.ppy.sh/users/1746675): 18 maps
+- [W-108](https://osu.ppy.sh/users/25695490): 18 maps
+- [Wavewy](https://osu.ppy.sh/users/17352850): 18 maps
+- [WORSTPOLACKEU](https://osu.ppy.sh/users/2686293): 18 maps
+- [-Yuzuriha](https://osu.ppy.sh/users/2212938): 17 maps
+- [4lw](https://osu.ppy.sh/users/17640749): 17 maps
+- [\[-Omni-\]](https://osu.ppy.sh/users/24730930): 17 maps
+- [\[\[Pause\]\]](https://osu.ppy.sh/users/9338392): 17 maps
+- [\[Yae\]_Sayana_](https://osu.ppy.sh/users/10989260): 17 maps
+- [_Y u r i_](https://osu.ppy.sh/users/8463274): 17 maps
+- [AcceleratorRUS](https://osu.ppy.sh/users/727012): 17 maps
+- [AgentSieg](https://osu.ppy.sh/users/33646): 17 maps
+- [Alice Margatroid](https://osu.ppy.sh/users/44763): 17 maps
+- [AngelHoney](https://osu.ppy.sh/users/244499): 17 maps
+- [Apricot](https://osu.ppy.sh/users/438547): 17 maps
+- [araragigun](https://osu.ppy.sh/users/3035476): 17 maps
+- [Azer](https://osu.ppy.sh/users/2155578): 17 maps
+- [Betsuto](https://osu.ppy.sh/users/1025207): 17 maps
+- [big chungus](https://osu.ppy.sh/users/9228513): 17 maps
+- [big snag](https://osu.ppy.sh/users/8181420): 17 maps
+- [BilliumMoto](https://osu.ppy.sh/users/3862471): 17 maps
+- [BinFhone](https://osu.ppy.sh/users/8693179): 17 maps
+- [BringoBrango](https://osu.ppy.sh/users/10274043): 17 maps
+- [Dranoel](https://osu.ppy.sh/users/7900): 17 maps
+- [Dreamwalker](https://osu.ppy.sh/users/8946550): 17 maps
+- [EijiKuinbii](https://osu.ppy.sh/users/6270995): 17 maps
+- [Eirene](https://osu.ppy.sh/users/57976): 17 maps
+- [eirrol](https://osu.ppy.sh/users/4271): 17 maps
+- [Firetruck](https://osu.ppy.sh/users/6794612): 17 maps
+- [Gresiu](https://osu.ppy.sh/users/3930357): 17 maps
+- [gwb](https://osu.ppy.sh/users/13216706): 17 maps
+- [HarryOrunitia](https://osu.ppy.sh/users/25425): 17 maps
+- [Herazu](https://osu.ppy.sh/users/19857248): 17 maps
+- [Hyasalia](https://osu.ppy.sh/users/3375004): 17 maps
+- [jieusieu](https://osu.ppy.sh/users/759439): 17 maps
+- [KcHecKa](https://osu.ppy.sh/users/4584427): 17 maps
+- [Kyros_](https://osu.ppy.sh/users/23925029): 17 maps
+- [Lazurent](https://osu.ppy.sh/users/17272017): 17 maps
+- [Le Mirai](https://osu.ppy.sh/users/10279996): 17 maps
+- [Len](https://osu.ppy.sh/users/1218895): 17 maps
+- [LKs](https://osu.ppy.sh/users/152264): 17 maps
+- [Maardhen](https://osu.ppy.sh/users/8855827): 17 maps
+- [Melissa](https://osu.ppy.sh/users/6775507): 17 maps
+- [MILK_16](https://osu.ppy.sh/users/9137627): 17 maps
+- [mineralwater1](https://osu.ppy.sh/users/10573349): 17 maps
+- [My Angel Chen](https://osu.ppy.sh/users/24285111): 17 maps
+- [NachoPiggy](https://osu.ppy.sh/users/95637): 17 maps
+- [Naitsirk](https://osu.ppy.sh/users/8202998): 17 maps
+- [Nitroz](https://osu.ppy.sh/users/5256529): 17 maps
+- [Noctiam](https://osu.ppy.sh/users/4197236): 17 maps
+- [Noffy](https://osu.ppy.sh/users/12613340): 17 maps
+- [OblivioN](https://osu.ppy.sh/users/2262045): 17 maps
+- [Orangeholic](https://osu.ppy.sh/users/808976): 17 maps
+- [Pennek](https://osu.ppy.sh/users/3723742): 17 maps
+- [peppy](https://osu.ppy.sh/users/2): 17 maps
+- [Pink Agate](https://osu.ppy.sh/users/1104066): 17 maps
+- [Pipuuko](https://osu.ppy.sh/users/8446047): 17 maps
+- [Radiownd](https://osu.ppy.sh/users/6792694): 17 maps
+- [Raediaufar](https://osu.ppy.sh/users/5156086): 17 maps
+- [Randomness64](https://osu.ppy.sh/users/11554800): 17 maps
+- [raynald](https://osu.ppy.sh/users/25094413): 17 maps
+- [Riven](https://osu.ppy.sh/users/3638005): 17 maps
+- [S h i a](https://osu.ppy.sh/users/210658): 17 maps
+- [Saemitsu](https://osu.ppy.sh/users/14262789): 17 maps
+- [Smokydoh](https://osu.ppy.sh/users/20169884): 17 maps
+- [sorciere](https://osu.ppy.sh/users/2500099): 17 maps
+- [SotoWH](https://osu.ppy.sh/users/17796654): 17 maps
+- [SourMongoose](https://osu.ppy.sh/users/13269506): 17 maps
+- [Spy_RO](https://osu.ppy.sh/users/10772404): 17 maps
+- [Stormeon](https://osu.ppy.sh/users/14558132): 17 maps
+- [Suzuka Asahina](https://osu.ppy.sh/users/226433): 17 maps
+- [Tasha](https://osu.ppy.sh/users/1031958): 17 maps
+- [Teky](https://osu.ppy.sh/users/10520912): 17 maps
+- [Terton](https://osu.ppy.sh/users/6955523): 17 maps
+- [THORWAVE](https://osu.ppy.sh/users/12272964): 17 maps
+- [Vanchanical](https://osu.ppy.sh/users/12235033): 17 maps
+- [Vojo](https://osu.ppy.sh/users/16644505): 17 maps
+- [Xinchii](https://osu.ppy.sh/users/662561): 17 maps
+- [yoshilove](https://osu.ppy.sh/users/1220371): 17 maps
+- [Zapy](https://osu.ppy.sh/users/251395): 17 maps
+- [Zerss](https://osu.ppy.sh/users/3683794): 17 maps
+- [zyletinee](https://osu.ppy.sh/users/18971387): 17 maps
+- [-Eriri-](https://osu.ppy.sh/users/2922196): 16 maps
+- [1208](https://osu.ppy.sh/users/27018825): 16 maps
+- [404 AccNotFound](https://osu.ppy.sh/users/980092): 16 maps
+- [\[Crz\]Sword](https://osu.ppy.sh/users/5242158): 16 maps
+- [Anze](https://osu.ppy.sh/users/1545563): 16 maps
+- [ArthurEdikovich](https://osu.ppy.sh/users/18171621): 16 maps
+- [Ascendance](https://osu.ppy.sh/users/2761685): 16 maps
+- [asuasu_yura](https://osu.ppy.sh/users/2875968): 16 maps
+- [AtHeoN](https://osu.ppy.sh/users/1770367): 16 maps
+- [Atrue](https://osu.ppy.sh/users/1758523): 16 maps
+- [Bekko](https://osu.ppy.sh/users/4903197): 16 maps
+- [Blacky Design](https://osu.ppy.sh/users/11540165): 16 maps
+- [BoberOfDarkness](https://osu.ppy.sh/users/3427748): 16 maps
+- [Bumpy Cone](https://osu.ppy.sh/users/24566248): 16 maps
+- [Celine](https://osu.ppy.sh/users/3545579): 16 maps
+- [cherrychou](https://osu.ppy.sh/users/7214023): 16 maps
+- [Cris-](https://osu.ppy.sh/users/2321050): 16 maps
+- [Dark Fang](https://osu.ppy.sh/users/717228): 16 maps
+- [Davvy](https://osu.ppy.sh/users/10047413): 16 maps
+- [deadbeat](https://osu.ppy.sh/users/128370): 16 maps
+- [demapping](https://osu.ppy.sh/users/30309457): 16 maps
+- [DendyHere](https://osu.ppy.sh/users/4589786): 16 maps
+- [Dimitrov6907](https://osu.ppy.sh/users/28688555): 16 maps
+- [Dored](https://osu.ppy.sh/users/7679162): 16 maps
+- [Dropinx](https://osu.ppy.sh/users/4687701): 16 maps
+- [Ducknorriss](https://osu.ppy.sh/users/13010332): 16 maps
+- [Dustinati](https://osu.ppy.sh/users/8539606): 16 maps
+- [emu1337](https://osu.ppy.sh/users/3436625): 16 maps
+- [Eternalie](https://osu.ppy.sh/users/1378291): 16 maps
+- [evth](https://osu.ppy.sh/users/5309909): 16 maps
+- [Flymetothemoon](https://osu.ppy.sh/users/15924868): 16 maps
+- [Foco_](https://osu.ppy.sh/users/11481057): 16 maps
+- [fowwo](https://osu.ppy.sh/users/4547551): 16 maps
+- [fuhie](https://osu.ppy.sh/users/7620002): 16 maps
+- [giyokon](https://osu.ppy.sh/users/10852632): 16 maps
+- [Hari](https://osu.ppy.sh/users/7197903): 16 maps
+- [Heatherfield](https://osu.ppy.sh/users/296087): 16 maps
+- [Hi_Hello](https://osu.ppy.sh/users/2984583): 16 maps
+- [I love hr](https://osu.ppy.sh/users/18397349): 16 maps
+- [Illyasviel](https://osu.ppy.sh/users/2996670): 16 maps
+- [inverness](https://osu.ppy.sh/users/1361697): 16 maps
+- [J a c k y](https://osu.ppy.sh/users/8011704): 16 maps
+- [kaythen](https://osu.ppy.sh/users/5782153): 16 maps
+- [Kiiwa](https://osu.ppy.sh/users/2258362): 16 maps
+- [Kokatsu](https://osu.ppy.sh/users/1019859): 16 maps
+- [Kyuukai](https://osu.ppy.sh/users/6239835): 16 maps
+- [LaoXiao-](https://osu.ppy.sh/users/2393571): 16 maps
+- [Makar](https://osu.ppy.sh/users/686389): 16 maps
+- [Mamiya Takuji](https://osu.ppy.sh/users/7586512): 16 maps
+- [mattyu007](https://osu.ppy.sh/users/4934): 16 maps
+- [Mel](https://osu.ppy.sh/users/1696312): 16 maps
+- [Micleak](https://osu.ppy.sh/users/16140674): 16 maps
+- [Mildly Accurate](https://osu.ppy.sh/users/7269198): 16 maps
+- [Mir](https://osu.ppy.sh/users/3275468): 16 maps
+- [Miy](https://osu.ppy.sh/users/2018768): 16 maps
+- [mochi](https://osu.ppy.sh/users/379423): 16 maps
+- [moph](https://osu.ppy.sh/users/3172714): 16 maps
+- [Morrighan](https://osu.ppy.sh/users/12042090): 16 maps
+- [mukotsuu](https://osu.ppy.sh/users/31043210): 16 maps
+- [Mystica](https://osu.ppy.sh/users/234799): 16 maps
+- [Ney](https://osu.ppy.sh/users/5991961): 16 maps
+- [PAJWOJ](https://osu.ppy.sh/users/4899393): 16 maps
+- [Pandiar](https://osu.ppy.sh/users/1380956): 16 maps
+- [Pandize](https://osu.ppy.sh/users/5490937): 16 maps
+- [PixelGlory](https://osu.ppy.sh/users/12176908): 16 maps
+- [pocket-Gao](https://osu.ppy.sh/users/3162182): 16 maps
+- [Ponchiwi](https://osu.ppy.sh/users/1089040): 16 maps
+- [PyaKura](https://osu.ppy.sh/users/2284536): 16 maps
+- [RafaelXDP](https://osu.ppy.sh/users/11984937): 16 maps
+- [Rektygon](https://osu.ppy.sh/users/7813296): 16 maps
+- [Sagon](https://osu.ppy.sh/users/11775933): 16 maps
+- [Sayame](https://osu.ppy.sh/users/30409296): 16 maps
+- [Seren58](https://osu.ppy.sh/users/15252950): 16 maps
+- [ShibePlanet](https://osu.ppy.sh/users/11638901): 16 maps
+- [shininghalo](https://osu.ppy.sh/users/20295114): 16 maps
+- [Shiyzo](https://osu.ppy.sh/users/4312463): 16 maps
+- [Sies](https://osu.ppy.sh/users/6491991): 16 maps
+- [silver tail](https://osu.ppy.sh/users/13334570): 16 maps
+- [Smoke](https://osu.ppy.sh/users/16248174): 16 maps
+- [Squirrel](https://osu.ppy.sh/users/2091463): 16 maps
+- [Suck](https://osu.ppy.sh/users/158848): 16 maps
+- [Syoko](https://osu.ppy.sh/users/10662847): 16 maps
+- [T-Mac](https://osu.ppy.sh/users/2775906): 16 maps
+- [TKiller](https://osu.ppy.sh/users/113027): 16 maps
+- [trailmix](https://osu.ppy.sh/users/8207980): 16 maps
+- [vancs](https://osu.ppy.sh/users/19953333): 16 maps
+- [Vikon](https://osu.ppy.sh/users/57603): 16 maps
+- [Wilben_Chan](https://osu.ppy.sh/users/6659363): 16 maps
+- [WILLPWR](https://osu.ppy.sh/users/17484397): 16 maps
+- [Xarr](https://osu.ppy.sh/users/7262065): 16 maps
+- [XeoStyle](https://osu.ppy.sh/users/3377280): 16 maps
+- [xsrsbsns](https://osu.ppy.sh/users/414427): 16 maps
+- [Xzzj](https://osu.ppy.sh/users/26237858): 16 maps
+- [yukinasimp](https://osu.ppy.sh/users/10937890): 16 maps
+- [Zabrid](https://osu.ppy.sh/users/22902155): 16 maps
+- [Zvenx](https://osu.ppy.sh/users/14613788): 16 maps
+- [ZZT the Fifth](https://osu.ppy.sh/users/108): 16 maps
+- [-Lennox-](https://osu.ppy.sh/users/489103): 15 maps
+- [-Starlight](https://osu.ppy.sh/users/17916791): 15 maps
+- [100bit](https://osu.ppy.sh/users/6181859): 15 maps
+- [2wei](https://osu.ppy.sh/users/10376046): 15 maps
+- [\[ M o m o \]](https://osu.ppy.sh/users/3859048): 15 maps
+- [\[Takuya\]](https://osu.ppy.sh/users/342372): 15 maps
+- [ABD007](https://osu.ppy.sh/users/8842107): 15 maps
+- [adron zhero](https://osu.ppy.sh/users/150978): 15 maps
+- [agu](https://osu.ppy.sh/users/1109122): 15 maps
+- [Alex0686](https://osu.ppy.sh/users/27844): 15 maps
+- [antony11](https://osu.ppy.sh/users/22343): 15 maps
+- [arccat](https://osu.ppy.sh/users/4848294): 15 maps
+- [arialle](https://osu.ppy.sh/users/18597899): 15 maps
+- [AsuKow](https://osu.ppy.sh/users/11726408): 15 maps
+- [AverageBoi](https://osu.ppy.sh/users/13688647): 15 maps
+- [Awang411](https://osu.ppy.sh/users/1014938): 15 maps
+- [B2IN](https://osu.ppy.sh/users/1435438): 15 maps
+- [bakery](https://osu.ppy.sh/users/9665030): 15 maps
+- [Binguo](https://osu.ppy.sh/users/6333728): 15 maps
+- [blixys](https://osu.ppy.sh/users/13015896): 15 maps
+- [Chrubble](https://osu.ppy.sh/users/2594280): 15 maps
+- [Curiossity](https://osu.ppy.sh/users/6490035): 15 maps
+- [Curisu](https://osu.ppy.sh/users/228854): 15 maps
+- [DiscorDBoI](https://osu.ppy.sh/users/24252985): 15 maps
+- [Donryu](https://osu.ppy.sh/users/904): 15 maps
+- [Emgeul](https://osu.ppy.sh/users/24822482): 15 maps
+- [FlappiBakuse](https://osu.ppy.sh/users/11724295): 15 maps
+- [gay women kiss](https://osu.ppy.sh/users/16338779): 15 maps
+- [Grape_Tea](https://osu.ppy.sh/users/9540073): 15 maps
+- [h3oCharles](https://osu.ppy.sh/users/8712289): 15 maps
+- [HakuNoKaemi](https://osu.ppy.sh/users/187250): 15 maps
+- [Insp1r3](https://osu.ppy.sh/users/7131254): 15 maps
+- [jfiu](https://osu.ppy.sh/users/15166764): 15 maps
+- [Joe Castle](https://osu.ppy.sh/users/4890427): 15 maps
+- [JuHaa](https://osu.ppy.sh/users/15526127): 15 maps
+- [Kafaka](https://osu.ppy.sh/users/9148291): 15 maps
+- [Kaito-kun](https://osu.ppy.sh/users/4715184): 15 maps
+- [kelinimo](https://osu.ppy.sh/users/12012218): 15 maps
+- [Lami](https://osu.ppy.sh/users/625988): 15 maps
+- [Leo137](https://osu.ppy.sh/users/1177817): 15 maps
+- [LexiaLovesU](https://osu.ppy.sh/users/1710462): 15 maps
+- [liaoxingyao](https://osu.ppy.sh/users/3620963): 15 maps
+- [LilacCos](https://osu.ppy.sh/users/12265200): 15 maps
+- [Logan636](https://osu.ppy.sh/users/9423766): 15 maps
+- [Lokidoki](https://osu.ppy.sh/users/6566632): 15 maps
+- [Luminiscental](https://osu.ppy.sh/users/10526814): 15 maps
+- [Lunah](https://osu.ppy.sh/users/148309): 15 maps
+- [luyuja](https://osu.ppy.sh/users/592857): 15 maps
+- [Lyz-](https://osu.ppy.sh/users/9670957): 15 maps
+- [MakiDonalds](https://osu.ppy.sh/users/11610772): 15 maps
+- [mercury2004](https://osu.ppy.sh/users/260733): 15 maps
+- [Minion24](https://osu.ppy.sh/users/10021819): 15 maps
+- [nante](https://osu.ppy.sh/users/216195): 15 maps
+- [Natsume](https://osu.ppy.sh/users/955143): 15 maps
+- [Nidasimno](https://osu.ppy.sh/users/6799223): 15 maps
+- [Ninym](https://osu.ppy.sh/users/11319867): 15 maps
+- [ohad1881](https://osu.ppy.sh/users/3656068): 15 maps
+- [PoNo](https://osu.ppy.sh/users/4610047): 15 maps
+- [pumice](https://osu.ppy.sh/users/3744100): 15 maps
+- [raheta_adi](https://osu.ppy.sh/users/1501974): 15 maps
+- [RemmyX25](https://osu.ppy.sh/users/612): 15 maps
+- [Rensia](https://osu.ppy.sh/users/9598254): 15 maps
+- [senaya](https://osu.ppy.sh/users/304103): 15 maps
+- [sherrie__fay](https://osu.ppy.sh/users/539873): 15 maps
+- [shikyu](https://osu.ppy.sh/users/661420): 15 maps
+- [shoucan91](https://osu.ppy.sh/users/9383908): 15 maps
+- [Silvuh](https://osu.ppy.sh/users/15038): 15 maps
+- [Silynn](https://osu.ppy.sh/users/1171628): 15 maps
+- [Simple-](https://osu.ppy.sh/users/13267213): 15 maps
+- [Spork Lover](https://osu.ppy.sh/users/3417469): 15 maps
+- [Startrick](https://osu.ppy.sh/users/2782104): 15 maps
+- [storn42](https://osu.ppy.sh/users/2933990): 15 maps
+- [Sutavv](https://osu.ppy.sh/users/5320583): 15 maps
+- [sxy62146214](https://osu.ppy.sh/users/8386591): 15 maps
+- [tin frog](https://osu.ppy.sh/users/9046776): 15 maps
+- [topXD](https://osu.ppy.sh/users/11904298): 15 maps
+- [Vendanger](https://osu.ppy.sh/users/7420715): 15 maps
+- [virtuoso](https://osu.ppy.sh/users/7540631): 15 maps
+- [Xavier Carey](https://osu.ppy.sh/users/22161618): 15 maps
+- [Xiirn](https://osu.ppy.sh/users/23645554): 15 maps
+- [- Kali -](https://osu.ppy.sh/users/14894027): 14 maps
+- [-\[ AmiShici \]-](https://osu.ppy.sh/users/5335322): 14 maps
+- [-Mikan](https://osu.ppy.sh/users/6983995): 14 maps
+- [-N a n a k o-](https://osu.ppy.sh/users/1407516): 14 maps
+- [-NeBu-](https://osu.ppy.sh/users/8027395): 14 maps
+- [-Nenu- 3](https://osu.ppy.sh/users/8000924): 14 maps
+- [-OvO-](https://osu.ppy.sh/users/12208924): 14 maps
+- [-White](https://osu.ppy.sh/users/16276548): 14 maps
+- [-XxbluezaperxX-](https://osu.ppy.sh/users/12264218): 14 maps
+- [9ami](https://osu.ppy.sh/users/1499997): 14 maps
+- [\[Andre\]](https://osu.ppy.sh/users/12955520): 14 maps
+- [\[GB\]Cinelia](https://osu.ppy.sh/users/24289042): 14 maps
+- [_DT3](https://osu.ppy.sh/users/7319843): 14 maps
+- [_Kiva](https://osu.ppy.sh/users/229595): 14 maps
+- [A M D](https://osu.ppy.sh/users/5321112): 14 maps
+- [a3272509123](https://osu.ppy.sh/users/262250): 14 maps
+- [Aeril](https://osu.ppy.sh/users/9652892): 14 maps
+- [Alumetorz](https://osu.ppy.sh/users/1145984): 14 maps
+- [Amateurre](https://osu.ppy.sh/users/11070577): 14 maps
+- [Ami](https://osu.ppy.sh/users/2114779): 14 maps
+- [App](https://osu.ppy.sh/users/10639122): 14 maps
+- [Arise](https://osu.ppy.sh/users/5127544): 14 maps
+- [AsaBen](https://osu.ppy.sh/users/7867617): 14 maps
+- [Ascendance](https://osu.ppy.sh/users/1101600): 14 maps
+- [Bless](https://osu.ppy.sh/users/229654): 14 maps
+- [Blitzifyyy](https://osu.ppy.sh/users/9597370): 14 maps
+- [BoshyMan741](https://osu.ppy.sh/users/4830687): 14 maps
+- [captin1](https://osu.ppy.sh/users/25731217): 14 maps
+- [CET 6](https://osu.ppy.sh/users/1870602): 14 maps
+- [Cobalt-](https://osu.ppy.sh/users/26970516): 14 maps
+- [CodeS](https://osu.ppy.sh/users/1103893): 14 maps
+- [CoEqual](https://osu.ppy.sh/users/14167247): 14 maps
+- [crewfantasy](https://osu.ppy.sh/users/5312654): 14 maps
+- [Dayzeek](https://osu.ppy.sh/users/5009970): 14 maps
+- [dendro_](https://osu.ppy.sh/users/17152485): 14 maps
+- [Edmound](https://osu.ppy.sh/users/10932297): 14 maps
+- [Emiru Ikuno 11](https://osu.ppy.sh/users/13777059): 14 maps
+- [Evgerable](https://osu.ppy.sh/users/5657937): 14 maps
+- [FastBoy](https://osu.ppy.sh/users/2900881): 14 maps
+- [FL37](https://osu.ppy.sh/users/6291407): 14 maps
+- [flyboy87](https://osu.ppy.sh/users/5220): 14 maps
+- [frost-b-spec](https://osu.ppy.sh/users/72290): 14 maps
+- [Furimuu-](https://osu.ppy.sh/users/27174077): 14 maps
+- [Hakku](https://osu.ppy.sh/users/7876168): 14 maps
+- [hannanos](https://osu.ppy.sh/users/2847824): 14 maps
+- [HellDawn](https://osu.ppy.sh/users/323929): 14 maps
+- [hi19hi19](https://osu.ppy.sh/users/1014473): 14 maps
+- [Hikaru Rose](https://osu.ppy.sh/users/4811275): 14 maps
+- [hiroshiki](https://osu.ppy.sh/users/2667256): 14 maps
+- [Ignacio](https://osu.ppy.sh/users/157680): 14 maps
+- [igorsprite](https://osu.ppy.sh/users/7047319): 14 maps
+- [JayBone](https://osu.ppy.sh/users/11481881): 14 maps
+- [Jem Bey](https://osu.ppy.sh/users/10922849): 14 maps
+- [jixxi](https://osu.ppy.sh/users/11652827): 14 maps
+- [kagiura](https://osu.ppy.sh/users/11461810): 14 maps
+- [KaiserWeebs](https://osu.ppy.sh/users/11963879): 14 maps
+- [Kanon](https://osu.ppy.sh/users/109249): 14 maps
+- [Kasada](https://osu.ppy.sh/users/9415): 14 maps
+- [Keke Tang](https://osu.ppy.sh/users/16551148): 14 maps
+- [Kite](https://osu.ppy.sh/users/292295): 14 maps
+- [Leyko](https://osu.ppy.sh/users/190114): 14 maps
+- [linedcolt](https://osu.ppy.sh/users/33754270): 14 maps
+- [Lizyuu](https://osu.ppy.sh/users/15980728): 14 maps
+- [ljqandylee](https://osu.ppy.sh/users/141469): 14 maps
+- [Lolicide](https://osu.ppy.sh/users/6928171): 14 maps
+- [Lortus](https://osu.ppy.sh/users/1008962): 14 maps
+- [LotsOfBagel](https://osu.ppy.sh/users/16317060): 14 maps
+- [Lucho](https://osu.ppy.sh/users/16845442): 14 maps
+- [Lucille](https://osu.ppy.sh/users/13006596): 14 maps
+- [LZD](https://osu.ppy.sh/users/224335): 14 maps
+- [Maeglwn](https://osu.ppy.sh/users/2440936): 14 maps
+- [Manwon](https://osu.ppy.sh/users/4129020): 14 maps
+- [Mashiro-Fang](https://osu.ppy.sh/users/3282749): 14 maps
+- [Mat](https://osu.ppy.sh/users/2668921): 14 maps
+- [MCXD](https://osu.ppy.sh/users/141): 14 maps
+- [Mich_](https://osu.ppy.sh/users/11784492): 14 maps
+- [midgy](https://osu.ppy.sh/users/6312055): 14 maps
+- [Mukku](https://osu.ppy.sh/users/71756): 14 maps
+- [Mulciber](https://osu.ppy.sh/users/8062785): 14 maps
+- [Myah](https://osu.ppy.sh/users/6684556): 14 maps
+- [MyZterioN-](https://osu.ppy.sh/users/8521723): 14 maps
+- [nathan off osu](https://osu.ppy.sh/users/16737463): 14 maps
+- [Nekomiya Nono](https://osu.ppy.sh/users/145557): 14 maps
+- [Neto](https://osu.ppy.sh/users/10378085): 14 maps
+- [Noctalium](https://osu.ppy.sh/users/6488167): 14 maps
+- [Onegai](https://osu.ppy.sh/users/11849100): 14 maps
+- [P-Drogan](https://osu.ppy.sh/users/6057): 14 maps
+- [paradoxus_](https://osu.ppy.sh/users/11185275): 14 maps
+- [paraphobia](https://osu.ppy.sh/users/26679823): 14 maps
+- [Pasonia](https://osu.ppy.sh/users/43345): 14 maps
+- [quicalid4](https://osu.ppy.sh/users/6172698): 14 maps
+- [Quick Draw](https://osu.ppy.sh/users/3174286): 14 maps
+- [Ra-s](https://osu.ppy.sh/users/111011): 14 maps
+- [Rabbitt](https://osu.ppy.sh/users/6812076): 14 maps
+- [Red Velvet](https://osu.ppy.sh/users/12844572): 14 maps
+- [Rilene](https://osu.ppy.sh/users/4320098): 14 maps
+- [RiverKnowFarm](https://osu.ppy.sh/users/20911341): 14 maps
+- [Ryuusei Aika](https://osu.ppy.sh/users/6242405): 14 maps
+- [Sagasemat](https://osu.ppy.sh/users/16761278): 14 maps
+- [Seiioh](https://osu.ppy.sh/users/9655150): 14 maps
+- [Shad0w1and](https://osu.ppy.sh/users/3229630): 14 maps
+- [ShaggoN](https://osu.ppy.sh/users/39129): 14 maps
+- [Sololiquy](https://osu.ppy.sh/users/4350087): 14 maps
+- [Spring Roll](https://osu.ppy.sh/users/2499198): 14 maps
+- [Static Noise Bird](https://osu.ppy.sh/users/826132): 14 maps
+- [taiko_ryuki](https://osu.ppy.sh/users/5136582): 14 maps
+- [Takos](https://osu.ppy.sh/users/355278): 14 maps
+- [Tonoko](https://osu.ppy.sh/users/128799): 14 maps
+- [Tsumetaku](https://osu.ppy.sh/users/1617206): 14 maps
+- [VP757](https://osu.ppy.sh/users/9451871): 14 maps
+- [Yoeri](https://osu.ppy.sh/users/1441635): 14 maps
+- [Zedther](https://osu.ppy.sh/users/8316352): 14 maps
+- [Zejky](https://osu.ppy.sh/users/694267): 14 maps
+- [Zembonics](https://osu.ppy.sh/users/16119061): 14 maps
+- [- Ex -](https://osu.ppy.sh/users/11635891): 13 maps
+- [- N a n a k a -](https://osu.ppy.sh/users/1035016): 13 maps
+- [-Mikan](https://osu.ppy.sh/users/8894794): 13 maps
+- [-SiN-](https://osu.ppy.sh/users/10560): 13 maps
+- [0gg](https://osu.ppy.sh/users/11562923): 13 maps
+- [8605](https://osu.ppy.sh/users/16307474): 13 maps
+- [\[GB\]SuddenDeath](https://osu.ppy.sh/users/6699923): 13 maps
+- [ade_maine](https://osu.ppy.sh/users/14814632): 13 maps
+- [Adol Christin](https://osu.ppy.sh/users/2003950): 13 maps
+- [AlisceaSparku](https://osu.ppy.sh/users/3063218): 13 maps
+- [Aljotzi](https://osu.ppy.sh/users/10561973): 13 maps
+- [Alsty-](https://osu.ppy.sh/users/8122392): 13 maps
+- [AndreasHD](https://osu.ppy.sh/users/369956): 13 maps
+- [Astravan](https://osu.ppy.sh/users/10907826): 13 maps
+- [audinor](https://osu.ppy.sh/users/8171954): 13 maps
+- [Auros](https://osu.ppy.sh/users/11646247): 13 maps
+- [Axaptice](https://osu.ppy.sh/users/4395077): 13 maps
+- [Beepu](https://osu.ppy.sh/users/4958376): 13 maps
+- [believer_i](https://osu.ppy.sh/users/18133003): 13 maps
+- [Bloxi](https://osu.ppy.sh/users/15754716): 13 maps
+- [BluOxy](https://osu.ppy.sh/users/580925): 13 maps
+- [Bubblun](https://osu.ppy.sh/users/6191653): 13 maps
+- [Cartethyia](https://osu.ppy.sh/users/11942179): 13 maps
+- [Cayssa](https://osu.ppy.sh/users/8714413): 13 maps
+- [CebollaVladimir](https://osu.ppy.sh/users/15308238): 13 maps
+- [Chaos](https://osu.ppy.sh/users/2628870): 13 maps
+- [CSY the corrupt](https://osu.ppy.sh/users/304513): 13 maps
+- [Depths](https://osu.ppy.sh/users/3935174): 13 maps
+- [Deramok](https://osu.ppy.sh/users/1428455): 13 maps
+- [doubu](https://osu.ppy.sh/users/12069745): 13 maps
+- [drainfan](https://osu.ppy.sh/users/23918601): 13 maps
+- [EdamaMe411](https://osu.ppy.sh/users/4270973): 13 maps
+- [ego_17](https://osu.ppy.sh/users/1063607): 13 maps
+- [eyes](https://osu.ppy.sh/users/7741797): 13 maps
+- [Fazy](https://osu.ppy.sh/users/13573472): 13 maps
+- [FinHazel](https://osu.ppy.sh/users/13660273): 13 maps
+- [gay girl](https://osu.ppy.sh/users/23728525): 13 maps
+- [Herta](https://osu.ppy.sh/users/27756618): 13 maps
+- [hifu](https://osu.ppy.sh/users/11843685): 13 maps
+- [hokin1995](https://osu.ppy.sh/users/31054): 13 maps
+- [Hynix](https://osu.ppy.sh/users/10507557): 13 maps
+- [IllusionB](https://osu.ppy.sh/users/13292488): 13 maps
+- [Inozuma](https://osu.ppy.sh/users/14137): 13 maps
+- [iPhone 10](https://osu.ppy.sh/users/12473857): 13 maps
+- [jamesleao](https://osu.ppy.sh/users/45360): 13 maps
+- [joker-](https://osu.ppy.sh/users/1468261): 13 maps
+- [Jval93700](https://osu.ppy.sh/users/8954064): 13 maps
+- [k0alcj](https://osu.ppy.sh/users/11330344): 13 maps
+- [KanaRin](https://osu.ppy.sh/users/401511): 13 maps
+- [Katsuragi](https://osu.ppy.sh/users/3616480): 13 maps
+- [Kingling](https://osu.ppy.sh/users/7010761): 13 maps
+- [Kingo](https://osu.ppy.sh/users/7625535): 13 maps
+- [Kloster](https://osu.ppy.sh/users/15766964): 13 maps
+- [Koalazy](https://osu.ppy.sh/users/286740): 13 maps
+- [Komeiji Yuki](https://osu.ppy.sh/users/296492): 13 maps
+- [Konge](https://osu.ppy.sh/users/2053450): 13 maps
+- [Lapis Aoki](https://osu.ppy.sh/users/2577376): 13 maps
+- [Lena](https://osu.ppy.sh/users/82793): 13 maps
+- [luke0719](https://osu.ppy.sh/users/14583): 13 maps
+- [LukerMaster](https://osu.ppy.sh/users/2093623): 13 maps
+- [Lung_P](https://osu.ppy.sh/users/8271308): 13 maps
+- [Lynessa](https://osu.ppy.sh/users/6703951): 13 maps
+- [m i z u k i](https://osu.ppy.sh/users/265700): 13 maps
+- [M4xWasHere](https://osu.ppy.sh/users/15356471): 13 maps
+- [makimen](https://osu.ppy.sh/users/10869389): 13 maps
+- [Megumin914](https://osu.ppy.sh/users/16130896): 13 maps
+- [Mir](https://osu.ppy.sh/users/10574844): 13 maps
+- [MiracleE](https://osu.ppy.sh/users/6629599): 13 maps
+- [Mojotax](https://osu.ppy.sh/users/5619273): 13 maps
+- [Moka21](https://osu.ppy.sh/users/6792579): 13 maps
+- [momothx](https://osu.ppy.sh/users/11658199): 13 maps
+- [MrDorian](https://osu.ppy.sh/users/1559983): 13 maps
+- [n0ah](https://osu.ppy.sh/users/3086393): 13 maps
+- [Nacl83333736](https://osu.ppy.sh/users/24371422): 13 maps
+- [NaxelCL](https://osu.ppy.sh/users/1262526): 13 maps
+- [nemidnight](https://osu.ppy.sh/users/25123849): 13 maps
+- [neo@lex](https://osu.ppy.sh/users/4970): 13 maps
+- [Neta](https://osu.ppy.sh/users/832084): 13 maps
+- [Nintendo 64](https://osu.ppy.sh/users/30481748): 13 maps
+- [Osatia](https://osu.ppy.sh/users/7357502): 13 maps
+- [Passionate](https://osu.ppy.sh/users/10194509): 13 maps
+- [pedeko](https://osu.ppy.sh/users/8645133): 13 maps
+- [PianoLuigi](https://osu.ppy.sh/users/9665915): 13 maps
+- [Poyaneko](https://osu.ppy.sh/users/29192060): 13 maps
+- [pti](https://osu.ppy.sh/users/26071545): 13 maps
+- [Puribi](https://osu.ppy.sh/users/16527257): 13 maps
+- [Qnio](https://osu.ppy.sh/users/2263329): 13 maps
+- [Reisen Udongein](https://osu.ppy.sh/users/232942): 13 maps
+- [Remco32](https://osu.ppy.sh/users/9199): 13 maps
+- [Riene](https://osu.ppy.sh/users/8549009): 13 maps
+- [ritsu-tanaika](https://osu.ppy.sh/users/1927544): 13 maps
+- [Rookdaooooo](https://osu.ppy.sh/users/31198498): 13 maps
+- [Ruhe07_](https://osu.ppy.sh/users/7041902): 13 maps
+- [RuleBlazing](https://osu.ppy.sh/users/7312402): 13 maps
+- [serodose](https://osu.ppy.sh/users/20645079): 13 maps
+- [smolship](https://osu.ppy.sh/users/23964758): 13 maps
+- [snomi](https://osu.ppy.sh/users/14410101): 13 maps
+- [SoGa](https://osu.ppy.sh/users/2818699): 13 maps
+- [soirT](https://osu.ppy.sh/users/21076274): 13 maps
+- [stackerjoe](https://osu.ppy.sh/users/7279141): 13 maps
+- [superstore](https://osu.ppy.sh/users/16755693): 13 maps
+- [Syamu](https://osu.ppy.sh/users/9435346): 13 maps
+- [Syarika](https://osu.ppy.sh/users/4791294): 13 maps
+- [TaChuCo](https://osu.ppy.sh/users/12118295): 13 maps
+- [Tamania](https://osu.ppy.sh/users/12805204): 13 maps
+- [thepianist](https://osu.ppy.sh/users/85235): 13 maps
+- [Utena](https://osu.ppy.sh/users/15064): 13 maps
+- [wasinkingspeedq](https://osu.ppy.sh/users/1941130): 13 maps
+- [White Hare](https://osu.ppy.sh/users/19687112): 13 maps
+- [Wimpy Cursed](https://osu.ppy.sh/users/24694032): 13 maps
+- [wmfchris](https://osu.ppy.sh/users/18404): 13 maps
+- [Wojjan](https://osu.ppy.sh/users/32856): 13 maps
+- [Wreath](https://osu.ppy.sh/users/1379385): 13 maps
+- [y u z u k i](https://osu.ppy.sh/users/298267): 13 maps
+- [YamYA](https://osu.ppy.sh/users/4470854): 13 maps
+- [Yereoz](https://osu.ppy.sh/users/10428529): 13 maps
+- [Z5553](https://osu.ppy.sh/users/14679448): 13 maps
+- [Zennan](https://osu.ppy.sh/users/27745918): 13 maps
+- [Zia](https://osu.ppy.sh/users/7979303): 13 maps
+- [-Baby Strawberry-](https://osu.ppy.sh/users/1090377): 12 maps
+- [-eNVy-](https://osu.ppy.sh/users/10632422): 12 maps
+- [-HaRuNa-](https://osu.ppy.sh/users/1110548): 12 maps
+- [-Kirigiri](https://osu.ppy.sh/users/10816653): 12 maps
+- [-NeBu-](https://osu.ppy.sh/users/8436185): 12 maps
+- [-Ryu-](https://osu.ppy.sh/users/8440939): 12 maps
+- [-SoraGami-](https://osu.ppy.sh/users/4173144): 12 maps
+- [0109-](https://osu.ppy.sh/users/2743764): 12 maps
+- [\[ Karen \]](https://osu.ppy.sh/users/2859670): 12 maps
+- [\[-Star_Lenz-\]](https://osu.ppy.sh/users/4979809): 12 maps
+- [\[Keqing\]](https://osu.ppy.sh/users/8636583): 12 maps
+- [_orange](https://osu.ppy.sh/users/7094147): 12 maps
+- [A3THER_XX](https://osu.ppy.sh/users/7448974): 12 maps
+- [AaZuriX](https://osu.ppy.sh/users/22338388): 12 maps
+- [aci](https://osu.ppy.sh/users/9650304): 12 maps
+- [adam2046](https://osu.ppy.sh/users/8358): 12 maps
+- [Aiman Joe](https://osu.ppy.sh/users/23916950): 12 maps
+- [Ak1o](https://osu.ppy.sh/users/1600041): 12 maps
+- [AkyuC](https://osu.ppy.sh/users/12223206): 12 maps
+- [AlpacaCokelat](https://osu.ppy.sh/users/1841032): 12 maps
+- [Antalf](https://osu.ppy.sh/users/8793773): 12 maps
+- [Aosek](https://osu.ppy.sh/users/5713791): 12 maps
+- [Arona](https://osu.ppy.sh/users/8748664): 12 maps
+- [asd123iii](https://osu.ppy.sh/users/2029369): 12 maps
+- [Asphiee](https://osu.ppy.sh/users/15981273): 12 maps
+- [Asphyxia](https://osu.ppy.sh/users/2614511): 12 maps
+- [Asphyxia](https://osu.ppy.sh/users/4394718): 12 maps
+- [AutoLs](https://osu.ppy.sh/users/9155988): 12 maps
+- [AWMRone](https://osu.ppy.sh/users/10351684): 12 maps
+- [Azzedd](https://osu.ppy.sh/users/7810803): 12 maps
+- [Bive](https://osu.ppy.sh/users/20023665): 12 maps
+- [BlackHairEND](https://osu.ppy.sh/users/2478769): 12 maps
+- [brikel](https://osu.ppy.sh/users/250808): 12 maps
+- [butter0414](https://osu.ppy.sh/users/7935022): 12 maps
+- [CakiP](https://osu.ppy.sh/users/1422149): 12 maps
+- [Cayn](https://osu.ppy.sh/users/12927633): 12 maps
+- [Chiswell](https://osu.ppy.sh/users/659959): 12 maps
+- [Ciel](https://osu.ppy.sh/users/1455309): 12 maps
+- [closed](https://osu.ppy.sh/users/5116922): 12 maps
+- [DarkRingSystem](https://osu.ppy.sh/users/260011): 12 maps
+- [Dcs](https://osu.ppy.sh/users/19357648): 12 maps
+- [DixAway](https://osu.ppy.sh/users/8172901): 12 maps
+- [dosyeru](https://osu.ppy.sh/users/448367): 12 maps
+- [Dr Manhattan](https://osu.ppy.sh/users/26069994): 12 maps
+- [Dudamesh](https://osu.ppy.sh/users/10379135): 12 maps
+- [Echona](https://osu.ppy.sh/users/127949): 12 maps
+- [ekisu](https://osu.ppy.sh/users/3822808): 12 maps
+- [elzamxrai](https://osu.ppy.sh/users/321): 12 maps
+- [emu1337](https://osu.ppy.sh/users/8996148): 12 maps
+- [foreskin gaming](https://osu.ppy.sh/users/11513377): 12 maps
+- [Fushimi Rio](https://osu.ppy.sh/users/3153354): 12 maps
+- [gazimal](https://osu.ppy.sh/users/12717815): 12 maps
+- [Giorgos](https://osu.ppy.sh/users/190088): 12 maps
+- [h o n e y](https://osu.ppy.sh/users/15452790): 12 maps
+- [Haruru](https://osu.ppy.sh/users/337102): 12 maps
+- [HelloSCV](https://osu.ppy.sh/users/1683740): 12 maps
+- [HydroCannon13](https://osu.ppy.sh/users/5425046): 12 maps
+- [Ianos](https://osu.ppy.sh/users/9467258): 12 maps
+- [Ichigo-Sora](https://osu.ppy.sh/users/74505): 12 maps
+- [imyx](https://osu.ppy.sh/users/18460502): 12 maps
+- [isca](https://osu.ppy.sh/users/13007028): 12 maps
+- [ishimaru94](https://osu.ppy.sh/users/371630): 12 maps
+- [ItzShadowCraft](https://osu.ppy.sh/users/27830521): 12 maps
+- [IWEJ](https://osu.ppy.sh/users/9244368): 12 maps
+- [JauiPlaY](https://osu.ppy.sh/users/364051): 12 maps
+- [Jaye](https://osu.ppy.sh/users/4841352): 12 maps
+- [Jian](https://osu.ppy.sh/users/9766000): 12 maps
+- [Jiezi](https://osu.ppy.sh/users/14140597): 12 maps
+- [k0alcj](https://osu.ppy.sh/users/10022756): 12 maps
+- [Kamio Misuzu](https://osu.ppy.sh/users/2041350): 12 maps
+- [laughingcomet](https://osu.ppy.sh/users/3432877): 12 maps
+- [LemonDust](https://osu.ppy.sh/users/8065042): 12 maps
+- [lik_0](https://osu.ppy.sh/users/24079294): 12 maps
+- [LuisGames](https://osu.ppy.sh/users/35979834): 12 maps
+- [Lunicia](https://osu.ppy.sh/users/4369309): 12 maps
+- [Luval](https://osu.ppy.sh/users/22414293): 12 maps
+- [Maddy](https://osu.ppy.sh/users/870584): 12 maps
+- [makisokk](https://osu.ppy.sh/users/3141886): 12 maps
+- [mapping](https://osu.ppy.sh/users/30730829): 12 maps
+- [Marm](https://osu.ppy.sh/users/5143353): 12 maps
+- [Miaurichesu](https://osu.ppy.sh/users/10055648): 12 maps
+- [Mosebye](https://osu.ppy.sh/users/11825206): 12 maps
+- [Naitoshi](https://osu.ppy.sh/users/2730086): 12 maps
+- [newyams99](https://osu.ppy.sh/users/3701008): 12 maps
+- [Nines](https://osu.ppy.sh/users/2696453): 12 maps
+- [Noob_Oni](https://osu.ppy.sh/users/33455007): 12 maps
+- [Not DT Farmer](https://osu.ppy.sh/users/10369295): 12 maps
+- [nyu -](https://osu.ppy.sh/users/3363070): 12 maps
+- [Ora](https://osu.ppy.sh/users/5171995): 12 maps
+- [Pamela Ibis](https://osu.ppy.sh/users/3220708): 12 maps
+- [Pisapou](https://osu.ppy.sh/users/11726139): 12 maps
+- [plsleaf](https://osu.ppy.sh/users/4309134): 12 maps
+- [proseyu](https://osu.ppy.sh/users/16040): 12 maps
+- [Puffles](https://osu.ppy.sh/users/1432): 12 maps
+- [Quibby](https://osu.ppy.sh/users/11936599): 12 maps
+- [reisen91937](https://osu.ppy.sh/users/25396679): 12 maps
+- [RhythmHomura](https://osu.ppy.sh/users/29395656): 12 maps
+- [Rosiie](https://osu.ppy.sh/users/13110381): 12 maps
+- [sadgfdgdfsg](https://osu.ppy.sh/users/20198306): 12 maps
+- [sanairrt](https://osu.ppy.sh/users/3714249): 12 maps
+- [SatoriMaiden](https://osu.ppy.sh/users/15522414): 12 maps
+- [schwarzvgrune](https://osu.ppy.sh/users/4217024): 12 maps
+- [Sebaex](https://osu.ppy.sh/users/4686036): 12 maps
+- [Senbon](https://osu.ppy.sh/users/38763): 12 maps
+- [Serena-](https://osu.ppy.sh/users/2193444): 12 maps
+- [Shiguma](https://osu.ppy.sh/users/4404784): 12 maps
+- [Shiirn](https://osu.ppy.sh/users/3885609): 12 maps
+- [Shinjuko](https://osu.ppy.sh/users/10558466): 12 maps
+- [shiritani](https://osu.ppy.sh/users/12751518): 12 maps
+- [Shunaa](https://osu.ppy.sh/users/12325353): 12 maps
+- [shuniki](https://osu.ppy.sh/users/4942174): 12 maps
+- [Slanox](https://osu.ppy.sh/users/80594): 12 maps
+- [Smoke](https://osu.ppy.sh/users/18564015): 12 maps
+- [TaMul](https://osu.ppy.sh/users/1142692): 12 maps
+- [Tanzeem](https://osu.ppy.sh/users/12157153): 12 maps
+- [Tear](https://osu.ppy.sh/users/1340650): 12 maps
+- [termerys](https://osu.ppy.sh/users/84964): 12 maps
+- [TheBushy](https://osu.ppy.sh/users/11305115): 12 maps
+- [Tomoka Rin](https://osu.ppy.sh/users/125308): 12 maps
+- [TrigonometrY](https://osu.ppy.sh/users/1225588): 12 maps
+- [Tur00](https://osu.ppy.sh/users/1215910): 12 maps
+- [Unsfamiliar](https://osu.ppy.sh/users/2702161): 12 maps
+- [UTAU](https://osu.ppy.sh/users/13859320): 12 maps
+- [weyctor](https://osu.ppy.sh/users/29398474): 12 maps
+- [xDarxen](https://osu.ppy.sh/users/4625954): 12 maps
+- [Xelasto](https://osu.ppy.sh/users/4398234): 12 maps
+- [xinhe](https://osu.ppy.sh/users/252936): 12 maps
+- [Yumyum-](https://osu.ppy.sh/users/2036503): 12 maps
+- [yyyyyyyyyyypetu](https://osu.ppy.sh/users/468029): 12 maps
+- [- \[ L e a h \] -](https://osu.ppy.sh/users/8472633): 11 maps
+- [-\[ Dumpling \]-](https://osu.ppy.sh/users/2478693): 11 maps
+- [-GN](https://osu.ppy.sh/users/895581): 11 maps
+- [-kevincela-](https://osu.ppy.sh/users/15587166): 11 maps
+- [-Stocking](https://osu.ppy.sh/users/9979877): 11 maps
+- [-Yubi-](https://osu.ppy.sh/users/17851478): 11 maps
+- [\[Crz\]sel](https://osu.ppy.sh/users/9452257): 11 maps
+- [\[Jameson\]](https://osu.ppy.sh/users/20644852): 11 maps
+- [\[Vincent\]](https://osu.ppy.sh/users/1807125): 11 maps
+- [_Vexxxx_](https://osu.ppy.sh/users/29374048): 11 maps
+- [_Yunazu](https://osu.ppy.sh/users/11330898): 11 maps
+- [Agka](https://osu.ppy.sh/users/64811): 11 maps
+- [AiN0](https://osu.ppy.sh/users/7192826): 11 maps
+- [AIR315](https://osu.ppy.sh/users/852705): 11 maps
+- [aknazar](https://osu.ppy.sh/users/10420493): 11 maps
+- [Amamya](https://osu.ppy.sh/users/17744610): 11 maps
+- [Amats](https://osu.ppy.sh/users/19299669): 11 maps
+- [APRL03](https://osu.ppy.sh/users/11394892): 11 maps
+- [Aragon](https://osu.ppy.sh/users/4325837): 11 maps
+- [arpia97](https://osu.ppy.sh/users/6363008): 11 maps
+- [Ascendance](https://osu.ppy.sh/users/4632730): 11 maps
+- [Auxent](https://osu.ppy.sh/users/3251860): 11 maps
+- [awaoooooooooi](https://osu.ppy.sh/users/31308751): 11 maps
+- [Badis](https://osu.ppy.sh/users/559308): 11 maps
+- [bank78952](https://osu.ppy.sh/users/1443297): 11 maps
+- [Beatmap](https://osu.ppy.sh/users/1421827): 11 maps
+- [beatmastermap](https://osu.ppy.sh/users/80937): 11 maps
+- [big black dt](https://osu.ppy.sh/users/13099067): 11 maps
+- [Blood9](https://osu.ppy.sh/users/11214999): 11 maps
+- [CaffeAmericano](https://osu.ppy.sh/users/5591315): 11 maps
+- [Calcul0us](https://osu.ppy.sh/users/38905883): 11 maps
+- [Cecilthemos](https://osu.ppy.sh/users/2233): 11 maps
+- [Cestorie](https://osu.ppy.sh/users/29625939): 11 maps
+- [CXu](https://osu.ppy.sh/users/941094): 11 maps
+- [Damnjelly](https://osu.ppy.sh/users/1666355): 11 maps
+- [Dariano](https://osu.ppy.sh/users/409292): 11 maps
+- [Div](https://osu.ppy.sh/users/3751116): 11 maps
+- [edbones](https://osu.ppy.sh/users/14263970): 11 maps
+- [Egg1991](https://osu.ppy.sh/users/2237): 11 maps
+- [Electoz](https://osu.ppy.sh/users/6485263): 11 maps
+- [Elementaires](https://osu.ppy.sh/users/2284328): 11 maps
+- [elicj01](https://osu.ppy.sh/users/37026215): 11 maps
+- [ERA Akiri](https://osu.ppy.sh/users/19587411): 11 maps
+- [espii](https://osu.ppy.sh/users/21512047): 11 maps
+- [ExKagii-](https://osu.ppy.sh/users/4591324): 11 maps
+- [ExVeemon](https://osu.ppy.sh/users/1249224): 11 maps
+- [for](https://osu.ppy.sh/users/10747096): 11 maps
+- [foss](https://osu.ppy.sh/users/16219092): 11 maps
+- [Frim4503](https://osu.ppy.sh/users/2945775): 11 maps
+- [FRX](https://osu.ppy.sh/users/13305560): 11 maps
+- [gamer228666](https://osu.ppy.sh/users/5981005): 11 maps
+- [Gouuh](https://osu.ppy.sh/users/14004474): 11 maps
+- [HatsuneMikuFEET](https://osu.ppy.sh/users/11909166): 11 maps
+- [Helfy0](https://osu.ppy.sh/users/16420404): 11 maps
+- [Hotaru-](https://osu.ppy.sh/users/6094929): 11 maps
+- [huu](https://osu.ppy.sh/users/6044237): 11 maps
+- [IntegerTempest](https://osu.ppy.sh/users/10301398): 11 maps
+- [IntelliTroodon](https://osu.ppy.sh/users/4598966): 11 maps
+- [Inversal](https://osu.ppy.sh/users/5164289): 11 maps
+- [Jekuru](https://osu.ppy.sh/users/11727492): 11 maps
+- [Jhown](https://osu.ppy.sh/users/14772488): 11 maps
+- [jonathanlfj](https://osu.ppy.sh/users/684730): 11 maps
+- [JustEmilo](https://osu.ppy.sh/users/35107790): 11 maps
+- [Kamyk666](https://osu.ppy.sh/users/29144): 11 maps
+- [KennethBBG](https://osu.ppy.sh/users/3059414): 11 maps
+- [KeRLi_](https://osu.ppy.sh/users/5902629): 11 maps
+- [Kite](https://osu.ppy.sh/users/686460): 11 maps
+- [Kitsunemimi](https://osu.ppy.sh/users/100037): 11 maps
+- [knzk1234](https://osu.ppy.sh/users/33109610): 11 maps
+- [kodomonoyume](https://osu.ppy.sh/users/122231): 11 maps
+- [Krah](https://osu.ppy.sh/users/1436748): 11 maps
+- [Kyocciola](https://osu.ppy.sh/users/52071): 11 maps
+- [Kyoko Sakura](https://osu.ppy.sh/users/13279859): 11 maps
+- [KyotoYushiro](https://osu.ppy.sh/users/5843473): 11 maps
+- [KyouRekii87](https://osu.ppy.sh/users/10457907): 11 maps
+- [Kyumo](https://osu.ppy.sh/users/14689984): 11 maps
+- [laura-](https://osu.ppy.sh/users/6491613): 11 maps
+- [Laurier](https://osu.ppy.sh/users/393190): 11 maps
+- [Leon Brigido](https://osu.ppy.sh/users/13570072): 11 maps
+- [Leonita](https://osu.ppy.sh/users/2214461): 11 maps
+- [LeQuack](https://osu.ppy.sh/users/7121588): 11 maps
+- [lkp](https://osu.ppy.sh/users/342856): 11 maps
+- [ll-oscar](https://osu.ppy.sh/users/1488736): 11 maps
+- [Log Off Now](https://osu.ppy.sh/users/10322894): 11 maps
+- [Lumino](https://osu.ppy.sh/users/59): 11 maps
+- [m3gB3g](https://osu.ppy.sh/users/5610245): 11 maps
+- [MadBricktree](https://osu.ppy.sh/users/4790958): 11 maps
+- [Mayflower](https://osu.ppy.sh/users/10302848): 11 maps
+- [midorijeon](https://osu.ppy.sh/users/17722186): 11 maps
+- [MineC24](https://osu.ppy.sh/users/353453): 11 maps
+- [Mira-san](https://osu.ppy.sh/users/1587999): 11 maps
+- [Mirabel](https://osu.ppy.sh/users/15312155): 11 maps
+- [mirac1e_xf](https://osu.ppy.sh/users/16262106): 11 maps
+- [MOONWOLF](https://osu.ppy.sh/users/228917): 11 maps
+- [My Angel Rize](https://osu.ppy.sh/users/2946715): 11 maps
+- [Necroh](https://osu.ppy.sh/users/2917471): 11 maps
+- [Nevo](https://osu.ppy.sh/users/8949033): 11 maps
+- [nishihara](https://osu.ppy.sh/users/15916259): 11 maps
+- [None1637](https://osu.ppy.sh/users/7184125): 11 maps
+- [nuclei](https://osu.ppy.sh/users/25134566): 11 maps
+- [paperlens](https://osu.ppy.sh/users/4867055): 11 maps
+- [pastelliano](https://osu.ppy.sh/users/14861282): 11 maps
+- [Platnuu](https://osu.ppy.sh/users/8396941): 11 maps
+- [RiceSS](https://osu.ppy.sh/users/8271436): 11 maps
+- [sammish](https://osu.ppy.sh/users/4415076): 11 maps
+- [Sarahkuai](https://osu.ppy.sh/users/5246861): 11 maps
+- [Scorf](https://osu.ppy.sh/users/17038784): 11 maps
+- [Seija](https://osu.ppy.sh/users/6443263): 11 maps
+- [Shirou](https://osu.ppy.sh/users/3869951): 11 maps
+- [SiIvaGunner](https://osu.ppy.sh/users/18173280): 11 maps
+- [silverin0](https://osu.ppy.sh/users/9099735): 11 maps
+- [sisig](https://osu.ppy.sh/users/12783631): 11 maps
+- [Smallwu](https://osu.ppy.sh/users/2512120): 11 maps
+- [stupud man](https://osu.ppy.sh/users/2141612): 11 maps
+- [SuperMIC](https://osu.ppy.sh/users/969161): 11 maps
+- [Suzumiya](https://osu.ppy.sh/users/13709605): 11 maps
+- [Taka030](https://osu.ppy.sh/users/7563054): 11 maps
+- [theowest](https://osu.ppy.sh/users/60604): 11 maps
+- [Tissousle](https://osu.ppy.sh/users/15599890): 11 maps
+- [Toa Narumi](https://osu.ppy.sh/users/21719026): 11 maps
+- [Torru](https://osu.ppy.sh/users/18248035): 11 maps
+- [Tristan](https://osu.ppy.sh/users/12781767): 11 maps
+- [Twiggykun](https://osu.ppy.sh/users/9126943): 11 maps
+- [Veridore](https://osu.ppy.sh/users/11527878): 11 maps
+- [vincerio](https://osu.ppy.sh/users/99748): 11 maps
+- [Voiga](https://osu.ppy.sh/users/7364902): 11 maps
+- [Weiren](https://osu.ppy.sh/users/265797): 11 maps
+- [wiken](https://osu.ppy.sh/users/6328878): 11 maps
+- [wiken](https://osu.ppy.sh/users/7094489): 11 maps
+- [WontonSauce](https://osu.ppy.sh/users/15246709): 11 maps
+- [Xenok](https://osu.ppy.sh/users/3256600): 11 maps
+- [XzeniFX](https://osu.ppy.sh/users/8894835): 11 maps
+- [Yoges](https://osu.ppy.sh/users/3821342): 11 maps
+- [Yoko](https://osu.ppy.sh/users/11895909): 11 maps
+- [YoshiKart](https://osu.ppy.sh/users/6529): 11 maps
+- [ziin](https://osu.ppy.sh/users/232898): 11 maps
+- [Znow](https://osu.ppy.sh/users/15513303): 11 maps
+- [Zoli](https://osu.ppy.sh/users/7641573): 11 maps
+- [- Mualani -](https://osu.ppy.sh/users/35079462): 10 maps
+- [-\[ ix Ishida xi \]-](https://osu.ppy.sh/users/242910): 10 maps
+- [-Bakari-](https://osu.ppy.sh/users/194345): 10 maps
+- [-Cronik](https://osu.ppy.sh/users/20159223): 10 maps
+- [-Google-](https://osu.ppy.sh/users/3281474): 10 maps
+- [-Ming-](https://osu.ppy.sh/users/20127755): 10 maps
+- [-N a n a k o-](https://osu.ppy.sh/users/1583218): 10 maps
+- [-Quest](https://osu.ppy.sh/users/16263903): 10 maps
+- [0ugi](https://osu.ppy.sh/users/3812234): 10 maps
+- [1066](https://osu.ppy.sh/users/13733804): 10 maps
+- [6th](https://osu.ppy.sh/users/5334250): 10 maps
+- [\[ A v a l o n \]](https://osu.ppy.sh/users/8875919): 10 maps
+- [\[Crz\]Cardiloid](https://osu.ppy.sh/users/32066819): 10 maps
+- [\[Crz\]Crysarlene](https://osu.ppy.sh/users/5492871): 10 maps
+- [\[Crz\]Zetsfy](https://osu.ppy.sh/users/9299072): 10 maps
+- [\[GB\]Rick](https://osu.ppy.sh/users/25263357): 10 maps
+- [\[I\]MMoRTal\[S\]](https://osu.ppy.sh/users/2988243): 10 maps
+- [\[Twinkle\]](https://osu.ppy.sh/users/1964251): 10 maps
+- [_shu](https://osu.ppy.sh/users/20487634): 10 maps
+- [_Star](https://osu.ppy.sh/users/6636154): 10 maps
+- [a bat](https://osu.ppy.sh/users/13531879): 10 maps
+- [Aeter](https://osu.ppy.sh/users/15181470): 10 maps
+- [AlexYoshi](https://osu.ppy.sh/users/13158041): 10 maps
+- [Allegrissimo](https://osu.ppy.sh/users/9052194): 10 maps
+- [ANON TOKYO](https://osu.ppy.sh/users/8266808): 10 maps
+- [Asiansoul](https://osu.ppy.sh/users/20168712): 10 maps
+- [AutotelicBrown](https://osu.ppy.sh/users/3496287): 10 maps
+- [Azinlen](https://osu.ppy.sh/users/15202898): 10 maps
+- [azphyx](https://osu.ppy.sh/users/13406179): 10 maps
+- [Barmy](https://osu.ppy.sh/users/7557489): 10 maps
+- [Baron](https://osu.ppy.sh/users/10286499): 10 maps
+- [bbu2](https://osu.ppy.sh/users/4307930): 10 maps
+- [Bikko](https://osu.ppy.sh/users/246186): 10 maps
+- [Carol](https://osu.ppy.sh/users/7495614): 10 maps
+- [cashii](https://osu.ppy.sh/users/27002388): 10 maps
+- [catboys](https://osu.ppy.sh/users/9398750): 10 maps
+- [Ccori](https://osu.ppy.sh/users/13757984): 10 maps
+- [chan](https://osu.ppy.sh/users/94): 10 maps
+- [chicken_10](https://osu.ppy.sh/users/7806753): 10 maps
+- [chromb](https://osu.ppy.sh/users/10238680): 10 maps
+- [coed](https://osu.ppy.sh/users/3716665): 10 maps
+- [cosmiccc](https://osu.ppy.sh/users/9700716): 10 maps
+- [Couil](https://osu.ppy.sh/users/6872025): 10 maps
+- [Crier](https://osu.ppy.sh/users/2623222): 10 maps
+- [Crysally](https://osu.ppy.sh/users/7792131): 10 maps
+- [Daeng Simatta](https://osu.ppy.sh/users/8931788): 10 maps
+- [ddm](https://osu.ppy.sh/users/7910282): 10 maps
+- [Deathwing1306](https://osu.ppy.sh/users/7491210): 10 maps
+- [delusional](https://osu.ppy.sh/users/9648246): 10 maps
+- [Detective Tuesday](https://osu.ppy.sh/users/682): 10 maps
+- [diraimur](https://osu.ppy.sh/users/3737694): 10 maps
+- [Ectomic](https://osu.ppy.sh/users/4069690): 10 maps
+- [EIKIMUA](https://osu.ppy.sh/users/34643277): 10 maps
+- [eikkaleyd](https://osu.ppy.sh/users/405008): 10 maps
+- [Eisbahn](https://osu.ppy.sh/users/13266615): 10 maps
+- [Emida](https://osu.ppy.sh/users/11937683): 10 maps
+- [Ena](https://osu.ppy.sh/users/13799949): 10 maps
+- [error_exe777](https://osu.ppy.sh/users/7975796): 10 maps
+- [EvianBubble](https://osu.ppy.sh/users/187858): 10 maps
+- [Ez2dj_7144](https://osu.ppy.sh/users/4164087): 10 maps
+- [f e e l](https://osu.ppy.sh/users/20044444): 10 maps
+- [Fel1x](https://osu.ppy.sh/users/16618655): 10 maps
+- [felys](https://osu.ppy.sh/users/1759427): 10 maps
+- [Fionana](https://osu.ppy.sh/users/826170): 10 maps
+- [Fish Rose](https://osu.ppy.sh/users/10630389): 10 maps
+- [Fisicia](https://osu.ppy.sh/users/6556054): 10 maps
+- [FlobuFlobs](https://osu.ppy.sh/users/939316): 10 maps
+- [freestyler](https://osu.ppy.sh/users/12833739): 10 maps
+- [Fursum](https://osu.ppy.sh/users/9143539): 10 maps
+- [GalaxyGaming](https://osu.ppy.sh/users/4587526): 10 maps
+- [Gears-](https://osu.ppy.sh/users/19607784): 10 maps
+- [Gravified](https://osu.ppy.sh/users/338250): 10 maps
+- [h-728](https://osu.ppy.sh/users/576368): 10 maps
+- [Ha1ca](https://osu.ppy.sh/users/21820389): 10 maps
+- [haisha_](https://osu.ppy.sh/users/63401): 10 maps
+- [HaLTi](https://osu.ppy.sh/users/16650552): 10 maps
+- [himydanny](https://osu.ppy.sh/users/19173): 10 maps
+- [Hitomi May](https://osu.ppy.sh/users/160442): 10 maps
+- [Hyguys](https://osu.ppy.sh/users/362851): 10 maps
+- [illuminist](https://osu.ppy.sh/users/81939): 10 maps
+- [Inazuma](https://osu.ppy.sh/users/7723213): 10 maps
+- [jamxx](https://osu.ppy.sh/users/564790): 10 maps
+- [Jeffro](https://osu.ppy.sh/users/47270): 10 maps
+- [Kagetayori](https://osu.ppy.sh/users/25868133): 10 maps
+- [KayeSara](https://osu.ppy.sh/users/735751): 10 maps
+- [kdj8381](https://osu.ppy.sh/users/13600684): 10 maps
+- [Kotomi-chan](https://osu.ppy.sh/users/99284): 10 maps
+- [LoliSora](https://osu.ppy.sh/users/1161361): 10 maps
+- [LuxSayaka](https://osu.ppy.sh/users/8382579): 10 maps
+- [Lv9](https://osu.ppy.sh/users/7232130): 10 maps
+- [Magitska](https://osu.ppy.sh/users/19368737): 10 maps
+- [MathiasXII](https://osu.ppy.sh/users/66004): 10 maps
+- [Mejiro Dober](https://osu.ppy.sh/users/8576252): 10 maps
+- [Mixagji](https://osu.ppy.sh/users/1185254): 10 maps
+- [MrMenda](https://osu.ppy.sh/users/7567228): 10 maps
+- [Muses](https://osu.ppy.sh/users/9705896): 10 maps
+- [Naffu](https://osu.ppy.sh/users/9555946): 10 maps
+- [namaniku](https://osu.ppy.sh/users/2680544): 10 maps
+- [nanda2009](https://osu.ppy.sh/users/190768): 10 maps
+- [NcFix](https://osu.ppy.sh/users/19229141): 10 maps
+- [Neku okazaki](https://osu.ppy.sh/users/3053283): 10 maps
+- [NzArs](https://osu.ppy.sh/users/21769622): 10 maps
+- [oatmilk](https://osu.ppy.sh/users/16516525): 10 maps
+- [OJQ](https://osu.ppy.sh/users/14341275): 10 maps
+- [PentagonGlxy](https://osu.ppy.sh/users/19753773): 10 maps
+- [Phil](https://osu.ppy.sh/users/3191489): 10 maps
+- [pokedigi](https://osu.ppy.sh/users/5726): 10 maps
+- [Powerdrone](https://osu.ppy.sh/users/179449): 10 maps
+- [Present](https://osu.ppy.sh/users/3766224): 10 maps
+- [Rein0527](https://osu.ppy.sh/users/346348): 10 maps
+- [Reverie](https://osu.ppy.sh/users/6906086): 10 maps
+- [reychurd](https://osu.ppy.sh/users/5894933): 10 maps
+- [RjSteezZ](https://osu.ppy.sh/users/16169187): 10 maps
+- [roxan](https://osu.ppy.sh/users/15806224): 10 maps
+- [rs_fadeaway](https://osu.ppy.sh/users/337485): 10 maps
+- [ruvari](https://osu.ppy.sh/users/23134926): 10 maps
+- [Ryuukun](https://osu.ppy.sh/users/57046): 10 maps
+- [S k y y -](https://osu.ppy.sh/users/18611918): 10 maps
+- [S3V21](https://osu.ppy.sh/users/30243509): 10 maps
+- [Saten ruiko](https://osu.ppy.sh/users/200498): 10 maps
+- [sesito71](https://osu.ppy.sh/users/17446): 10 maps
+- [ShadowSoul](https://osu.ppy.sh/users/494970): 10 maps
+- [Sherie](https://osu.ppy.sh/users/9113475): 10 maps
+- [Shpich](https://osu.ppy.sh/users/18188219): 10 maps
+- [SIyuyuko](https://osu.ppy.sh/users/9794030): 10 maps
+- [SkyDevil](https://osu.ppy.sh/users/527469): 10 maps
+- [spoonguy](https://osu.ppy.sh/users/932381): 10 maps
+- [sprei](https://osu.ppy.sh/users/6590690): 10 maps
+- [StargazorXz](https://osu.ppy.sh/users/3502611): 10 maps
+- [startone](https://osu.ppy.sh/users/19245823): 10 maps
+- [SuperBox](https://osu.ppy.sh/users/3824882): 10 maps
+- [Surgis](https://osu.ppy.sh/users/16847674): 10 maps
+- [Sympho](https://osu.ppy.sh/users/7059383): 10 maps
+- [Synere](https://osu.ppy.sh/users/8374472): 10 maps
+- [Syph](https://osu.ppy.sh/users/14646736): 10 maps
+- [Tanmak](https://osu.ppy.sh/users/157400): 10 maps
+- [TheKushVanMan](https://osu.ppy.sh/users/3409977): 10 maps
+- [TheVileOne](https://osu.ppy.sh/users/278862): 10 maps
+- [thomxs](https://osu.ppy.sh/users/13463273): 10 maps
+- [tiper](https://osu.ppy.sh/users/699337): 10 maps
+- [Tsurumaki_](https://osu.ppy.sh/users/18790026): 10 maps
+- [Wishkey](https://osu.ppy.sh/users/1101704): 10 maps
+- [Worminators](https://osu.ppy.sh/users/5262493): 10 maps
+- [Xiah7s](https://osu.ppy.sh/users/2209763): 10 maps
+- [xujiarong114514](https://osu.ppy.sh/users/33656304): 10 maps
+- [xxheroxx](https://osu.ppy.sh/users/26366): 10 maps
+- [Yeesussy](https://osu.ppy.sh/users/27397033): 10 maps
+- [YelloJello](https://osu.ppy.sh/users/9285180): 10 maps
+- [Yoisaki Kanade](https://osu.ppy.sh/users/18767114): 10 maps
+- [Yumiko](https://osu.ppy.sh/users/36189): 10 maps
+- [Zai Chenyao](https://osu.ppy.sh/users/21574224): 10 maps
+- [zhu](https://osu.ppy.sh/users/9187001): 10 maps
+- [- Rem -](https://osu.ppy.sh/users/10489063): 9 maps
+- [-Adderall](https://osu.ppy.sh/users/22631145): 9 maps
+- [-Famous-](https://osu.ppy.sh/users/814328): 9 maps
+- [-Keitaro](https://osu.ppy.sh/users/8913773): 9 maps
+- [-Mars-](https://osu.ppy.sh/users/10505592): 9 maps
+- [-Stocking](https://osu.ppy.sh/users/15380300): 9 maps
+- [-TheHateD-](https://osu.ppy.sh/users/5018747): 9 maps
+- [-Vale](https://osu.ppy.sh/users/7075339): 9 maps
+- [-Xooti-](https://osu.ppy.sh/users/24396762): 9 maps
+- [1nar](https://osu.ppy.sh/users/11724727): 9 maps
+- [\[Belajar-Osu\]](https://osu.ppy.sh/users/9128499): 9 maps
+- [\[Kurose Riku\]](https://osu.ppy.sh/users/6678436): 9 maps
+- [\[Paw\]doudou0310](https://osu.ppy.sh/users/13478805): 9 maps
+- [\[Yue\]](https://osu.ppy.sh/users/645486): 9 maps
+- [_MMMMMM_MMMMMM_](https://osu.ppy.sh/users/8959673): 9 maps
+- [Akeruyri](https://osu.ppy.sh/users/7919025): 9 maps
+- [ALEFY](https://osu.ppy.sh/users/1291769): 9 maps
+- [Alumence](https://osu.ppy.sh/users/30357961): 9 maps
+- [Amai Chocolate](https://osu.ppy.sh/users/1524468): 9 maps
+- [Andere](https://osu.ppy.sh/users/10157813): 9 maps
+- [andr0as](https://osu.ppy.sh/users/14596595): 9 maps
+- [AngelHoney](https://osu.ppy.sh/users/116389): 9 maps
+- [Asaba Harumasa](https://osu.ppy.sh/users/19077461): 9 maps
+- [Bacon Haniwa](https://osu.ppy.sh/users/16562681): 9 maps
+- [Bergy](https://osu.ppy.sh/users/7393632): 9 maps
+- [biduf](https://osu.ppy.sh/users/12250316): 9 maps
+- [Biosphere](https://osu.ppy.sh/users/6357823): 9 maps
+- [Cappu](https://osu.ppy.sh/users/6754712): 9 maps
+- [Castella](https://osu.ppy.sh/users/4810916): 9 maps
+- [chang](https://osu.ppy.sh/users/2491302): 9 maps
+- [Charlotte](https://osu.ppy.sh/users/4689256): 9 maps
+- [Chilly-](https://osu.ppy.sh/users/7792942): 9 maps
+- [CircleChu](https://osu.ppy.sh/users/1603809): 9 maps
+- [Cirno](https://osu.ppy.sh/users/373999): 9 maps
+- [CosmicWolf](https://osu.ppy.sh/users/8352298): 9 maps
+- [Creepattack](https://osu.ppy.sh/users/12626424): 9 maps
+- [Cubby](https://osu.ppy.sh/users/11011335): 9 maps
+- [D o t](https://osu.ppy.sh/users/8486686): 9 maps
+- [Dakeyrus](https://osu.ppy.sh/users/10441): 9 maps
+- [DaNILMaZ1](https://osu.ppy.sh/users/29169624): 9 maps
+- [Darcsol](https://osu.ppy.sh/users/230432): 9 maps
+- [David-](https://osu.ppy.sh/users/4436687): 9 maps
+- [DayDreamkwy](https://osu.ppy.sh/users/12566505): 9 maps
+- [deadnya](https://osu.ppy.sh/users/22356454): 9 maps
+- [DeltaNami](https://osu.ppy.sh/users/10352045): 9 maps
+- [Dereck101026](https://osu.ppy.sh/users/34099027): 9 maps
+- [devilcity](https://osu.ppy.sh/users/23615726): 9 maps
+- [Diederich Olsen](https://osu.ppy.sh/users/6193723): 9 maps
+- [digiaria](https://osu.ppy.sh/users/47458): 9 maps
+- [DirtyDevil](https://osu.ppy.sh/users/11493596): 9 maps
+- [Doshowz](https://osu.ppy.sh/users/5799435): 9 maps
+- [Drafura](https://osu.ppy.sh/users/326099): 9 maps
+- [Eluo Eason](https://osu.ppy.sh/users/14144859): 9 maps
+- [emO_Oticon](https://osu.ppy.sh/users/12064488): 9 maps
+- [Enrique226](https://osu.ppy.sh/users/13949997): 9 maps
+- [Ephemeral](https://osu.ppy.sh/users/102335): 9 maps
+- [eveless](https://osu.ppy.sh/users/231631): 9 maps
+- [FanIsAnIdiot](https://osu.ppy.sh/users/18293924): 9 maps
+- [Feylos](https://osu.ppy.sh/users/4565040): 9 maps
+- [FireballFlame](https://osu.ppy.sh/users/367741): 9 maps
+- [fireyun06](https://osu.ppy.sh/users/6583168): 9 maps
+- [Flaskury](https://osu.ppy.sh/users/35983951): 9 maps
+- [Fox](https://osu.ppy.sh/users/2583): 9 maps
+- [FrenZ396](https://osu.ppy.sh/users/9928316): 9 maps
+- [frolica](https://osu.ppy.sh/users/4324195): 9 maps
+- [Fu3ya_](https://osu.ppy.sh/users/5122187): 9 maps
+- [fufe](https://osu.ppy.sh/users/35341): 9 maps
+- [Gaia](https://osu.ppy.sh/users/2613342): 9 maps
+- [gazimal](https://osu.ppy.sh/users/4796949): 9 maps
+- [ghm12](https://osu.ppy.sh/users/2594229): 9 maps
+- [Girl Meet Girl](https://osu.ppy.sh/users/6692990): 9 maps
+- [GLORYHAMMER](https://osu.ppy.sh/users/6137858): 9 maps
+- [GreenHue](https://osu.ppy.sh/users/6737349): 9 maps
+- [Guu](https://osu.ppy.sh/users/16989): 9 maps
+- [H4chyk0](https://osu.ppy.sh/users/17397748): 9 maps
+- [Hailie](https://osu.ppy.sh/users/6224968): 9 maps
+- [Hanazawa Kana](https://osu.ppy.sh/users/4071785): 9 maps
+- [HelloSCV](https://osu.ppy.sh/users/1893883): 9 maps
+- [Himekawa](https://osu.ppy.sh/users/7516879): 9 maps
+- [HML](https://osu.ppy.sh/users/2757424): 9 maps
+- [Houtaro](https://osu.ppy.sh/users/9078775): 9 maps
+- [hujune](https://osu.ppy.sh/users/120919): 9 maps
+- [IchiGUN](https://osu.ppy.sh/users/425997): 9 maps
+- [iNickel](https://osu.ppy.sh/users/2260598): 9 maps
+- [Itsuuki](https://osu.ppy.sh/users/9530021): 9 maps
+- [Jabba](https://osu.ppy.sh/users/6068934): 9 maps
+- [Jean-Michel Jr](https://osu.ppy.sh/users/4430948): 9 maps
+- [Jeff Fuchsional](https://osu.ppy.sh/users/10938185): 9 maps
+- [KappuChinooo](https://osu.ppy.sh/users/9582525): 9 maps
+- [Kastellan](https://osu.ppy.sh/users/4973617): 9 maps
+- [KeseaN](https://osu.ppy.sh/users/11559342): 9 maps
+- [kiririn_](https://osu.ppy.sh/users/262482): 9 maps
+- [Kondou-Shinichi](https://osu.ppy.sh/users/7088349): 9 maps
+- [L3NNy](https://osu.ppy.sh/users/11756041): 9 maps
+- [LaurKappita](https://osu.ppy.sh/users/23551219): 9 maps
+- [lazyboy007](https://osu.ppy.sh/users/7882675): 9 maps
+- [Lefty3](https://osu.ppy.sh/users/4719175): 9 maps
+- [LGM](https://osu.ppy.sh/users/24518245): 9 maps
+- [Livium](https://osu.ppy.sh/users/9828552): 9 maps
+- [Lno](https://osu.ppy.sh/users/1900787): 9 maps
+- [Ma Yuyu](https://osu.ppy.sh/users/4413842): 9 maps
+- [maikayuii](https://osu.ppy.sh/users/6433319): 9 maps
+- [MakJang](https://osu.ppy.sh/users/197876): 9 maps
+- [manten](https://osu.ppy.sh/users/163639): 9 maps
+- [Mapper](https://osu.ppy.sh/users/5087744): 9 maps
+- [matiwii](https://osu.ppy.sh/users/8499301): 9 maps
+- [meetmeetdee](https://osu.ppy.sh/users/858416): 9 maps
+- [Mentai](https://osu.ppy.sh/users/5178122): 9 maps
+- [Mentholzzz](https://osu.ppy.sh/users/7182779): 9 maps
+- [milr_](https://osu.ppy.sh/users/10141268): 9 maps
+- [Miunagi](https://osu.ppy.sh/users/11880324): 9 maps
+- [Moko](https://osu.ppy.sh/users/6488658): 9 maps
+- [MokouSmoke](https://osu.ppy.sh/users/2601947): 9 maps
+- [MoonShade](https://osu.ppy.sh/users/273649): 9 maps
+- [My Angel Subaru](https://osu.ppy.sh/users/17797595): 9 maps
+- [MyAngelMira](https://osu.ppy.sh/users/15470246): 9 maps
+- [Mzngo](https://osu.ppy.sh/users/9738123): 9 maps
+- [Nara](https://osu.ppy.sh/users/2254666): 9 maps
+- [Nerova Riuz GX](https://osu.ppy.sh/users/1715876): 9 maps
+- [Neto](https://osu.ppy.sh/users/6816366): 9 maps
+- [Never4Ever](https://osu.ppy.sh/users/5306709): 9 maps
+- [NeverDrift](https://osu.ppy.sh/users/28464080): 9 maps
+- [newbandpro](https://osu.ppy.sh/users/4820166): 9 maps
+- [newtoniorock8](https://osu.ppy.sh/users/1999852): 9 maps
+- [Nikicho](https://osu.ppy.sh/users/23647502): 9 maps
+- [NotEnough](https://osu.ppy.sh/users/7204748): 9 maps
+- [Osamix](https://osu.ppy.sh/users/2999359): 9 maps
+- [p3n](https://osu.ppy.sh/users/123703): 9 maps
+- [pancakespk](https://osu.ppy.sh/users/26131645): 9 maps
+- [PandaCath](https://osu.ppy.sh/users/98758): 9 maps
+- [Paradogmatical](https://osu.ppy.sh/users/37590732): 9 maps
+- [paranoic](https://osu.ppy.sh/users/3678561): 9 maps
+- [Paraxia](https://osu.ppy.sh/users/10303887): 9 maps
+- [Penguinosity](https://osu.ppy.sh/users/10235296): 9 maps
+- [PiraTom](https://osu.ppy.sh/users/1847698): 9 maps
+- [Piscis](https://osu.ppy.sh/users/540992): 9 maps
+- [plork](https://osu.ppy.sh/users/10994474): 9 maps
+- [Quzy3315](https://osu.ppy.sh/users/28369502): 9 maps
+- [Rekkursion](https://osu.ppy.sh/users/3358261): 9 maps
+- [Remyria](https://osu.ppy.sh/users/1699875): 9 maps
+- [RuberusuScarlet](https://osu.ppy.sh/users/2534632): 9 maps
+- [rust45](https://osu.ppy.sh/users/117369): 9 maps
+- [Ryuusei Aika](https://osu.ppy.sh/users/4990362): 9 maps
+- [Sagisawa-Yukari](https://osu.ppy.sh/users/88588): 9 maps
+- [Sakagami Tomoyo](https://osu.ppy.sh/users/17975283): 9 maps
+- [Sanzu_Alternate](https://osu.ppy.sh/users/13261558): 9 maps
+- [Satellite](https://osu.ppy.sh/users/556012): 9 maps
+- [Schopfer](https://osu.ppy.sh/users/11270477): 9 maps
+- [Seamob](https://osu.ppy.sh/users/10840806): 9 maps
+- [Seavens](https://osu.ppy.sh/users/15506577): 9 maps
+- [Shinkuu](https://osu.ppy.sh/users/127014): 9 maps
+- [Shru](https://osu.ppy.sh/users/6304675): 9 maps
+- [smallboat](https://osu.ppy.sh/users/2021118): 9 maps
+- [snowsign7](https://osu.ppy.sh/users/3549913): 9 maps
+- [Soul Evans](https://osu.ppy.sh/users/4490770): 9 maps
+- [Spaghetti](https://osu.ppy.sh/users/4761930): 9 maps
+- [streeteelf](https://osu.ppy.sh/users/2648029): 9 maps
+- [suixiaofeng](https://osu.ppy.sh/users/36762160): 9 maps
+- [Sweet Vanilla](https://osu.ppy.sh/users/1965066): 9 maps
+- [swerize](https://osu.ppy.sh/users/13201170): 9 maps
+- [SyraxAxoJaxco](https://osu.ppy.sh/users/4119110): 9 maps
+- [Taikuta](https://osu.ppy.sh/users/207967): 9 maps
+- [technoplanet](https://osu.ppy.sh/users/13052742): 9 maps
+- [theMikeAG](https://osu.ppy.sh/users/501851): 9 maps
+- [Thunderstorm](https://osu.ppy.sh/users/109282): 9 maps
+- [tomhet65](https://osu.ppy.sh/users/2047666): 9 maps
+- [tones](https://osu.ppy.sh/users/4628473): 9 maps
+- [twink boyfriend](https://osu.ppy.sh/users/13426286): 9 maps
+- [Tyrell](https://osu.ppy.sh/users/4598862): 9 maps
+- [upan](https://osu.ppy.sh/users/5214397): 9 maps
+- [v0ltia](https://osu.ppy.sh/users/17363207): 9 maps
+- [VenerableNyanta](https://osu.ppy.sh/users/12243368): 9 maps
+- [Vignette-](https://osu.ppy.sh/users/4506883): 9 maps
+- [vyper](https://osu.ppy.sh/users/9948665): 9 maps
+- [Weriko](https://osu.ppy.sh/users/7601870): 9 maps
+- [Wild_Monkey](https://osu.ppy.sh/users/28802695): 9 maps
+- [Wisdom Weir](https://osu.ppy.sh/users/17697010): 9 maps
+- [Wisoven](https://osu.ppy.sh/users/12482781): 9 maps
+- [wiwit](https://osu.ppy.sh/users/10610309): 9 maps
+- [wowshakhov](https://osu.ppy.sh/users/393318): 9 maps
+- [Xayler](https://osu.ppy.sh/users/3649657): 9 maps
+- [xbopost](https://osu.ppy.sh/users/6842421): 9 maps
+- [Ycloki](https://osu.ppy.sh/users/10861624): 9 maps
+- [Yelina](https://osu.ppy.sh/users/35312871): 9 maps
+- [YesLifer](https://osu.ppy.sh/users/16965688): 9 maps
+- [yosyo](https://osu.ppy.sh/users/15572878): 9 maps
+- [ZelLink](https://osu.ppy.sh/users/6752242): 9 maps
+- [zenonia1155](https://osu.ppy.sh/users/6576888): 9 maps
+- [- \[ S o r a \] -](https://osu.ppy.sh/users/3763440): 8 maps
+- [- Bad Apple -](https://osu.ppy.sh/users/4282445): 8 maps
+- [- Kagami Yuki -](https://osu.ppy.sh/users/1319686): 8 maps
+- [- Milhofo -](https://osu.ppy.sh/users/3996979): 8 maps
+- [- Toothless -](https://osu.ppy.sh/users/33200799): 8 maps
+- [-Aerith-](https://osu.ppy.sh/users/6136172): 8 maps
+- [-Hanayuki-](https://osu.ppy.sh/users/3231245): 8 maps
+- [-Kayk-](https://osu.ppy.sh/users/13366041): 8 maps
+- [-Myoui-](https://osu.ppy.sh/users/25328333): 8 maps
+- [-Rmdy](https://osu.ppy.sh/users/1933816): 8 maps
+- [224dj](https://osu.ppy.sh/users/3313041): 8 maps
+- [\[ Zzz \]](https://osu.ppy.sh/users/468393): 8 maps
+- [\[LS\]Gavin](https://osu.ppy.sh/users/10888689): 8 maps
+- [\[OSC\]Amagai](https://osu.ppy.sh/users/9658070): 8 maps
+- [\[TCD\] duyet299](https://osu.ppy.sh/users/22829355): 8 maps
+- [__M A S__](https://osu.ppy.sh/users/2393914): 8 maps
+- [_Illustrious_](https://osu.ppy.sh/users/8256770): 8 maps
+- [_lolipop](https://osu.ppy.sh/users/262824): 8 maps
+- [_Meep_](https://osu.ppy.sh/users/3821842): 8 maps
+- [ADoorNob](https://osu.ppy.sh/users/16368250): 8 maps
+- [Advancechao](https://osu.ppy.sh/users/2527): 8 maps
+- [Agllius](https://osu.ppy.sh/users/25353372): 8 maps
+- [AJIekceu](https://osu.ppy.sh/users/940656): 8 maps
+- [Akebana Yukio](https://osu.ppy.sh/users/9601687): 8 maps
+- [Akira Morilas](https://osu.ppy.sh/users/33818449): 8 maps
+- [alan_629_6](https://osu.ppy.sh/users/118446): 8 maps
+- [Amodeus](https://osu.ppy.sh/users/71142): 8 maps
+- [apolouu](https://osu.ppy.sh/users/18220734): 8 maps
+- [Arkman](https://osu.ppy.sh/users/8814590): 8 maps
+- [AstralXynsm](https://osu.ppy.sh/users/8678443): 8 maps
+- [Auto is fun](https://osu.ppy.sh/users/20850125): 8 maps
+- [AxelHino](https://osu.ppy.sh/users/962002): 8 maps
+- [Azrealy](https://osu.ppy.sh/users/12235272): 8 maps
+- [b00](https://osu.ppy.sh/users/3929650): 8 maps
+- [baigu678](https://osu.ppy.sh/users/28246172): 8 maps
+- [bakabakemono](https://osu.ppy.sh/users/4226181): 8 maps
+- [Bathory Witch](https://osu.ppy.sh/users/3959601): 8 maps
+- [Beren](https://osu.ppy.sh/users/1063857): 8 maps
+- [binarie](https://osu.ppy.sh/users/15632854): 8 maps
+- [brain exe](https://osu.ppy.sh/users/11354569): 8 maps
+- [BrokenArrow](https://osu.ppy.sh/users/384034): 8 maps
+- [buddon](https://osu.ppy.sh/users/16670116): 8 maps
+- [CallieCube](https://osu.ppy.sh/users/9162649): 8 maps
+- [CHARGE](https://osu.ppy.sh/users/8787387): 8 maps
+- [chicken_10](https://osu.ppy.sh/users/14752372): 8 maps
+- [Clodsire](https://osu.ppy.sh/users/19034237): 8 maps
+- [CrazyrabbitKGE](https://osu.ppy.sh/users/4481526): 8 maps
+- [CRHIX](https://osu.ppy.sh/users/25662684): 8 maps
+- [darck360](https://osu.ppy.sh/users/45513): 8 maps
+- [datoujia](https://osu.ppy.sh/users/4818080): 8 maps
+- [deadpon3](https://osu.ppy.sh/users/2589298): 8 maps
+- [Demonical](https://osu.ppy.sh/users/5447609): 8 maps
+- [dennischan](https://osu.ppy.sh/users/2875497): 8 maps
+- [Dored](https://osu.ppy.sh/users/2244234): 8 maps
+- [dorsalplum](https://osu.ppy.sh/users/8632922): 8 maps
+- [Dracojin](https://osu.ppy.sh/users/14648737): 8 maps
+- [DragonSparta](https://osu.ppy.sh/users/216909): 8 maps
+- [DukeDukeDura](https://osu.ppy.sh/users/4740847): 8 maps
+- [El SolarBeam](https://osu.ppy.sh/users/1074710): 8 maps
+- [ellae](https://osu.ppy.sh/users/15487855): 8 maps
+- [EmbracE](https://osu.ppy.sh/users/15105414): 8 maps
+- [Encrypto](https://osu.ppy.sh/users/85468): 8 maps
+- [EnderCraft](https://osu.ppy.sh/users/19950570): 8 maps
+- [erlinadewi-](https://osu.ppy.sh/users/6702595): 8 maps
+- [fabriciorby](https://osu.ppy.sh/users/209664): 8 maps
+- [Fresh Chicken](https://osu.ppy.sh/users/1517607): 8 maps
+- [fujinn](https://osu.ppy.sh/users/18396731): 8 maps
+- [Gamesnake7](https://osu.ppy.sh/users/28253504): 8 maps
+- [GGraterson](https://osu.ppy.sh/users/12894452): 8 maps
+- [GuardianHX](https://osu.ppy.sh/users/946): 8 maps
+- [hadoken_zero](https://osu.ppy.sh/users/2560): 8 maps
+- [hanasumai](https://osu.ppy.sh/users/12980773): 8 maps
+- [Haya](https://osu.ppy.sh/users/478023): 8 maps
+- [Heart of Bitch](https://osu.ppy.sh/users/1549206): 8 maps
+- [HEKUSODASU](https://osu.ppy.sh/users/9044692): 8 maps
+- [hemoo](https://osu.ppy.sh/users/4420703): 8 maps
+- [HenkieBP](https://osu.ppy.sh/users/16944): 8 maps
+- [HexaMaster](https://osu.ppy.sh/users/19328432): 8 maps
+- [Hidden me](https://osu.ppy.sh/users/9761752): 8 maps
+- [HolySteven](https://osu.ppy.sh/users/10502375): 8 maps
+- [Hylotl](https://osu.ppy.sh/users/18471116): 8 maps
+- [In Dark Sky](https://osu.ppy.sh/users/8190266): 8 maps
+- [Jakkubon](https://osu.ppy.sh/users/3396013): 8 maps
+- [JamesHappy](https://osu.ppy.sh/users/3901876): 8 maps
+- [Jamie Wright](https://osu.ppy.sh/users/9118680): 8 maps
+- [Jonarwhal](https://osu.ppy.sh/users/11355206): 8 maps
+- [Kashima](https://osu.ppy.sh/users/4370368): 8 maps
+- [keeeeeeko](https://osu.ppy.sh/users/1603608): 8 maps
+- [KhronoLabyrinth](https://osu.ppy.sh/users/33376165): 8 maps
+- [Kieost](https://osu.ppy.sh/users/13353410): 8 maps
+- [Kirino Kousaka](https://osu.ppy.sh/users/570715): 8 maps
+- [knowledgeking](https://osu.ppy.sh/users/8022517): 8 maps
+- [Kotori-Chan](https://osu.ppy.sh/users/4060979): 8 maps
+- [Kuma-san](https://osu.ppy.sh/users/373918): 8 maps
+- [KuroRev](https://osu.ppy.sh/users/6581584): 8 maps
+- [Lam-](https://osu.ppy.sh/users/4866977): 8 maps
+- [lazysloth900](https://osu.ppy.sh/users/4502522): 8 maps
+- [Le3picE12](https://osu.ppy.sh/users/18306041): 8 maps
+- [Leeg](https://osu.ppy.sh/users/79616): 8 maps
+- [LeeGod](https://osu.ppy.sh/users/15148343): 8 maps
+- [Leeju](https://osu.ppy.sh/users/18219603): 8 maps
+- [Lemmie](https://osu.ppy.sh/users/11700865): 8 maps
+- [Libraxgod](https://osu.ppy.sh/users/15844888): 8 maps
+- [lkp](https://osu.ppy.sh/users/321112): 8 maps
+- [LongNote](https://osu.ppy.sh/users/21870287): 8 maps
+- [Maihama Alice](https://osu.ppy.sh/users/29164007): 8 maps
+- [Manuxz](https://osu.ppy.sh/users/1740102): 8 maps
+- [MaoMi_wu](https://osu.ppy.sh/users/27919238): 8 maps
+- [menphiss](https://osu.ppy.sh/users/4656643): 8 maps
+- [Midge](https://osu.ppy.sh/users/2226436): 8 maps
+- [Minami-Kotori](https://osu.ppy.sh/users/3083539): 8 maps
+- [Minnoz](https://osu.ppy.sh/users/8332881): 8 maps
+- [Misure](https://osu.ppy.sh/users/9677830): 8 maps
+- [Mon3tr_Miku](https://osu.ppy.sh/users/16639726): 8 maps
+- [Monsterr](https://osu.ppy.sh/users/16131837): 8 maps
+- [MrKosiej](https://osu.ppy.sh/users/7024544): 8 maps
+- [munchow](https://osu.ppy.sh/users/8977763): 8 maps
+- [Mura_77](https://osu.ppy.sh/users/501221): 8 maps
+- [Nashmun](https://osu.ppy.sh/users/49031): 8 maps
+- [nate](https://osu.ppy.sh/users/11787461): 8 maps
+- [Natsu](https://osu.ppy.sh/users/1834516): 8 maps
+- [NeilPerry](https://osu.ppy.sh/users/5219516): 8 maps
+- [Nepoch](https://osu.ppy.sh/users/6764344): 8 maps
+- [Nerv_Mario](https://osu.ppy.sh/users/45259): 8 maps
+- [Niima](https://osu.ppy.sh/users/3221985): 8 maps
+- [no-7](https://osu.ppy.sh/users/92300): 8 maps
+- [Nozhomi](https://osu.ppy.sh/users/2282098): 8 maps
+- [OKSY](https://osu.ppy.sh/users/19484011): 8 maps
+- [osuplayer111](https://osu.ppy.sh/users/117022): 8 maps
+- [OtakusRin](https://osu.ppy.sh/users/3383404): 8 maps
+- [owl13](https://osu.ppy.sh/users/214933): 8 maps
+- [pandorawindy](https://osu.ppy.sh/users/3683084): 8 maps
+- [pashalka](https://osu.ppy.sh/users/25371717): 8 maps
+- [Paturages](https://osu.ppy.sh/users/1375479): 8 maps
+- [poisonchan](https://osu.ppy.sh/users/227881): 8 maps
+- [popner](https://osu.ppy.sh/users/1225403): 8 maps
+- [pottee](https://osu.ppy.sh/users/12642144): 8 maps
+- [Rakety](https://osu.ppy.sh/users/11109479): 8 maps
+- [Ranger](https://osu.ppy.sh/users/887358): 8 maps
+- [Ratchet0203](https://osu.ppy.sh/users/12052009): 8 maps
+- [rinsukir](https://osu.ppy.sh/users/1433656): 8 maps
+- [Roxy Migurdia](https://osu.ppy.sh/users/2241910): 8 maps
+- [Saka](https://osu.ppy.sh/users/7936305): 8 maps
+- [SaltyLucario](https://osu.ppy.sh/users/11939459): 8 maps
+- [ScubDomino](https://osu.ppy.sh/users/11141924): 8 maps
+- [Sebola](https://osu.ppy.sh/users/15821708): 8 maps
+- [SerniGrief](https://osu.ppy.sh/users/19626052): 8 maps
+- [Setsurei](https://osu.ppy.sh/users/1604016): 8 maps
+- [Severon](https://osu.ppy.sh/users/13009214): 8 maps
+- [SeymourLyon](https://osu.ppy.sh/users/44826): 8 maps
+- [Sharp](https://osu.ppy.sh/users/396542): 8 maps
+- [Shidoni](https://osu.ppy.sh/users/9345552): 8 maps
+- [Shino](https://osu.ppy.sh/users/323677): 8 maps
+- [SHOGUNMOON00999](https://osu.ppy.sh/users/12732913): 8 maps
+- [shrake](https://osu.ppy.sh/users/16520215): 8 maps
+- [shuzei](https://osu.ppy.sh/users/17174971): 8 maps
+- [Sieg](https://osu.ppy.sh/users/2008489): 8 maps
+- [sjoy](https://osu.ppy.sh/users/466736): 8 maps
+- [SolarFox](https://osu.ppy.sh/users/1410580): 8 maps
+- [Soul-less](https://osu.ppy.sh/users/333959): 8 maps
+- [soup3r](https://osu.ppy.sh/users/25088164): 8 maps
+- [Stario](https://osu.ppy.sh/users/12355977): 8 maps
+- [Stats-Kun](https://osu.ppy.sh/users/8611935): 8 maps
+- [SUNec4_](https://osu.ppy.sh/users/26228192): 8 maps
+- [Sylith](https://osu.ppy.sh/users/1891192): 8 maps
+- [Sync](https://osu.ppy.sh/users/806921): 8 maps
+- [TaikoMom](https://osu.ppy.sh/users/9086438): 8 maps
+- [tears_](https://osu.ppy.sh/users/24882366): 8 maps
+- [Teru21](https://osu.ppy.sh/users/1070575): 8 maps
+- [thexo](https://osu.ppy.sh/users/4887938): 8 maps
+- [ThoomyyxD](https://osu.ppy.sh/users/1301685): 8 maps
+- [Ticle](https://osu.ppy.sh/users/11602148): 8 maps
+- [TmacBoris](https://osu.ppy.sh/users/7815424): 8 maps
+- [Tolyan](https://osu.ppy.sh/users/3965790): 8 maps
+- [Trent](https://osu.ppy.sh/users/3438241): 8 maps
+- [Trynna](https://osu.ppy.sh/users/5618109): 8 maps
+- [Typ4](https://osu.ppy.sh/users/6902361): 8 maps
+- [uL-](https://osu.ppy.sh/users/10652110): 8 maps
+- [Ulqui](https://osu.ppy.sh/users/554976): 8 maps
+- [Usaha](https://osu.ppy.sh/users/6196859): 8 maps
+- [Vaporfly](https://osu.ppy.sh/users/13673790): 8 maps
+- [VertiX_](https://osu.ppy.sh/users/25476060): 8 maps
+- [verychill](https://osu.ppy.sh/users/10234218): 8 maps
+- [Vhy](https://osu.ppy.sh/users/2083612): 8 maps
+- [Vyassel](https://osu.ppy.sh/users/11690640): 8 maps
+- [wantuole](https://osu.ppy.sh/users/604131): 8 maps
+- [Wiinter](https://osu.ppy.sh/users/317177): 8 maps
+- [Wildcard_Chase](https://osu.ppy.sh/users/25886256): 8 maps
+- [WinterSnow](https://osu.ppy.sh/users/11161386): 8 maps
+- [Wishtynite](https://osu.ppy.sh/users/14217379): 8 maps
+- [wmtokok](https://osu.ppy.sh/users/1367674): 8 maps
+- [x847606653](https://osu.ppy.sh/users/666051): 8 maps
+- [xpokn](https://osu.ppy.sh/users/5115345): 8 maps
+- [y u c a](https://osu.ppy.sh/users/112088): 8 maps
+- [yassu-](https://osu.ppy.sh/users/3439745): 8 maps
+- [Yokkako](https://osu.ppy.sh/users/12328491): 8 maps
+- [youtune3](https://osu.ppy.sh/users/6442010): 8 maps
+- [Zenonia](https://osu.ppy.sh/users/437945): 8 maps
+- [Zer0-G](https://osu.ppy.sh/users/12577911): 8 maps
+- [zerosyn](https://osu.ppy.sh/users/94258): 8 maps
+- [zj0924](https://osu.ppy.sh/users/5241661): 8 maps
+- [Zorlok_](https://osu.ppy.sh/users/446548): 8 maps
+- [zsr123](https://osu.ppy.sh/users/233271): 8 maps
+- [Zwhykoler](https://osu.ppy.sh/users/11763251): 8 maps
+- [Zyl](https://osu.ppy.sh/users/3387616): 8 maps
+- [-Amia](https://osu.ppy.sh/users/21321762): 7 maps
+- [-Eternal-](https://osu.ppy.sh/users/10854824): 7 maps
+- [-H a y a-](https://osu.ppy.sh/users/5440423): 7 maps
+- [-Hyde](https://osu.ppy.sh/users/751642): 7 maps
+- [-Izayoi](https://osu.ppy.sh/users/5710721): 7 maps
+- [-Kamikaze-](https://osu.ppy.sh/users/2343234): 7 maps
+- [-Leafeon](https://osu.ppy.sh/users/6956922): 7 maps
+- [-M4x](https://osu.ppy.sh/users/4607719): 7 maps
+- [-Nya-](https://osu.ppy.sh/users/5780125): 7 maps
+- [-Xero-](https://osu.ppy.sh/users/179314): 7 maps
+- [7912](https://osu.ppy.sh/users/14875348): 7 maps
+- [7odoa](https://osu.ppy.sh/users/259446): 7 maps
+- [\[-Shabondama-\]](https://osu.ppy.sh/users/9144869): 7 maps
+- [\[GB\]Kita-](https://osu.ppy.sh/users/27175001): 7 maps
+- [_Kiva](https://osu.ppy.sh/users/614900): 7 maps
+- [_LRJ_](https://osu.ppy.sh/users/205257): 7 maps
+- [_MiaoFUuU_](https://osu.ppy.sh/users/4299356): 7 maps
+- [A s h e m u](https://osu.ppy.sh/users/2384296): 7 maps
+- [ababab0306](https://osu.ppy.sh/users/4715408): 7 maps
+- [Aiceo](https://osu.ppy.sh/users/4453280): 7 maps
+- [Akaeboshi](https://osu.ppy.sh/users/10466730): 7 maps
+- [Akhaten](https://osu.ppy.sh/users/12474487): 7 maps
+- [akrolsmir](https://osu.ppy.sh/users/576800): 7 maps
+- [AL-E](https://osu.ppy.sh/users/18096415): 7 maps
+- [Amandia](https://osu.ppy.sh/users/11480447): 7 maps
+- [ampzz](https://osu.ppy.sh/users/827200): 7 maps
+- [AnatOWJIya](https://osu.ppy.sh/users/486264): 7 maps
+- [angelhana_](https://osu.ppy.sh/users/11278373): 7 maps
+- [Aoitenshi](https://osu.ppy.sh/users/67953): 7 maps
+- [App](https://osu.ppy.sh/users/18688946): 7 maps
+- [Aras25](https://osu.ppy.sh/users/4988254): 7 maps
+- [Arieeru](https://osu.ppy.sh/users/1811271): 7 maps
+- [arken1015](https://osu.ppy.sh/users/120282): 7 maps
+- [arkisol](https://osu.ppy.sh/users/9331411): 7 maps
+- [Arkman](https://osu.ppy.sh/users/4363223): 7 maps
+- [Arkman](https://osu.ppy.sh/users/9080296): 7 maps
+- [Armin](https://osu.ppy.sh/users/63671): 7 maps
+- [arminfromhell](https://osu.ppy.sh/users/19852313): 7 maps
+- [Ashasaki](https://osu.ppy.sh/users/4738846): 7 maps
+- [Asserin](https://osu.ppy.sh/users/3111087): 7 maps
+- [Astar](https://osu.ppy.sh/users/4163860): 7 maps
+- [Astarte](https://osu.ppy.sh/users/5297826): 7 maps
+- [AstralXynsm](https://osu.ppy.sh/users/16081750): 7 maps
+- [Asymetrical](https://osu.ppy.sh/users/15863480): 7 maps
+- [Athena Tennos](https://osu.ppy.sh/users/261621): 7 maps
+- [Atreevete](https://osu.ppy.sh/users/2615199): 7 maps
+- [awesomemacD](https://osu.ppy.sh/users/5589933): 7 maps
+- [Ayakura Mei](https://osu.ppy.sh/users/1083002): 7 maps
+- [Azubeur](https://osu.ppy.sh/users/1594604): 7 maps
+- [Azuelle](https://osu.ppy.sh/users/4814169): 7 maps
+- [Azukkii](https://osu.ppy.sh/users/18092671): 7 maps
+- [beaver](https://osu.ppy.sh/users/14719475): 7 maps
+- [Bibbity Bill](https://osu.ppy.sh/users/4446810): 7 maps
+- [bielsuu](https://osu.ppy.sh/users/11422420): 7 maps
+- [Biggest Shark](https://osu.ppy.sh/users/13997282): 7 maps
+- [BinJip](https://osu.ppy.sh/users/261694): 7 maps
+- [Blessia](https://osu.ppy.sh/users/6967285): 7 maps
+- [Blocko](https://osu.ppy.sh/users/3595196): 7 maps
+- [BluePaladin25](https://osu.ppy.sh/users/11738): 7 maps
+- [Booliix](https://osu.ppy.sh/users/15599273): 7 maps
+- [Cadmium-113](https://osu.ppy.sh/users/4749111): 7 maps
+- [Cakenoob](https://osu.ppy.sh/users/6045522): 7 maps
+- [Cancel](https://osu.ppy.sh/users/1867887): 7 maps
+- [CarlosManuel1](https://osu.ppy.sh/users/15264158): 7 maps
+- [Castiello](https://osu.ppy.sh/users/11462830): 7 maps
+- [cherrymeii](https://osu.ppy.sh/users/11418669): 7 maps
+- [chido](https://osu.ppy.sh/users/12339533): 7 maps
+- [chiterihead](https://osu.ppy.sh/users/37910724): 7 maps
+- [Cihyaa](https://osu.ppy.sh/users/1282954): 7 maps
+- [Cloudpaw](https://osu.ppy.sh/users/6725771): 7 maps
+- [Cookie_Tree](https://osu.ppy.sh/users/502722): 7 maps
+- [CrazyBanana](https://osu.ppy.sh/users/62856): 7 maps
+- [cwutchy](https://osu.ppy.sh/users/13065919): 7 maps
+- [Cyantifiction](https://osu.ppy.sh/users/20093483): 7 maps
+- [Cyllinus](https://osu.ppy.sh/users/2413420): 7 maps
+- [DaDarkDragon](https://osu.ppy.sh/users/8902097): 7 maps
+- [Danik_LzZ](https://osu.ppy.sh/users/4756779): 7 maps
+- [Dereban](https://osu.ppy.sh/users/4882979): 7 maps
+- [DexFrild](https://osu.ppy.sh/users/623236): 7 maps
+- [DH02](https://osu.ppy.sh/users/10818171): 7 maps
+- [DingGGu](https://osu.ppy.sh/users/626873): 7 maps
+- [dlguiga](https://osu.ppy.sh/users/195335): 7 maps
+- [DoNotMess](https://osu.ppy.sh/users/8557462): 7 maps
+- [Dragvon](https://osu.ppy.sh/users/126927): 7 maps
+- [DreaM117er](https://osu.ppy.sh/users/3315647): 7 maps
+- [Drezus](https://osu.ppy.sh/users/5287): 7 maps
+- [DXA FonG](https://osu.ppy.sh/users/15019527): 7 maps
+- [eg91022a71w](https://osu.ppy.sh/users/294856): 7 maps
+- [Eirene](https://osu.ppy.sh/users/66014): 7 maps
+- [EJ__](https://osu.ppy.sh/users/7453536): 7 maps
+- [ekumea1123](https://osu.ppy.sh/users/9119501): 7 maps
+- [EnuHQ](https://osu.ppy.sh/users/17348260): 7 maps
+- [EphemeralFetish](https://osu.ppy.sh/users/4433793): 7 maps
+- [EVA-X](https://osu.ppy.sh/users/17470): 7 maps
+- [Flan_Fan](https://osu.ppy.sh/users/13780435): 7 maps
+- [FoxyVexa](https://osu.ppy.sh/users/37947361): 7 maps
+- [Frank_WhyNot](https://osu.ppy.sh/users/27213915): 7 maps
+- [furry hater](https://osu.ppy.sh/users/10899678): 7 maps
+- [G0NG](https://osu.ppy.sh/users/2988993): 7 maps
+- [gadasiu](https://osu.ppy.sh/users/110904): 7 maps
+- [GamerX4life](https://osu.ppy.sh/users/232574): 7 maps
+- [Garden](https://osu.ppy.sh/users/4922476): 7 maps
+- [gaston_2199](https://osu.ppy.sh/users/28867143): 7 maps
+- [gazimal](https://osu.ppy.sh/users/9392548): 7 maps
+- [Gear](https://osu.ppy.sh/users/2075211): 7 maps
+- [Genkishi](https://osu.ppy.sh/users/484670): 7 maps
+- [Gologle](https://osu.ppy.sh/users/4696401): 7 maps
+- [goodbye](https://osu.ppy.sh/users/298328): 7 maps
+- [H1Pur](https://osu.ppy.sh/users/15756120): 7 maps
+- [Hachiko](https://osu.ppy.sh/users/6216057): 7 maps
+- [hackSL](https://osu.ppy.sh/users/426495): 7 maps
+- [HatsunoWind](https://osu.ppy.sh/users/183201): 7 maps
+- [Hinacle](https://osu.ppy.sh/users/355152): 7 maps
+- [Hisae](https://osu.ppy.sh/users/10396674): 7 maps
+- [HonigFNA](https://osu.ppy.sh/users/21833845): 7 maps
+- [idke](https://osu.ppy.sh/users/4650315): 7 maps
+- [Impossible](https://osu.ppy.sh/users/2859): 7 maps
+- [INO](https://osu.ppy.sh/users/904219): 7 maps
+- [Issuko](https://osu.ppy.sh/users/11447466): 7 maps
+- [iZolo](https://osu.ppy.sh/users/13836963): 7 maps
+- [jellium](https://osu.ppy.sh/users/14758501): 7 maps
+- [jesse1412](https://osu.ppy.sh/users/230116): 7 maps
+- [jesse7419](https://osu.ppy.sh/users/719683): 7 maps
+- [jockeytiyan](https://osu.ppy.sh/users/133618): 7 maps
+- [Jupiter](https://osu.ppy.sh/users/624345): 7 maps
+- [kaellty](https://osu.ppy.sh/users/36253448): 7 maps
+- [kanopu](https://osu.ppy.sh/users/203721): 7 maps
+- [Kataru](https://osu.ppy.sh/users/29721245): 7 maps
+- [kaulpakka](https://osu.ppy.sh/users/7115625): 7 maps
+- [Kayne](https://osu.ppy.sh/users/1474421): 7 maps
+- [Kenny](https://osu.ppy.sh/users/1225459): 7 maps
+- [Kidwii](https://osu.ppy.sh/users/7332): 7 maps
+- [kifuera456](https://osu.ppy.sh/users/1382563): 7 maps
+- [kilotek](https://osu.ppy.sh/users/23833099): 7 maps
+- [Kiwahara](https://osu.ppy.sh/users/30486961): 7 maps
+- [kjwkjw](https://osu.ppy.sh/users/1029022): 7 maps
+- [knibblet](https://osu.ppy.sh/users/6922240): 7 maps
+- [KomachiBaka](https://osu.ppy.sh/users/6155320): 7 maps
+- [kuaib](https://osu.ppy.sh/users/7725544): 7 maps
+- [Kuzino](https://osu.ppy.sh/users/158552): 7 maps
+- [Lama Poluna](https://osu.ppy.sh/users/4581039): 7 maps
+- [Lamery](https://osu.ppy.sh/users/4557972): 7 maps
+- [Landox76](https://osu.ppy.sh/users/15111904): 7 maps
+- [Lanttu](https://osu.ppy.sh/users/374354): 7 maps
+- [LastExceed](https://osu.ppy.sh/users/6232245): 7 maps
+- [Lavi](https://osu.ppy.sh/users/3399877): 7 maps
+- [le pauvre bil](https://osu.ppy.sh/users/12437546): 7 maps
+- [Lena](https://osu.ppy.sh/users/1227377): 7 maps
+- [Level 51](https://osu.ppy.sh/users/3617847): 7 maps
+- [Lightgazer](https://osu.ppy.sh/users/460431): 7 maps
+- [LiSAKOU](https://osu.ppy.sh/users/13946454): 7 maps
+- [Lizsig](https://osu.ppy.sh/users/1074928): 7 maps
+- [Loebad434](https://osu.ppy.sh/users/4875530): 7 maps
+- [Lokovodo](https://osu.ppy.sh/users/2154081): 7 maps
+- [lzy](https://osu.ppy.sh/users/135567): 7 maps
+- [Mechanizen](https://osu.ppy.sh/users/6168393): 7 maps
+- [MetalSonic3](https://osu.ppy.sh/users/5940): 7 maps
+- [Mikayla](https://osu.ppy.sh/users/1068829): 7 maps
+- [Momizi](https://osu.ppy.sh/users/2737871): 7 maps
+- [Monarch](https://osu.ppy.sh/users/4689083): 7 maps
+- [Moo-Chan](https://osu.ppy.sh/users/3537738): 7 maps
+- [N E K O](https://osu.ppy.sh/users/507282): 7 maps
+- [nazenaze](https://osu.ppy.sh/users/54716): 7 maps
+- [Neethime](https://osu.ppy.sh/users/359004): 7 maps
+- [negusver](https://osu.ppy.sh/users/10630851): 7 maps
+- [Nekoharu](https://osu.ppy.sh/users/6582864): 7 maps
+- [NekoTowel](https://osu.ppy.sh/users/14838605): 7 maps
+- [Nevo](https://osu.ppy.sh/users/5376866): 7 maps
+- [niedzwiedz1124](https://osu.ppy.sh/users/9610): 7 maps
+- [Noob Man](https://osu.ppy.sh/users/275246): 7 maps
+- [nooj](https://osu.ppy.sh/users/11529050): 7 maps
+- [Nuolong](https://osu.ppy.sh/users/4732455): 7 maps
+- [ogicu8abruok](https://osu.ppy.sh/users/32453): 7 maps
+- [Osu Tatakae Ouendan](https://osu.ppy.sh/users/594210): 7 maps
+- [OxalicAcid](https://osu.ppy.sh/users/17146433): 7 maps
+- [palr](https://osu.ppy.sh/users/15429006): 7 maps
+- [Penguiness](https://osu.ppy.sh/users/8038812): 7 maps
+- [Peter](https://osu.ppy.sh/users/10553003): 7 maps
+- [Please_](https://osu.ppy.sh/users/30739612): 7 maps
+- [Poity](https://osu.ppy.sh/users/17148657): 7 maps
+- [Pokebis](https://osu.ppy.sh/users/8012): 7 maps
+- [PolonorXel](https://osu.ppy.sh/users/18636003): 7 maps
+- [prodii](https://osu.ppy.sh/users/15744737): 7 maps
+- [Rad-](https://osu.ppy.sh/users/919489): 7 maps
+- [Raging Bull](https://osu.ppy.sh/users/398760): 7 maps
+- [Rain-](https://osu.ppy.sh/users/6747917): 7 maps
+- [Rakh](https://osu.ppy.sh/users/11275727): 7 maps
+- [RandomEffect](https://osu.ppy.sh/users/2417723): 7 maps
+- [RandomeLoL](https://osu.ppy.sh/users/7080063): 7 maps
+- [raririn](https://osu.ppy.sh/users/1148830): 7 maps
+- [Rekkit](https://osu.ppy.sh/users/24595723): 7 maps
+- [Rh7thm](https://osu.ppy.sh/users/17399366): 7 maps
+- [Riari](https://osu.ppy.sh/users/2553016): 7 maps
+- [RinRin](https://osu.ppy.sh/users/24729829): 7 maps
+- [Roberto](https://osu.ppy.sh/users/3453558): 7 maps
+- [Rotte](https://osu.ppy.sh/users/1123082): 7 maps
+- [Sakuraba Ruri](https://osu.ppy.sh/users/37684093): 7 maps
+- [sakuu](https://osu.ppy.sh/users/10970328): 7 maps
+- [Salieri](https://osu.ppy.sh/users/11233651): 7 maps
+- [Sangzin](https://osu.ppy.sh/users/2353313): 7 maps
+- [Sapl](https://osu.ppy.sh/users/36041915): 7 maps
+- [ScubDomino](https://osu.ppy.sh/users/15381937): 7 maps
+- [Senery](https://osu.ppy.sh/users/8023259): 7 maps
+- [Shamirin_mzk](https://osu.ppy.sh/users/11325757): 7 maps
+- [shenglinnn](https://osu.ppy.sh/users/10286018): 7 maps
+- [shinchikuhome](https://osu.ppy.sh/users/3174184): 7 maps
+- [Shinitagari](https://osu.ppy.sh/users/9287016): 7 maps
+- [Shishou](https://osu.ppy.sh/users/5249692): 7 maps
+- [Signum](https://osu.ppy.sh/users/8523926): 7 maps
+- [SilverYako](https://osu.ppy.sh/users/8617347): 7 maps
+- [Singularius](https://osu.ppy.sh/users/13736991): 7 maps
+- [SkyInTheFifteen](https://osu.ppy.sh/users/11778091): 7 maps
+- [Slick6969](https://osu.ppy.sh/users/9332478): 7 maps
+- [Slowless](https://osu.ppy.sh/users/10053987): 7 maps
+- [Snowy Wind](https://osu.ppy.sh/users/12036198): 7 maps
+- [Soaprman](https://osu.ppy.sh/users/5402): 7 maps
+- [soundlovely](https://osu.ppy.sh/users/6774994): 7 maps
+- [StaroaX](https://osu.ppy.sh/users/5937253): 7 maps
+- [Stick2Glue](https://osu.ppy.sh/users/6928574): 7 maps
+- [Stravez0r](https://osu.ppy.sh/users/8758104): 7 maps
+- [SupaV](https://osu.ppy.sh/users/13877324): 7 maps
+- [supesan](https://osu.ppy.sh/users/14623658): 7 maps
+- [syaron105](https://osu.ppy.sh/users/8741695): 7 maps
+- [Sypervenya](https://osu.ppy.sh/users/23308373): 7 maps
+- [syuq](https://osu.ppy.sh/users/9157301): 7 maps
+- [table tennis](https://osu.ppy.sh/users/17592067): 7 maps
+- [takumit25](https://osu.ppy.sh/users/16662508): 7 maps
+- [Technochroma](https://osu.ppy.sh/users/15066960): 7 maps
+- [TheRagnarok](https://osu.ppy.sh/users/35074): 7 maps
+- [TiZ](https://osu.ppy.sh/users/586): 7 maps
+- [TkonicRabid](https://osu.ppy.sh/users/10480961): 7 maps
+- [UnderminE](https://osu.ppy.sh/users/444223): 7 maps
+- [Val](https://osu.ppy.sh/users/9010492): 7 maps
+- [Venyera](https://osu.ppy.sh/users/1477258): 7 maps
+- [wafer](https://osu.ppy.sh/users/12983662): 7 maps
+- [Weinmagier](https://osu.ppy.sh/users/19404): 7 maps
+- [Wispy](https://osu.ppy.sh/users/10133455): 7 maps
+- [wjddjs](https://osu.ppy.sh/users/15646924): 7 maps
+- [wolfyou](https://osu.ppy.sh/users/12565254): 7 maps
+- [Worms](https://osu.ppy.sh/users/1963937): 7 maps
+- [XavierJones](https://osu.ppy.sh/users/495733): 7 maps
+- [xXCrystalMoonAnimeXx](https://osu.ppy.sh/users/891115): 7 maps
+- [YonGin](https://osu.ppy.sh/users/7109317): 7 maps
+- [- akiira -](https://osu.ppy.sh/users/9471638): 6 maps
+- [- AzRaeL -](https://osu.ppy.sh/users/16121913): 6 maps
+- [- Neon -](https://osu.ppy.sh/users/7273455): 6 maps
+- [-Ady](https://osu.ppy.sh/users/8945180): 6 maps
+- [-aly](https://osu.ppy.sh/users/8777786): 6 maps
+- [-dreamy witch-](https://osu.ppy.sh/users/7240849): 6 maps
+- [-GN](https://osu.ppy.sh/users/1331438): 6 maps
+- [-Nicotine](https://osu.ppy.sh/users/4818935): 6 maps
+- [-Sh1n1-](https://osu.ppy.sh/users/733998): 6 maps
+- [-Sophia](https://osu.ppy.sh/users/9876301): 6 maps
+- [11t](https://osu.ppy.sh/users/2112092): 6 maps
+- [1PSA](https://osu.ppy.sh/users/567285): 6 maps
+- [2zz](https://osu.ppy.sh/users/8201267): 6 maps
+- [6XvX7](https://osu.ppy.sh/users/33948486): 6 maps
+- [\[ Sana \]](https://osu.ppy.sh/users/2642484): 6 maps
+- [\[ VII \]](https://osu.ppy.sh/users/15423082): 6 maps
+- [\[Crz\]Player](https://osu.ppy.sh/users/1089335): 6 maps
+- [\[Hansu\]](https://osu.ppy.sh/users/13244155): 6 maps
+- [\[HD\]Draftz](https://osu.ppy.sh/users/8890291): 6 maps
+- [\[Kagamine Rin\]](https://osu.ppy.sh/users/23483074): 6 maps
+- [\[LS\]Yunxmi](https://osu.ppy.sh/users/21339826): 6 maps
+- [\[Szy\]MongolCJ](https://osu.ppy.sh/users/2486125): 6 maps
+- [_RyuK](https://osu.ppy.sh/users/6304246): 6 maps
+- [ababa](https://osu.ppy.sh/users/8611177): 6 maps
+- [Adot](https://osu.ppy.sh/users/6991202): 6 maps
+- [aHTaoN](https://osu.ppy.sh/users/4655546): 6 maps
+- [aidanbh123](https://osu.ppy.sh/users/7476493): 6 maps
+- [Akagi-](https://osu.ppy.sh/users/5611671): 6 maps
+- [Alternative](https://osu.ppy.sh/users/383807): 6 maps
+- [Amami Yuu](https://osu.ppy.sh/users/12046612): 6 maps
+- [Amamya](https://osu.ppy.sh/users/14273607): 6 maps
+- [andryzx](https://osu.ppy.sh/users/453118): 6 maps
+- [anfeargorm](https://osu.ppy.sh/users/11949191): 6 maps
+- [apolouu](https://osu.ppy.sh/users/18331339): 6 maps
+- [Aqo](https://osu.ppy.sh/users/308902): 6 maps
+- [Asonate](https://osu.ppy.sh/users/2907231): 6 maps
+- [Aster0id](https://osu.ppy.sh/users/23548037): 6 maps
+- [Astronian](https://osu.ppy.sh/users/22028323): 6 maps
+- [Astronic](https://osu.ppy.sh/users/15529550): 6 maps
+- [athiota33](https://osu.ppy.sh/users/641823): 6 maps
+- [Awlex](https://osu.ppy.sh/users/5423774): 6 maps
+- [awowuspro](https://osu.ppy.sh/users/30989598): 6 maps
+- [Ayachi Meme](https://osu.ppy.sh/users/4636461): 6 maps
+- [Ayru](https://osu.ppy.sh/users/469808): 6 maps
+- [Babero](https://osu.ppy.sh/users/29429550): 6 maps
+- [Bakari](https://osu.ppy.sh/users/2987139): 6 maps
+- [bbu](https://osu.ppy.sh/users/4118962): 6 maps
+- [Begin](https://osu.ppy.sh/users/10284984): 6 maps
+- [Bibendum](https://osu.ppy.sh/users/113058): 6 maps
+- [Bluenation](https://osu.ppy.sh/users/10903500): 6 maps
+- [C R E A M](https://osu.ppy.sh/users/697649): 6 maps
+- [c36098651](https://osu.ppy.sh/users/2048577): 6 maps
+- [c6H8o6_](https://osu.ppy.sh/users/20984576): 6 maps
+- [capsafangirl](https://osu.ppy.sh/users/4308015): 6 maps
+- [Caput Mortuum](https://osu.ppy.sh/users/8042204): 6 maps
+- [Caspar](https://osu.ppy.sh/users/6084669): 6 maps
+- [Cassu2](https://osu.ppy.sh/users/2587961): 6 maps
+- [Cellina](https://osu.ppy.sh/users/1393255): 6 maps
+- [Chacha17](https://osu.ppy.sh/users/99782): 6 maps
+- [Chanci](https://osu.ppy.sh/users/10510791): 6 maps
+- [Chaoslitz](https://osu.ppy.sh/users/6139051): 6 maps
+- [chicken_10](https://osu.ppy.sh/users/6715645): 6 maps
+- [Chiru-kun](https://osu.ppy.sh/users/11574343): 6 maps
+- [cosmospice](https://osu.ppy.sh/users/10780587): 6 maps
+- [CrazyBanana](https://osu.ppy.sh/users/42579): 6 maps
+- [CrazyBanger](https://osu.ppy.sh/users/31556702): 6 maps
+- [CSAQ](https://osu.ppy.sh/users/1482115): 6 maps
+- [Cyanara-bye](https://osu.ppy.sh/users/16951468): 6 maps
+- [Cyanus](https://osu.ppy.sh/users/4624693): 6 maps
+- [Cynplytholowazy](https://osu.ppy.sh/users/9864847): 6 maps
+- [Daikyi](https://osu.ppy.sh/users/811832): 6 maps
+- [DC2_727](https://osu.ppy.sh/users/17483369): 6 maps
+- [DeathBlood](https://osu.ppy.sh/users/639751): 6 maps
+- [Declan](https://osu.ppy.sh/users/9673192): 6 maps
+- [dedekind](https://osu.ppy.sh/users/29518158): 6 maps
+- [deoro](https://osu.ppy.sh/users/7584793): 6 maps
+- [Derekku Chan](https://osu.ppy.sh/users/91341): 6 maps
+- [DeviousPanda](https://osu.ppy.sh/users/14977332): 6 maps
+- [Disguise](https://osu.ppy.sh/users/16954929): 6 maps
+- [DJ Kuroakari](https://osu.ppy.sh/users/18070642): 6 maps
+- [Doj](https://osu.ppy.sh/users/4121612): 6 maps
+- [Donjo](https://osu.ppy.sh/users/16977): 6 maps
+- [Dreamy](https://osu.ppy.sh/users/8547527): 6 maps
+- [dtrdpixl](https://osu.ppy.sh/users/33137937): 6 maps
+- [DUELODER](https://osu.ppy.sh/users/8224116): 6 maps
+- [EclipZ](https://osu.ppy.sh/users/4586549): 6 maps
+- [elkakotas](https://osu.ppy.sh/users/10283463): 6 maps
+- [Em0nky](https://osu.ppy.sh/users/3688076): 6 maps
+- [Enok Walker](https://osu.ppy.sh/users/5096): 6 maps
+- [Equim](https://osu.ppy.sh/users/4590473): 6 maps
+- [Exile-](https://osu.ppy.sh/users/2559349): 6 maps
+- [Fabicho_](https://osu.ppy.sh/users/19390328): 6 maps
+- [Faputa](https://osu.ppy.sh/users/7850538): 6 maps
+- [Felt7z](https://osu.ppy.sh/users/8089834): 6 maps
+- [frogyfro](https://osu.ppy.sh/users/7010859): 6 maps
+- [frozz](https://osu.ppy.sh/users/16383276): 6 maps
+- [Furan_495](https://osu.ppy.sh/users/3640754): 6 maps
+- [fusionnqn](https://osu.ppy.sh/users/11606403): 6 maps
+- [gazimal](https://osu.ppy.sh/users/9265009): 6 maps
+- [goheegy](https://osu.ppy.sh/users/8057655): 6 maps
+- [grandvalira01](https://osu.ppy.sh/users/36194299): 6 maps
+- [gxytcgxytc](https://osu.ppy.sh/users/874891): 6 maps
+- [hamano](https://osu.ppy.sh/users/9714032): 6 maps
+- [Hard](https://osu.ppy.sh/users/2404120): 6 maps
+- [Headbang](https://osu.ppy.sh/users/1728): 6 maps
+- [Heanday](https://osu.ppy.sh/users/2217336): 6 maps
+- [hehe](https://osu.ppy.sh/users/2503874): 6 maps
+- [Heniu](https://osu.ppy.sh/users/3124647): 6 maps
+- [hievery2](https://osu.ppy.sh/users/10567873): 6 maps
+- [HMillion](https://osu.ppy.sh/users/10333739): 6 maps
+- [HMillion](https://osu.ppy.sh/users/12891443): 6 maps
+- [HXJ_Crafter](https://osu.ppy.sh/users/7227507): 6 maps
+- [ICLTSPMOSigma](https://osu.ppy.sh/users/21260233): 6 maps
+- [iLyne](https://osu.ppy.sh/users/13924533): 6 maps
+- [iMercurial](https://osu.ppy.sh/users/675110): 6 maps
+- [ImperialTrinity](https://osu.ppy.sh/users/5066305): 6 maps
+- [Iyouka](https://osu.ppy.sh/users/7138499): 6 maps
+- [j35u5891221](https://osu.ppy.sh/users/49579): 6 maps
+- [JahsehOnMyWrist](https://osu.ppy.sh/users/23485677): 6 maps
+- [james039](https://osu.ppy.sh/users/32067): 6 maps
+- [JauiPlaY](https://osu.ppy.sh/users/288337): 6 maps
+- [JBHyperion](https://osu.ppy.sh/users/3546931): 6 maps
+- [JHC_](https://osu.ppy.sh/users/15422278): 6 maps
+- [JhowM](https://osu.ppy.sh/users/599290): 6 maps
+- [jogfi2002](https://osu.ppy.sh/users/132098): 6 maps
+- [JrSzZ](https://osu.ppy.sh/users/8845986): 6 maps
+- [JukedEm](https://osu.ppy.sh/users/17387300): 6 maps
+- [jyake](https://osu.ppy.sh/users/9099822): 6 maps
+- [K-2](https://osu.ppy.sh/users/1807472): 6 maps
+- [kajiyatta](https://osu.ppy.sh/users/904187): 6 maps
+- [kamaboko117](https://osu.ppy.sh/users/9508031): 6 maps
+- [karta](https://osu.ppy.sh/users/26981608): 6 maps
+- [Kibitz](https://osu.ppy.sh/users/20234457): 6 maps
+- [Kieost](https://osu.ppy.sh/users/36548415): 6 maps
+- [Kite](https://osu.ppy.sh/users/529465): 6 maps
+- [kooo](https://osu.ppy.sh/users/15470738): 6 maps
+- [KumiDaiko](https://osu.ppy.sh/users/16823917): 6 maps
+- [Kyutei](https://osu.ppy.sh/users/18530383): 6 maps
+- [Lach](https://osu.ppy.sh/users/2108620): 6 maps
+- [Lawrence Angelo](https://osu.ppy.sh/users/10373568): 6 maps
+- [Leaf](https://osu.ppy.sh/users/1380419): 6 maps
+- [lele94](https://osu.ppy.sh/users/41761): 6 maps
+- [Lize](https://osu.ppy.sh/users/3370223): 6 maps
+- [Loginer](https://osu.ppy.sh/users/819): 6 maps
+- [Lulu-](https://osu.ppy.sh/users/4707331): 6 maps
+- [Madoka Ayukawa](https://osu.ppy.sh/users/13194580): 6 maps
+- [MakiDonalds Jr](https://osu.ppy.sh/users/16577798): 6 maps
+- [Mara](https://osu.ppy.sh/users/194294): 6 maps
+- [marci](https://osu.ppy.sh/users/23658065): 6 maps
+- [Maya-kira](https://osu.ppy.sh/users/870522): 6 maps
+- [Megurine Luka](https://osu.ppy.sh/users/346352): 6 maps
+- [Mei_coN](https://osu.ppy.sh/users/90775): 6 maps
+- [MEIDAN](https://osu.ppy.sh/users/9600264): 6 maps
+- [Mejiro McQueen](https://osu.ppy.sh/users/11555612): 6 maps
+- [MeowPaz](https://osu.ppy.sh/users/1454484): 6 maps
+- [Mety](https://osu.ppy.sh/users/35536): 6 maps
+- [mezelyus](https://osu.ppy.sh/users/5938859): 6 maps
+- [Miander](https://osu.ppy.sh/users/35224321): 6 maps
+- [Michiru](https://osu.ppy.sh/users/7742913): 6 maps
+- [Mijn Aim Zuigt](https://osu.ppy.sh/users/4587487): 6 maps
+- [Milquar](https://osu.ppy.sh/users/5878453): 6 maps
+- [Mir](https://osu.ppy.sh/users/3696423): 6 maps
+- [Mithia](https://osu.ppy.sh/users/9748438): 6 maps
+- [modules](https://osu.ppy.sh/users/20555396): 6 maps
+- [Motomiya Chiaki](https://osu.ppy.sh/users/15758568): 6 maps
+- [MovingDuck](https://osu.ppy.sh/users/10339711): 6 maps
+- [N0thingSpecial](https://osu.ppy.sh/users/7371161): 6 maps
+- [Nanakase Gizumo](https://osu.ppy.sh/users/159590): 6 maps
+- [Nanatsu](https://osu.ppy.sh/users/3684010): 6 maps
+- [Nao](https://osu.ppy.sh/users/6878646): 6 maps
+- [ndrrr](https://osu.ppy.sh/users/4609767): 6 maps
+- [Neko-Pan](https://osu.ppy.sh/users/8676532): 6 maps
+- [NeroXx](https://osu.ppy.sh/users/4203719): 6 maps
+- [Net0](https://osu.ppy.sh/users/12643881): 6 maps
+- [Neto](https://osu.ppy.sh/users/8332321): 6 maps
+- [NiniDialga](https://osu.ppy.sh/users/7460805): 6 maps
+- [nold_1702](https://osu.ppy.sh/users/2868930): 6 maps
+- [Nozhomi](https://osu.ppy.sh/users/2705769): 6 maps
+- [nuclei](https://osu.ppy.sh/users/3054130): 6 maps
+- [nyamushi](https://osu.ppy.sh/users/17537004): 6 maps
+- [Ollapeu](https://osu.ppy.sh/users/2064505): 6 maps
+- [OpakyL](https://osu.ppy.sh/users/4521780): 6 maps
+- [osu_CN_yaya](https://osu.ppy.sh/users/93319): 6 maps
+- [osuplayer111](https://osu.ppy.sh/users/58710): 6 maps
+- [oxisso](https://osu.ppy.sh/users/2219397): 6 maps
+- [Peni](https://osu.ppy.sh/users/17808959): 6 maps
+- [phaZ](https://osu.ppy.sh/users/1124144): 6 maps
+- [phoon](https://osu.ppy.sh/users/608261): 6 maps
+- [phyr](https://osu.ppy.sh/users/13181574): 6 maps
+- [pinataman](https://osu.ppy.sh/users/1235485): 6 maps
+- [plush seal](https://osu.ppy.sh/users/17381947): 6 maps
+- [plushbun](https://osu.ppy.sh/users/38937909): 6 maps
+- [Plutes](https://osu.ppy.sh/users/11188249): 6 maps
+- [Pookz](https://osu.ppy.sh/users/372256): 6 maps
+- [popy_gd](https://osu.ppy.sh/users/30829023): 6 maps
+- [Quakey](https://osu.ppy.sh/users/12744997): 6 maps
+- [Realmas](https://osu.ppy.sh/users/6567640): 6 maps
+- [Ruduen](https://osu.ppy.sh/users/22966): 6 maps
+- [Ryaldin](https://osu.ppy.sh/users/9010180): 6 maps
+- [Ryuusei Aika](https://osu.ppy.sh/users/6263426): 6 maps
+- [sahuang](https://osu.ppy.sh/users/4018820): 6 maps
+- [Sakuraba Ruri](https://osu.ppy.sh/users/19140906): 6 maps
+- [Sakuragi Kaware](https://osu.ppy.sh/users/19638984): 6 maps
+- [Seiron](https://osu.ppy.sh/users/18666852): 6 maps
+- [Selithrarion](https://osu.ppy.sh/users/4613388): 6 maps
+- [Serval](https://osu.ppy.sh/users/398633): 6 maps
+- [Shibuya Kanon](https://osu.ppy.sh/users/17367989): 6 maps
+- [Shifu Touka](https://osu.ppy.sh/users/7379108): 6 maps
+- [Shiirn](https://osu.ppy.sh/users/5421860): 6 maps
+- [Shinx](https://osu.ppy.sh/users/10629759): 6 maps
+- [ShiverX](https://osu.ppy.sh/users/25537640): 6 maps
+- [Shoost](https://osu.ppy.sh/users/32611807): 6 maps
+- [sirjuyt](https://osu.ppy.sh/users/537015): 6 maps
+- [smsh150](https://osu.ppy.sh/users/2100434): 6 maps
+- [Sniqht](https://osu.ppy.sh/users/1375520): 6 maps
+- [snowin](https://osu.ppy.sh/users/6484243): 6 maps
+- [sobatsuyu](https://osu.ppy.sh/users/2076374): 6 maps
+- [Socus](https://osu.ppy.sh/users/10196449): 6 maps
+- [Spinacina](https://osu.ppy.sh/users/4277070): 6 maps
+- [Staravia](https://osu.ppy.sh/users/5445777): 6 maps
+- [Stormphrax0679](https://osu.ppy.sh/users/37229059): 6 maps
+- [strager](https://osu.ppy.sh/users/64678): 6 maps
+- [straweeeeee](https://osu.ppy.sh/users/35492230): 6 maps
+- [Superoverclock](https://osu.ppy.sh/users/7620652): 6 maps
+- [Sutsuka](https://osu.ppy.sh/users/29089): 6 maps
+- [Tachibana_](https://osu.ppy.sh/users/9730925): 6 maps
+- [TaChuCo](https://osu.ppy.sh/users/14402013): 6 maps
+- [Taiwan-NAK](https://osu.ppy.sh/users/2980523): 6 maps
+- [talia](https://osu.ppy.sh/users/12502408): 6 maps
+- [THAT_blazord](https://osu.ppy.sh/users/28738744): 6 maps
+- [The_CJ](https://osu.ppy.sh/users/5342579): 6 maps
+- [TheBigSadd](https://osu.ppy.sh/users/27938078): 6 maps
+- [TheFalek](https://osu.ppy.sh/users/10214260): 6 maps
+- [tippies](https://osu.ppy.sh/users/17661062): 6 maps
+- [tobebuta](https://osu.ppy.sh/users/14053): 6 maps
+- [Tolyan](https://osu.ppy.sh/users/14917517): 6 maps
+- [Tropicar](https://osu.ppy.sh/users/8408784): 6 maps
+- [tsuka](https://osu.ppy.sh/users/28551): 6 maps
+- [Uimii](https://osu.ppy.sh/users/29909849): 6 maps
+- [Ulazis](https://osu.ppy.sh/users/11144363): 6 maps
+- [Usubiki](https://osu.ppy.sh/users/7888612): 6 maps
+- [v0xtrot](https://osu.ppy.sh/users/52832): 6 maps
+- [Valentrixe](https://osu.ppy.sh/users/2794620): 6 maps
+- [Veeti](https://osu.ppy.sh/users/12863098): 6 maps
+- [wcx19911123](https://osu.ppy.sh/users/1977606): 6 maps
+- [wddg](https://osu.ppy.sh/users/26891417): 6 maps
+- [Weezy](https://osu.ppy.sh/users/707875): 6 maps
+- [WH_Constantinxx](https://osu.ppy.sh/users/30245480): 6 maps
+- [whl](https://osu.ppy.sh/users/16158336): 6 maps
+- [wiicademan](https://osu.ppy.sh/users/3736): 6 maps
+- [WinterBird](https://osu.ppy.sh/users/22485583): 6 maps
+- [WitchRabbit](https://osu.ppy.sh/users/13135192): 6 maps
+- [Withdrown](https://osu.ppy.sh/users/12546568): 6 maps
+- [woc2006](https://osu.ppy.sh/users/1105845): 6 maps
+- [World Fraction](https://osu.ppy.sh/users/4899760): 6 maps
+- [x7shiro](https://osu.ppy.sh/users/18767654): 6 maps
+- [xBubu](https://osu.ppy.sh/users/132966): 6 maps
+- [xi-False](https://osu.ppy.sh/users/4186422): 6 maps
+- [Yasora-chan](https://osu.ppy.sh/users/704111): 6 maps
+- [ykcarrot](https://osu.ppy.sh/users/101399): 6 maps
+- [Yukarine-](https://osu.ppy.sh/users/34906201): 6 maps
+- [Yutsuki yukari](https://osu.ppy.sh/users/1227834): 6 maps
+- [zadknus](https://osu.ppy.sh/users/12101917): 6 maps
+- [Zak](https://osu.ppy.sh/users/1375955): 6 maps
+- [zeliaR](https://osu.ppy.sh/users/4530738): 6 maps
+- [Zerephiehell](https://osu.ppy.sh/users/13797795): 6 maps
+- [Ziift](https://osu.ppy.sh/users/2181143): 6 maps
+- [Zodiark1020](https://osu.ppy.sh/users/36556): 6 maps
+- [Zyid](https://osu.ppy.sh/users/2778): 6 maps
+- [- Emilia -](https://osu.ppy.sh/users/4728433): 5 maps
+- [- H i N a -](https://osu.ppy.sh/users/1802098): 5 maps
+- [- ShiroKuma -](https://osu.ppy.sh/users/10612310): 5 maps
+- [- Solar -](https://osu.ppy.sh/users/13644113): 5 maps
+- [- Yoshimaro -](https://osu.ppy.sh/users/3872615): 5 maps
+- [-MyDearMoments-](https://osu.ppy.sh/users/35793369): 5 maps
+- [-Rik-](https://osu.ppy.sh/users/4624788): 5 maps
+- [-Sabao-](https://osu.ppy.sh/users/17361895): 5 maps
+- [-Shiraishi-](https://osu.ppy.sh/users/19914734): 5 maps
+- [-theo](https://osu.ppy.sh/users/9927734): 5 maps
+- [-Tynamo](https://osu.ppy.sh/users/2845904): 5 maps
+- [1545940348](https://osu.ppy.sh/users/20038283): 5 maps
+- [23456789](https://osu.ppy.sh/users/5413027): 5 maps
+- [789](https://osu.ppy.sh/users/11854575): 5 maps
+- [9_9](https://osu.ppy.sh/users/7700831): 5 maps
+- [\[ Kohioma \]](https://osu.ppy.sh/users/4211859): 5 maps
+- [\[13\] BECK](https://osu.ppy.sh/users/2656374): 5 maps
+- [\[224\]Hyperw7](https://osu.ppy.sh/users/4158549): 5 maps
+- [\[Ashley\]](https://osu.ppy.sh/users/2324540): 5 maps
+- [\[GB\]Mafufu](https://osu.ppy.sh/users/10884561): 5 maps
+- [\[Ghost\]](https://osu.ppy.sh/users/150296): 5 maps
+- [\[Hijiri Byakuren\]](https://osu.ppy.sh/users/329205): 5 maps
+- [\[Karcher\]](https://osu.ppy.sh/users/3730848): 5 maps
+- [\[TCD\] Vani](https://osu.ppy.sh/users/15647950): 5 maps
+- [\[TCD\]HaruOwO](https://osu.ppy.sh/users/31243891): 5 maps
+- [\[XV\]](https://osu.ppy.sh/users/2704748): 5 maps
+- [\[Zeth\]](https://osu.ppy.sh/users/7157133): 5 maps
+- [_Kick](https://osu.ppy.sh/users/22272305): 5 maps
+- [_Star](https://osu.ppy.sh/users/3371857): 5 maps
+- [_verto_](https://osu.ppy.sh/users/2015300): 5 maps
+- [Ace of Trades](https://osu.ppy.sh/users/32931): 5 maps
+- [ADoorNob](https://osu.ppy.sh/users/8337056): 5 maps
+- [Aiceo](https://osu.ppy.sh/users/2241058): 5 maps
+- [aid_](https://osu.ppy.sh/users/12808079): 5 maps
+- [aigoh](https://osu.ppy.sh/users/4005683): 5 maps
+- [Akabato](https://osu.ppy.sh/users/3395780): 5 maps
+- [Akayume](https://osu.ppy.sh/users/10617530): 5 maps
+- [akuma123](https://osu.ppy.sh/users/914472): 5 maps
+- [Albatro](https://osu.ppy.sh/users/4904557): 5 maps
+- [alevi](https://osu.ppy.sh/users/11880689): 5 maps
+- [Alexey11](https://osu.ppy.sh/users/6652384): 5 maps
+- [Aliento](https://osu.ppy.sh/users/1332): 5 maps
+- [Allezard](https://osu.ppy.sh/users/3699565): 5 maps
+- [Alvieee](https://osu.ppy.sh/users/3579669): 5 maps
+- [Alyce](https://osu.ppy.sh/users/5549697): 5 maps
+- [Amids](https://osu.ppy.sh/users/7941516): 5 maps
+- [AmigoDoChroome](https://osu.ppy.sh/users/4956938): 5 maps
+- [anatharax](https://osu.ppy.sh/users/17396431): 5 maps
+- [Antori](https://osu.ppy.sh/users/13472931): 5 maps
+- [Apriy](https://osu.ppy.sh/users/191499): 5 maps
+- [Arbane](https://osu.ppy.sh/users/4150829): 5 maps
+- [Arutsuki](https://osu.ppy.sh/users/7566849): 5 maps
+- [arviejhay](https://osu.ppy.sh/users/145871): 5 maps
+- [AsakuraNe](https://osu.ppy.sh/users/5682273): 5 maps
+- [Ascens](https://osu.ppy.sh/users/12167446): 5 maps
+- [Ash Ketchum](https://osu.ppy.sh/users/7297777): 5 maps
+- [Aspheria](https://osu.ppy.sh/users/10801545): 5 maps
+- [Asteria_](https://osu.ppy.sh/users/12291799): 5 maps
+- [AstralXynsm](https://osu.ppy.sh/users/19367494): 5 maps
+- [ayey](https://osu.ppy.sh/users/158989): 5 maps
+- [Azmato](https://osu.ppy.sh/users/867172): 5 maps
+- [Azuelle](https://osu.ppy.sh/users/12518076): 5 maps
+- [AZVW_2](https://osu.ppy.sh/users/6328227): 5 maps
+- [bakabaka](https://osu.ppy.sh/users/180594): 5 maps
+- [Battquif](https://osu.ppy.sh/users/2389333): 5 maps
+- [beethow](https://osu.ppy.sh/users/11061359): 5 maps
+- [BexXz](https://osu.ppy.sh/users/125326): 5 maps
+- [BinahBestWoman](https://osu.ppy.sh/users/11279775): 5 maps
+- [bironist](https://osu.ppy.sh/users/14823): 5 maps
+- [BladeN](https://osu.ppy.sh/users/11320738): 5 maps
+- [Blazevoir](https://osu.ppy.sh/users/120265): 5 maps
+- [Bloxi](https://osu.ppy.sh/users/34901242): 5 maps
+- [Boaz](https://osu.ppy.sh/users/19728707): 5 maps
+- [Boden](https://osu.ppy.sh/users/10345531): 5 maps
+- [bomber34](https://osu.ppy.sh/users/691222): 5 maps
+- [BrambleClaw](https://osu.ppy.sh/users/3487731): 5 maps
+- [BRANVIL](https://osu.ppy.sh/users/25305059): 5 maps
+- [buddon](https://osu.ppy.sh/users/21225266): 5 maps
+- [Bullhax](https://osu.ppy.sh/users/3708657): 5 maps
+- [burabe](https://osu.ppy.sh/users/2938964): 5 maps
+- [Burabou](https://osu.ppy.sh/users/1828993): 5 maps
+- [Catbug1524](https://osu.ppy.sh/users/10436827): 5 maps
+- [Catch The Beat](https://osu.ppy.sh/users/2213794): 5 maps
+- [Ch1ka](https://osu.ppy.sh/users/352967): 5 maps
+- [chenLia](https://osu.ppy.sh/users/9902253): 5 maps
+- [chests](https://osu.ppy.sh/users/14806365): 5 maps
+- [CheZDa](https://osu.ppy.sh/users/37964): 5 maps
+- [Chloe](https://osu.ppy.sh/users/2089693): 5 maps
+- [chonicle](https://osu.ppy.sh/users/146538): 5 maps
+- [ChristieBell](https://osu.ppy.sh/users/3074650): 5 maps
+- [Chroneko](https://osu.ppy.sh/users/5472877): 5 maps
+- [CircusGalop](https://osu.ppy.sh/users/6660735): 5 maps
+- [Cityyy](https://osu.ppy.sh/users/25198721): 5 maps
+- [cjunh4972](https://osu.ppy.sh/users/1112604): 5 maps
+- [ClariS-](https://osu.ppy.sh/users/15195453): 5 maps
+- [CloggyBobby](https://osu.ppy.sh/users/8484987): 5 maps
+- [CloudHolic](https://osu.ppy.sh/users/3924047): 5 maps
+- [cosmovibe](https://osu.ppy.sh/users/7796360): 5 maps
+- [Crystal1100](https://osu.ppy.sh/users/33823616): 5 maps
+- [Cubex](https://osu.ppy.sh/users/597310): 5 maps
+- [Cuppp](https://osu.ppy.sh/users/2345293): 5 maps
+- [Cyrax](https://osu.ppy.sh/users/10899619): 5 maps
+- [D_bobr](https://osu.ppy.sh/users/36693304): 5 maps
+- [Dai](https://osu.ppy.sh/users/314318): 5 maps
+- [Danny](https://osu.ppy.sh/users/2121386): 5 maps
+- [DarkSider2442](https://osu.ppy.sh/users/1130069): 5 maps
+- [Dayno](https://osu.ppy.sh/users/2787415): 5 maps
+- [Dcs](https://osu.ppy.sh/users/13300203): 5 maps
+- [De4th_](https://osu.ppy.sh/users/31227874): 5 maps
+- [deadbill](https://osu.ppy.sh/users/2944835): 5 maps
+- [Den59](https://osu.ppy.sh/users/11040072): 5 maps
+- [dkblaze](https://osu.ppy.sh/users/2012039): 5 maps
+- [dkingo](https://osu.ppy.sh/users/8627623): 5 maps
+- [Domajnyk Pear](https://osu.ppy.sh/users/13941662): 5 maps
+- [Doomsday is Bad](https://osu.ppy.sh/users/3481378): 5 maps
+- [Drimba](https://osu.ppy.sh/users/17066262): 5 maps
+- [DsG](https://osu.ppy.sh/users/498862): 5 maps
+- [ecafree2](https://osu.ppy.sh/users/1984442): 5 maps
+- [Eddycted](https://osu.ppy.sh/users/43383): 5 maps
+- [eiri-](https://osu.ppy.sh/users/3579473): 5 maps
+- [Ems](https://osu.ppy.sh/users/9623962): 5 maps
+- [EnuHQ](https://osu.ppy.sh/users/11411167): 5 maps
+- [EririSawamura](https://osu.ppy.sh/users/8949714): 5 maps
+- [Eryzr](https://osu.ppy.sh/users/7301817): 5 maps
+- [ExGon](https://osu.ppy.sh/users/1636577): 5 maps
+- [Fabrical](https://osu.ppy.sh/users/10719991): 5 maps
+- [FaiVillager](https://osu.ppy.sh/users/2032822): 5 maps
+- [Fanahira](https://osu.ppy.sh/users/7415829): 5 maps
+- [Fantazy](https://osu.ppy.sh/users/6890639): 5 maps
+- [Fauzan 2000](https://osu.ppy.sh/users/9317817): 5 maps
+- [Ferdeza](https://osu.ppy.sh/users/5880949): 5 maps
+- [FerRMZ](https://osu.ppy.sh/users/11086032): 5 maps
+- [Feruver](https://osu.ppy.sh/users/3135958): 5 maps
+- [FFFanatic](https://osu.ppy.sh/users/677): 5 maps
+- [Finesse4k](https://osu.ppy.sh/users/12927625): 5 maps
+- [Flask](https://osu.ppy.sh/users/2472609): 5 maps
+- [Flower](https://osu.ppy.sh/users/7075821): 5 maps
+- [flying lotus](https://osu.ppy.sh/users/3983106): 5 maps
+- [FlyingTuna](https://osu.ppy.sh/users/9224078): 5 maps
+- [FriendoFox](https://osu.ppy.sh/users/3678808): 5 maps
+- [G1NYA](https://osu.ppy.sh/users/23427252): 5 maps
+- [gamerrox](https://osu.ppy.sh/users/22263): 5 maps
+- [gazimal](https://osu.ppy.sh/users/9527903): 5 maps
+- [GbL](https://osu.ppy.sh/users/74017): 5 maps
+- [gemboyong](https://osu.ppy.sh/users/3518460): 5 maps
+- [GoosBaams](https://osu.ppy.sh/users/10484642): 5 maps
+- [Graphical](https://osu.ppy.sh/users/4890690): 5 maps
+- [Grissaryath](https://osu.ppy.sh/users/12511572): 5 maps
+- [HabiHolic](https://osu.ppy.sh/users/2101950): 5 maps
+- [Hakurei Yoru](https://osu.ppy.sh/users/2456629): 5 maps
+- [Hitsu](https://osu.ppy.sh/users/1273290): 5 maps
+- [Hivan111](https://osu.ppy.sh/users/13525805): 5 maps
+- [ICECAKE](https://osu.ppy.sh/users/16100800): 5 maps
+- [Ichinose Rika](https://osu.ppy.sh/users/7947626): 5 maps
+- [iMuffin](https://osu.ppy.sh/users/291696): 5 maps
+- [InC0nceNtrateD](https://osu.ppy.sh/users/1835820): 5 maps
+- [Ishtiaq](https://osu.ppy.sh/users/6405262): 5 maps
+- [J-99](https://osu.ppy.sh/users/12564565): 5 maps
+- [Janko](https://osu.ppy.sh/users/3840946): 5 maps
+- [JauiPlaY](https://osu.ppy.sh/users/57529): 5 maps
+- [Jeshuan](https://osu.ppy.sh/users/14841911): 5 maps
+- [Kaguya Hourain](https://osu.ppy.sh/users/1990890): 5 maps
+- [Karee Pan](https://osu.ppy.sh/users/7514582): 5 maps
+- [Keada](https://osu.ppy.sh/users/2785549): 5 maps
+- [kei821](https://osu.ppy.sh/users/5846289): 5 maps
+- [KeRLi_](https://osu.ppy.sh/users/8085312): 5 maps
+- [KillerRind](https://osu.ppy.sh/users/118766): 5 maps
+- [kinuh](https://osu.ppy.sh/users/20849531): 5 maps
+- [kivov](https://osu.ppy.sh/users/10789259): 5 maps
+- [kojodat](https://osu.ppy.sh/users/28849296): 5 maps
+- [KoTo](https://osu.ppy.sh/users/1382805): 5 maps
+- [kundi](https://osu.ppy.sh/users/8139989): 5 maps
+- [kurohana](https://osu.ppy.sh/users/523712): 5 maps
+- [kuuderes_shadow](https://osu.ppy.sh/users/2604254): 5 maps
+- [Len](https://osu.ppy.sh/users/2511839): 5 maps
+- [lexa on osu](https://osu.ppy.sh/users/4382562): 5 maps
+- [Liliweiss](https://osu.ppy.sh/users/17684409): 5 maps
+- [Linzer Cookie](https://osu.ppy.sh/users/21489255): 5 maps
+- [Liszt](https://osu.ppy.sh/users/10928600): 5 maps
+- [Lizyuu](https://osu.ppy.sh/users/17121817): 5 maps
+- [lKepler](https://osu.ppy.sh/users/10355002): 5 maps
+- [lordfoster](https://osu.ppy.sh/users/144464): 5 maps
+- [Lorkee](https://osu.ppy.sh/users/4262435): 5 maps
+- [Losertic](https://osu.ppy.sh/users/1632431): 5 maps
+- [Lotragon](https://osu.ppy.sh/users/6063342): 5 maps
+- [luxem_](https://osu.ppy.sh/users/30524649): 5 maps
+- [MaddaFakka-sama](https://osu.ppy.sh/users/6584266): 5 maps
+- [Mage](https://osu.ppy.sh/users/4695318): 5 maps
+- [maguro869](https://osu.ppy.sh/users/4733750): 5 maps
+- [Majimanjiwwwww](https://osu.ppy.sh/users/12337864): 5 maps
+- [Mangie_](https://osu.ppy.sh/users/19978248): 5 maps
+- [Marcuddles](https://osu.ppy.sh/users/6509223): 5 maps
+- [marina](https://osu.ppy.sh/users/11406548): 5 maps
+- [Marux](https://osu.ppy.sh/users/12656032): 5 maps
+- [Mazziv](https://osu.ppy.sh/users/2919725): 5 maps
+- [Mearry](https://osu.ppy.sh/users/19453761): 5 maps
+- [meifuu](https://osu.ppy.sh/users/20624358): 5 maps
+- [micqaal](https://osu.ppy.sh/users/20512411): 5 maps
+- [Milar001](https://osu.ppy.sh/users/8355351): 5 maps
+- [minh2506](https://osu.ppy.sh/users/27706969): 5 maps
+- [misja056](https://osu.ppy.sh/users/453928): 5 maps
+- [missa1912](https://osu.ppy.sh/users/6783419): 5 maps
+- [MissOne](https://osu.ppy.sh/users/12096642): 5 maps
+- [mliencheng](https://osu.ppy.sh/users/586659): 5 maps
+- [Moogle](https://osu.ppy.sh/users/5268): 5 maps
+- [mqno](https://osu.ppy.sh/users/10021506): 5 maps
+- [mrekk](https://osu.ppy.sh/users/7562902): 5 maps
+- [Mrriichi](https://osu.ppy.sh/users/6050380): 5 maps
+- [Murasaki Nova](https://osu.ppy.sh/users/7030443): 5 maps
+- [Mystiarch](https://osu.ppy.sh/users/16229069): 5 maps
+- [mystV](https://osu.ppy.sh/users/21654601): 5 maps
+- [Nachmark](https://osu.ppy.sh/users/6961543): 5 maps
+- [NamelessFanatic](https://osu.ppy.sh/users/23779738): 5 maps
+- [namirin1](https://osu.ppy.sh/users/10249166): 5 maps
+- [Napoli](https://osu.ppy.sh/users/8319414): 5 maps
+- [nasucase](https://osu.ppy.sh/users/29046592): 5 maps
+- [NatsumeRin](https://osu.ppy.sh/users/72139): 5 maps
+- [nayeonie bunny](https://osu.ppy.sh/users/15187174): 5 maps
+- [Neil Watts](https://osu.ppy.sh/users/3048059): 5 maps
+- [Net0](https://osu.ppy.sh/users/3712848): 5 maps
+- [Neto](https://osu.ppy.sh/users/15851670): 5 maps
+- [niruko](https://osu.ppy.sh/users/7635646): 5 maps
+- [Nisoquo](https://osu.ppy.sh/users/12345370): 5 maps
+- [nnull-](https://osu.ppy.sh/users/16039064): 5 maps
+- [non-one](https://osu.ppy.sh/users/6017319): 5 maps
+- [NyarkoO](https://osu.ppy.sh/users/6622567): 5 maps
+- [o074](https://osu.ppy.sh/users/32559982): 5 maps
+- [Oceanus](https://osu.ppy.sh/users/9164100): 5 maps
+- [Orca-](https://osu.ppy.sh/users/7958845): 5 maps
+- [osuplayer111](https://osu.ppy.sh/users/29029): 5 maps
+- [oTipa](https://osu.ppy.sh/users/19022618): 5 maps
+- [Otter Hatsune](https://osu.ppy.sh/users/4890346): 5 maps
+- [Outlasted](https://osu.ppy.sh/users/10944966): 5 maps
+- [Owntrolf](https://osu.ppy.sh/users/3689120): 5 maps
+- [palmEuEi](https://osu.ppy.sh/users/13656264): 5 maps
+- [Pata-Mon](https://osu.ppy.sh/users/17522180): 5 maps
+- [Paul Blart](https://osu.ppy.sh/users/12679616): 5 maps
+- [Paulo8624](https://osu.ppy.sh/users/76262): 5 maps
+- [PayneTrain](https://osu.ppy.sh/users/10275038): 5 maps
+- [Pepekcz](https://osu.ppy.sh/users/12678405): 5 maps
+- [Pincus](https://osu.ppy.sh/users/7611178): 5 maps
+- [Player0](https://osu.ppy.sh/users/3662205): 5 maps
+- [Poca](https://osu.ppy.sh/users/8581031): 5 maps
+- [Posity](https://osu.ppy.sh/users/18940223): 5 maps
+- [posydomojka](https://osu.ppy.sh/users/11299666): 5 maps
+- [PouletFurtif](https://osu.ppy.sh/users/1271018): 5 maps
+- [PROGUY](https://osu.ppy.sh/users/528181): 5 maps
+- [ptar124](https://osu.ppy.sh/users/4325444): 5 maps
+- [Purplegaze](https://osu.ppy.sh/users/7314158): 5 maps
+- [qish](https://osu.ppy.sh/users/17050115): 5 maps
+- [Quashqai](https://osu.ppy.sh/users/2351223): 5 maps
+- [Qutatos](https://osu.ppy.sh/users/11283763): 5 maps
+- [R a i n](https://osu.ppy.sh/users/365280): 5 maps
+- [Rakuen](https://osu.ppy.sh/users/2382311): 5 maps
+- [Rave-up](https://osu.ppy.sh/users/5420611): 5 maps
+- [Rawrgasmitron](https://osu.ppy.sh/users/66125): 5 maps
+- [Razzy](https://osu.ppy.sh/users/7690361): 5 maps
+- [Realazy](https://osu.ppy.sh/users/7306763): 5 maps
+- [Reat](https://osu.ppy.sh/users/865132): 5 maps
+- [Rebo](https://osu.ppy.sh/users/6942259): 5 maps
+- [RedcXca](https://osu.ppy.sh/users/14056601): 5 maps
+- [Reform](https://osu.ppy.sh/users/5404081): 5 maps
+- [Regussy](https://osu.ppy.sh/users/23487351): 5 maps
+- [ReineMurasame](https://osu.ppy.sh/users/14830991): 5 maps
+- [Remus](https://osu.ppy.sh/users/6850949): 5 maps
+- [remy11](https://osu.ppy.sh/users/360207): 5 maps
+- [Rena-chan](https://osu.ppy.sh/users/62858): 5 maps
+- [RenKun](https://osu.ppy.sh/users/397297): 5 maps
+- [Reuju-](https://osu.ppy.sh/users/7372978): 5 maps
+- [rezi888](https://osu.ppy.sh/users/2337821): 5 maps
+- [Rittoru](https://osu.ppy.sh/users/16283148): 5 maps
+- [roflninja](https://osu.ppy.sh/users/178775): 5 maps
+- [Rogikel](https://osu.ppy.sh/users/21376958): 5 maps
+- [rostld](https://osu.ppy.sh/users/4365562): 5 maps
+- [Rycy](https://osu.ppy.sh/users/7003484): 5 maps
+- [S_Saika](https://osu.ppy.sh/users/25397797): 5 maps
+- [Sakuraba Ruri](https://osu.ppy.sh/users/6214002): 5 maps
+- [salym](https://osu.ppy.sh/users/19089549): 5 maps
+- [Sazkey](https://osu.ppy.sh/users/10039087): 5 maps
+- [scarlethana](https://osu.ppy.sh/users/198779): 5 maps
+- [sherrysina](https://osu.ppy.sh/users/5319910): 5 maps
+- [Shortthu](https://osu.ppy.sh/users/7985423): 5 maps
+- [Shurelia](https://osu.ppy.sh/users/7949760): 5 maps
+- [shychu](https://osu.ppy.sh/users/24457999): 5 maps
+- [SkinnyJommy](https://osu.ppy.sh/users/3951497): 5 maps
+- [skro](https://osu.ppy.sh/users/13854489): 5 maps
+- [SlenderMen](https://osu.ppy.sh/users/4251580): 5 maps
+- [SmilingKey](https://osu.ppy.sh/users/10659178): 5 maps
+- [Smoke](https://osu.ppy.sh/users/15415813): 5 maps
+- [Solid-](https://osu.ppy.sh/users/15846514): 5 maps
+- [SonicBMX](https://osu.ppy.sh/users/13151959): 5 maps
+- [SouJuku](https://osu.ppy.sh/users/20403654): 5 maps
+- [soulfear](https://osu.ppy.sh/users/20680): 5 maps
+- [Sparklette](https://osu.ppy.sh/users/39923445): 5 maps
+- [sparklinglight](https://osu.ppy.sh/users/34043278): 5 maps
+- [Sparky](https://osu.ppy.sh/users/3187959): 5 maps
+- [Stability](https://osu.ppy.sh/users/6701738): 5 maps
+- [Stelar](https://osu.ppy.sh/users/7813289): 5 maps
+- [Subokuu](https://osu.ppy.sh/users/13465564): 5 maps
+- [SupaV](https://osu.ppy.sh/users/17783855): 5 maps
+- [SweetMilk_](https://osu.ppy.sh/users/31448066): 5 maps
+- [SYAHME](https://osu.ppy.sh/users/3886013): 5 maps
+- [syaro-](https://osu.ppy.sh/users/15716021): 5 maps
+- [TangoZMango](https://osu.ppy.sh/users/10400593): 5 maps
+- [tatemae](https://osu.ppy.sh/users/16393741): 5 maps
+- [Teezel](https://osu.ppy.sh/users/7528639): 5 maps
+- [Tenseki](https://osu.ppy.sh/users/3627182): 5 maps
+- [terminator3621](https://osu.ppy.sh/users/11857171): 5 maps
+- [Th1ty](https://osu.ppy.sh/users/2293227): 5 maps
+- [The_Priest_In_Yellow](https://osu.ppy.sh/users/37224): 5 maps
+- [thekillerhjkhjk](https://osu.ppy.sh/users/45961): 5 maps
+- [TheShadowOfDark](https://osu.ppy.sh/users/6291386): 5 maps
+- [ThomasZQY](https://osu.ppy.sh/users/21799255): 5 maps
+- [Todestrieb](https://osu.ppy.sh/users/4056690): 5 maps
+- [trooperr](https://osu.ppy.sh/users/32028459): 5 maps
+- [Tunate](https://osu.ppy.sh/users/11627525): 5 maps
+- [turt-](https://osu.ppy.sh/users/7630990): 5 maps
+- [tzechi](https://osu.ppy.sh/users/4662795): 5 maps
+- [UberFazz](https://osu.ppy.sh/users/11055678): 5 maps
+- [UrQty2](https://osu.ppy.sh/users/8183049): 5 maps
+- [Vibty99](https://osu.ppy.sh/users/98768): 5 maps
+- [Vic](https://osu.ppy.sh/users/6825): 5 maps
+- [Villdjack](https://osu.ppy.sh/users/3880134): 5 maps
+- [walter85](https://osu.ppy.sh/users/5016431): 5 maps
+- [waywern2012](https://osu.ppy.sh/users/5870453): 5 maps
+- [Wolf](https://osu.ppy.sh/users/555855): 5 maps
+- [Wriothesley](https://osu.ppy.sh/users/4543414): 5 maps
+- [XeroiZi HD](https://osu.ppy.sh/users/3597118): 5 maps
+- [yf_bmp](https://osu.ppy.sh/users/14817468): 5 maps
+- [Yohananas](https://osu.ppy.sh/users/22226655): 5 maps
+- [Youwhang](https://osu.ppy.sh/users/3011818): 5 maps
+- [Yumih](https://osu.ppy.sh/users/1360278): 5 maps
+- [Zai](https://osu.ppy.sh/users/22368895): 5 maps
+- [Zaiten](https://osu.ppy.sh/users/6482589): 5 maps
+- [Zeroarg](https://osu.ppy.sh/users/1451311): 5 maps
+- [Zexenux](https://osu.ppy.sh/users/23528688): 5 maps
+- [Zey](https://osu.ppy.sh/users/14358605): 5 maps
+- [Zonifyy](https://osu.ppy.sh/users/10244543): 5 maps
+- [Zyph](https://osu.ppy.sh/users/1600432): 5 maps
+- [- Koshiin -](https://osu.ppy.sh/users/19135423): 4 maps
+- [- M a o n -](https://osu.ppy.sh/users/701533): 4 maps
+- [- Melody](https://osu.ppy.sh/users/2185631): 4 maps
+- [- ShiroKuma -](https://osu.ppy.sh/users/14937109): 4 maps
+- [-Aerith-](https://osu.ppy.sh/users/7282043): 4 maps
+- [-fuurin-](https://osu.ppy.sh/users/35606485): 4 maps
+- [-Jordan-](https://osu.ppy.sh/users/7892873): 4 maps
+- [-Kanzaki](https://osu.ppy.sh/users/1652478): 4 maps
+- [-NanoRIPE-](https://osu.ppy.sh/users/11343682): 4 maps
+- [-NeBu-](https://osu.ppy.sh/users/6850730): 4 maps
+- [-Stocking](https://osu.ppy.sh/users/14290988): 4 maps
+- [-Story-](https://osu.ppy.sh/users/8172283): 4 maps
+- [-tutuchan812495](https://osu.ppy.sh/users/5145352): 4 maps
+- [-XnlinE-](https://osu.ppy.sh/users/36188387): 4 maps
+- [-YeLing-](https://osu.ppy.sh/users/13617153): 4 maps
+- [100](https://osu.ppy.sh/users/10887159): 4 maps
+- [340](https://osu.ppy.sh/users/3905740): 4 maps
+- [404Ma1c0n](https://osu.ppy.sh/users/26203571): 4 maps
+- [4399guangguang](https://osu.ppy.sh/users/2499089): 4 maps
+- [6_6](https://osu.ppy.sh/users/5207783): 4 maps
+- [\[ IWeenox \]](https://osu.ppy.sh/users/5518021): 4 maps
+- [\[ Kloc \]](https://osu.ppy.sh/users/11609084): 4 maps
+- [\[-Dora-\]](https://osu.ppy.sh/users/27128539): 4 maps
+- [\[_Chichinya_\]](https://osu.ppy.sh/users/2026980): 4 maps
+- [\[CamomileRc\]](https://osu.ppy.sh/users/24262346): 4 maps
+- [\[Crz\]hinako1804](https://osu.ppy.sh/users/13338645): 4 maps
+- [\[GB\]Fomurz](https://osu.ppy.sh/users/26883256): 4 maps
+- [\[moI\]](https://osu.ppy.sh/users/20035774): 4 maps
+- [\[ryuu\]](https://osu.ppy.sh/users/5698467): 4 maps
+- [\[Shalon\]](https://osu.ppy.sh/users/397833): 4 maps
+- [\[T14\]alicetier_](https://osu.ppy.sh/users/32806310): 4 maps
+- [\[XV\]](https://osu.ppy.sh/users/6894067): 4 maps
+- [__Ag](https://osu.ppy.sh/users/6569959): 4 maps
+- [__Ag](https://osu.ppy.sh/users/20653857): 4 maps
+- [_Icarus_](https://osu.ppy.sh/users/18509998): 4 maps
+- [_Sylveon](https://osu.ppy.sh/users/9055922): 4 maps
+- [Adarin](https://osu.ppy.sh/users/118360): 4 maps
+- [Adinata28](https://osu.ppy.sh/users/4100931): 4 maps
+- [AdvanceBoy](https://osu.ppy.sh/users/45683): 4 maps
+- [Aezlack](https://osu.ppy.sh/users/8065567): 4 maps
+- [AJT](https://osu.ppy.sh/users/5522589): 4 maps
+- [Akemi_Homura](https://osu.ppy.sh/users/983415): 4 maps
+- [Alvearia](https://osu.ppy.sh/users/10959366): 4 maps
+- [Amateurre](https://osu.ppy.sh/users/6061922): 4 maps
+- [Amerom](https://osu.ppy.sh/users/5691061): 4 maps
+- [aminos111](https://osu.ppy.sh/users/36382406): 4 maps
+- [Angel False](https://osu.ppy.sh/users/5630961): 4 maps
+- [Antalf](https://osu.ppy.sh/users/6041088): 4 maps
+- [App](https://osu.ppy.sh/users/9405745): 4 maps
+- [AquaTail](https://osu.ppy.sh/users/11579021): 4 maps
+- [Aranel](https://osu.ppy.sh/users/11758404): 4 maps
+- [Arf](https://osu.ppy.sh/users/3169675): 4 maps
+- [ArjunWasFound](https://osu.ppy.sh/users/22943605): 4 maps
+- [Arkman](https://osu.ppy.sh/users/9339256): 4 maps
+- [Ascendance](https://osu.ppy.sh/users/4322894): 4 maps
+- [Astronomica](https://osu.ppy.sh/users/27921376): 4 maps
+- [atian540](https://osu.ppy.sh/users/3200342): 4 maps
+- [attendant](https://osu.ppy.sh/users/8816844): 4 maps
+- [Aureole](https://osu.ppy.sh/users/23017566): 4 maps
+- [awowuspro](https://osu.ppy.sh/users/12338913): 4 maps
+- [ayufly](https://osu.ppy.sh/users/15643922): 4 maps
+- [Ayyri](https://osu.ppy.sh/users/7182318): 4 maps
+- [Azails](https://osu.ppy.sh/users/2023932): 4 maps
+- [azumiw](https://osu.ppy.sh/users/13364737): 4 maps
+- [Baio](https://osu.ppy.sh/users/15745678): 4 maps
+- [Bakugo-](https://osu.ppy.sh/users/7075211): 4 maps
+- [bananannian](https://osu.ppy.sh/users/4497137): 4 maps
+- [BananasGoMoo](https://osu.ppy.sh/users/84726): 4 maps
+- [BaniiYanii](https://osu.ppy.sh/users/11888159): 4 maps
+- [bao](https://osu.ppy.sh/users/8926853): 4 maps
+- [bao](https://osu.ppy.sh/users/16731028): 4 maps
+- [beem2137](https://osu.ppy.sh/users/12419976): 4 maps
+- [Bei](https://osu.ppy.sh/users/14039549): 4 maps
+- [Big Time Rush](https://osu.ppy.sh/users/5727435): 4 maps
+- [Bigger](https://osu.ppy.sh/users/5383942): 4 maps
+- [Billiebong](https://osu.ppy.sh/users/4313118): 4 maps
+- [bilqiscutee](https://osu.ppy.sh/users/3845961): 4 maps
+- [Black fires](https://osu.ppy.sh/users/459886): 4 maps
+- [bLaTzK](https://osu.ppy.sh/users/28458): 4 maps
+- [Bluenation](https://osu.ppy.sh/users/8343308): 4 maps
+- [BossMadWolf](https://osu.ppy.sh/users/2772110): 4 maps
+- [burnmyfantasies](https://osu.ppy.sh/users/28003519): 4 maps
+- [cai_ji_ccc](https://osu.ppy.sh/users/21013668): 4 maps
+- [Calcyon](https://osu.ppy.sh/users/2412652): 4 maps
+- [Caoutchouc](https://osu.ppy.sh/users/8550320): 4 maps
+- [ceytnot](https://osu.ppy.sh/users/13506749): 4 maps
+- [Chamelo_Th](https://osu.ppy.sh/users/3047538): 4 maps
+- [Charlotte](https://osu.ppy.sh/users/1738436): 4 maps
+- [chasedigi](https://osu.ppy.sh/users/29449003): 4 maps
+- [chaser01](https://osu.ppy.sh/users/5254363): 4 maps
+- [chinchiIla](https://osu.ppy.sh/users/13317401): 4 maps
+- [Chordzi](https://osu.ppy.sh/users/1787029): 4 maps
+- [Chromasia](https://osu.ppy.sh/users/11308778): 4 maps
+- [chxu](https://osu.ppy.sh/users/13712190): 4 maps
+- [dahkjdas](https://osu.ppy.sh/users/18577039): 4 maps
+- [dakemoto](https://osu.ppy.sh/users/169508): 4 maps
+- [Dargin](https://osu.ppy.sh/users/7086439): 4 maps
+- [Darkaster](https://osu.ppy.sh/users/6181367): 4 maps
+- [DarkTigrus](https://osu.ppy.sh/users/898367): 4 maps
+- [DaRRi MIx](https://osu.ppy.sh/users/10190): 4 maps
+- [DawnX](https://osu.ppy.sh/users/8534840): 4 maps
+- [Death Rock](https://osu.ppy.sh/users/390744): 4 maps
+- [Dedot](https://osu.ppy.sh/users/8805157): 4 maps
+- [Default Guy](https://osu.ppy.sh/users/17628079): 4 maps
+- [Deif](https://osu.ppy.sh/users/123938): 4 maps
+- [Deif](https://osu.ppy.sh/users/1603962): 4 maps
+- [Delta_](https://osu.ppy.sh/users/12857766): 4 maps
+- [Deni](https://osu.ppy.sh/users/1623200): 4 maps
+- [Devli](https://osu.ppy.sh/users/8276884): 4 maps
+- [Dice](https://osu.ppy.sh/users/19154954): 4 maps
+- [dicecream](https://osu.ppy.sh/users/20471907): 4 maps
+- [diela](https://osu.ppy.sh/users/71): 4 maps
+- [dionzz99](https://osu.ppy.sh/users/2545604): 4 maps
+- [DixAway](https://osu.ppy.sh/users/10643960): 4 maps
+- [dkblaze](https://osu.ppy.sh/users/10834146): 4 maps
+- [dkun](https://osu.ppy.sh/users/207971): 4 maps
+- [doctormango](https://osu.ppy.sh/users/13370527): 4 maps
+- [Doodley](https://osu.ppy.sh/users/248268): 4 maps
+- [Doro](https://osu.ppy.sh/users/18368586): 4 maps
+- [Dragontail](https://osu.ppy.sh/users/8908780): 4 maps
+- [effyl](https://osu.ppy.sh/users/16638472): 4 maps
+- [EFP](https://osu.ppy.sh/users/5283956): 4 maps
+- [eIis](https://osu.ppy.sh/users/9778431): 4 maps
+- [Elmo](https://osu.ppy.sh/users/95): 4 maps
+- [Ema Skye](https://osu.ppy.sh/users/13007): 4 maps
+- [Emilyumu](https://osu.ppy.sh/users/15763260): 4 maps
+- [emj](https://osu.ppy.sh/users/10158): 4 maps
+- [EMT](https://osu.ppy.sh/users/5935907): 4 maps
+- [ERA Basil](https://osu.ppy.sh/users/7097990): 4 maps
+- [Erza](https://osu.ppy.sh/users/5550977): 4 maps
+- [Exa](https://osu.ppy.sh/users/5572371): 4 maps
+- [eXseeD](https://osu.ppy.sh/users/74517): 4 maps
+- [Fenza](https://osu.ppy.sh/users/2740518): 4 maps
+- [Feruver](https://osu.ppy.sh/users/8964050): 4 maps
+- [Firebool](https://osu.ppy.sh/users/6182439): 4 maps
+- [Fixxis](https://osu.ppy.sh/users/16602100): 4 maps
+- [FlamingRok](https://osu.ppy.sh/users/2015353): 4 maps
+- [Flyer](https://osu.ppy.sh/users/9767342): 4 maps
+- [FolkFolk](https://osu.ppy.sh/users/50829): 4 maps
+- [foreskin gaming](https://osu.ppy.sh/users/9458469): 4 maps
+- [Frakturehawkens](https://osu.ppy.sh/users/8657379): 4 maps
+- [Fresh Chicken](https://osu.ppy.sh/users/3920588): 4 maps
+- [Frozen Child](https://osu.ppy.sh/users/1078989): 4 maps
+- [Fullerene-](https://osu.ppy.sh/users/4476759): 4 maps
+- [fusya_vant](https://osu.ppy.sh/users/714263): 4 maps
+- [Future Kimi](https://osu.ppy.sh/users/12115437): 4 maps
+- [Gamer1203](https://osu.ppy.sh/users/6504144): 4 maps
+- [Garpo](https://osu.ppy.sh/users/4097035): 4 maps
+- [Gemi](https://osu.ppy.sh/users/7365): 4 maps
+- [gfbrd](https://osu.ppy.sh/users/107857): 4 maps
+- [Gholdengo](https://osu.ppy.sh/users/16456158): 4 maps
+- [GoldenMine](https://osu.ppy.sh/users/8058206): 4 maps
+- [HabiHolic](https://osu.ppy.sh/users/698085): 4 maps
+- [Hailie](https://osu.ppy.sh/users/3456804): 4 maps
+- [Han Solo](https://osu.ppy.sh/users/5425324): 4 maps
+- [Hari](https://osu.ppy.sh/users/9882649): 4 maps
+- [hashgulso](https://osu.ppy.sh/users/18765111): 4 maps
+- [Hata no Kokoro](https://osu.ppy.sh/users/18456592): 4 maps
+- [Hataya](https://osu.ppy.sh/users/30109442): 4 maps
+- [Heart of Bitch](https://osu.ppy.sh/users/2557229): 4 maps
+- [hehe](https://osu.ppy.sh/users/26871282): 4 maps
+- [Herazu](https://osu.ppy.sh/users/22617279): 4 maps
+- [hexe](https://osu.ppy.sh/users/26190106): 4 maps
+- [hi-mei](https://osu.ppy.sh/users/4574165): 4 maps
+- [Hidden is fun](https://osu.ppy.sh/users/14721101): 4 maps
+- [Hivie](https://osu.ppy.sh/users/10743013): 4 maps
+- [Hobbes2](https://osu.ppy.sh/users/4332807): 4 maps
+- [HolyBoy](https://osu.ppy.sh/users/133288): 4 maps
+- [hoo9030](https://osu.ppy.sh/users/7466406): 4 maps
+- [hydrogen b0mb](https://osu.ppy.sh/users/34198737): 4 maps
+- [Hylotl](https://osu.ppy.sh/users/9784248): 4 maps
+- [Hysteria](https://osu.ppy.sh/users/2320429): 4 maps
+- [I AM VERY SMART](https://osu.ppy.sh/users/32363566): 4 maps
+- [iamadumhead](https://osu.ppy.sh/users/21311432): 4 maps
+- [iceOC](https://osu.ppy.sh/users/19148438): 4 maps
+- [Icing_wind](https://osu.ppy.sh/users/4042268): 4 maps
+- [ignorethis](https://osu.ppy.sh/users/56806): 4 maps
+- [iJinjin](https://osu.ppy.sh/users/3552244): 4 maps
+- [ILikeTea](https://osu.ppy.sh/users/17092367): 4 maps
+- [Impen](https://osu.ppy.sh/users/27281150): 4 maps
+- [Innovation](https://osu.ppy.sh/users/6304412): 4 maps
+- [Inoculum](https://osu.ppy.sh/users/3819901): 4 maps
+- [Involute](https://osu.ppy.sh/users/14228432): 4 maps
+- [inya](https://osu.ppy.sh/users/2242883): 4 maps
+- [Iraq](https://osu.ppy.sh/users/14600170): 4 maps
+- [Irone OSU](https://osu.ppy.sh/users/13579078): 4 maps
+- [ItzSanxi](https://osu.ppy.sh/users/28581798): 4 maps
+- [izacchi](https://osu.ppy.sh/users/941906): 4 maps
+- [Janko](https://osu.ppy.sh/users/1828621): 4 maps
+- [Japeynius](https://osu.ppy.sh/users/13993659): 4 maps
+- [Jay](https://osu.ppy.sh/users/1536): 4 maps
+- [JDS20](https://osu.ppy.sh/users/6864656): 4 maps
+- [Jepetski](https://osu.ppy.sh/users/3794665): 4 maps
+- [jimmy55555](https://osu.ppy.sh/users/6038918): 4 maps
+- [Jizzy](https://osu.ppy.sh/users/11135474): 4 maps
+- [jmagine](https://osu.ppy.sh/users/16767417): 4 maps
+- [JMP](https://osu.ppy.sh/users/16593478): 4 maps
+- [jonathanlfj](https://osu.ppy.sh/users/155440): 4 maps
+- [Jonimay](https://osu.ppy.sh/users/1118341): 4 maps
+- [Juako Pako](https://osu.ppy.sh/users/13735969): 4 maps
+- [Judge1st](https://osu.ppy.sh/users/13882281): 4 maps
+- [JztCallMeRon](https://osu.ppy.sh/users/2471512): 4 maps
+- [K o g u r e](https://osu.ppy.sh/users/774539): 4 maps
+- [Kaeldori](https://osu.ppy.sh/users/962519): 4 maps
+- [Kaifin](https://osu.ppy.sh/users/4180036): 4 maps
+- [Kami-senpai](https://osu.ppy.sh/users/5797359): 4 maps
+- [Kannes](https://osu.ppy.sh/users/10821432): 4 maps
+- [Kaopper](https://osu.ppy.sh/users/11172779): 4 maps
+- [Kapitar](https://osu.ppy.sh/users/14068952): 4 maps
+- [kasam53](https://osu.ppy.sh/users/12852407): 4 maps
+- [kasuwa](https://osu.ppy.sh/users/6341977): 4 maps
+- [KazuhikoRei](https://osu.ppy.sh/users/3074287): 4 maps
+- [Kbludoh](https://osu.ppy.sh/users/2543764): 4 maps
+- [khyda](https://osu.ppy.sh/users/21489103): 4 maps
+- [KimMui](https://osu.ppy.sh/users/26090734): 4 maps
+- [Kingling](https://osu.ppy.sh/users/11547643): 4 maps
+- [Kirisame](https://osu.ppy.sh/users/42824): 4 maps
+- [Kitami Erika](https://osu.ppy.sh/users/1509338): 4 maps
+- [Kokistarr](https://osu.ppy.sh/users/25027073): 4 maps
+- [komugii](https://osu.ppy.sh/users/16723762): 4 maps
+- [kongehund](https://osu.ppy.sh/users/1596999): 4 maps
+- [Kouri Cube](https://osu.ppy.sh/users/27557778): 4 maps
+- [Kuroame](https://osu.ppy.sh/users/5176421): 4 maps
+- [kurxna](https://osu.ppy.sh/users/18128385): 4 maps
+- [Labyr](https://osu.ppy.sh/users/3995068): 4 maps
+- [Lacie1298](https://osu.ppy.sh/users/35867010): 4 maps
+- [Larc](https://osu.ppy.sh/users/8707776): 4 maps
+- [lcfc](https://osu.ppy.sh/users/8919422): 4 maps
+- [Lebros](https://osu.ppy.sh/users/12511947): 4 maps
+- [LeKhanhHoa](https://osu.ppy.sh/users/6613136): 4 maps
+- [Leksichka](https://osu.ppy.sh/users/7947034): 4 maps
+- [lembread](https://osu.ppy.sh/users/26500036): 4 maps
+- [LilyBun](https://osu.ppy.sh/users/15515516): 4 maps
+- [LixRei](https://osu.ppy.sh/users/4131820): 4 maps
+- [lofkesHAHA](https://osu.ppy.sh/users/7090098): 4 maps
+- [Loli -\[Koinuri\]](https://osu.ppy.sh/users/1667473): 4 maps
+- [Loogiesquared](https://osu.ppy.sh/users/107016): 4 maps
+- [LQA20Ans](https://osu.ppy.sh/users/1204034): 4 maps
+- [Lumael](https://osu.ppy.sh/users/4162273): 4 maps
+- [LY0N009](https://osu.ppy.sh/users/11483798): 4 maps
+- [Lyruke](https://osu.ppy.sh/users/15289326): 4 maps
+- [LZCSC](https://osu.ppy.sh/users/1721141): 4 maps
+- [maikayuii](https://osu.ppy.sh/users/7802027): 4 maps
+- [Makyu](https://osu.ppy.sh/users/1545289): 4 maps
+- [Manu028](https://osu.ppy.sh/users/6192633): 4 maps
+- [Marioo83](https://osu.ppy.sh/users/17305262): 4 maps
+- [Mayuzumi Sayaka](https://osu.ppy.sh/users/5662497): 4 maps
+- [MeAqua tete](https://osu.ppy.sh/users/10235769): 4 maps
+- [Meggumi](https://osu.ppy.sh/users/5360699): 4 maps
+- [Meiko Senpai](https://osu.ppy.sh/users/2490015): 4 maps
+- [Meow2](https://osu.ppy.sh/users/4392561): 4 maps
+- [merimeri](https://osu.ppy.sh/users/92873): 4 maps
+- [MerryGate](https://osu.ppy.sh/users/1587460): 4 maps
+- [Messmer](https://osu.ppy.sh/users/25461482): 4 maps
+- [MetalMario201](https://osu.ppy.sh/users/190213): 4 maps
+- [MeWhenYourMom](https://osu.ppy.sh/users/33673012): 4 maps
+- [MForever](https://osu.ppy.sh/users/94364): 4 maps
+- [Mianki](https://osu.ppy.sh/users/39658): 4 maps
+- [Mihyo_San](https://osu.ppy.sh/users/10608702): 4 maps
+- [Mikan](https://osu.ppy.sh/users/645109): 4 maps
+- [Minos2012](https://osu.ppy.sh/users/1190491): 4 maps
+- [misternopal](https://osu.ppy.sh/users/7545341): 4 maps
+- [Miu Matsuoka](https://osu.ppy.sh/users/10641): 4 maps
+- [MiyohashiKoori](https://osu.ppy.sh/users/3660254): 4 maps
+- [MoelittleC Hime](https://osu.ppy.sh/users/4418858): 4 maps
+- [Moester](https://osu.ppy.sh/users/8033748): 4 maps
+- [moni](https://osu.ppy.sh/users/1750531): 4 maps
+- [MOOMANiBE](https://osu.ppy.sh/users/8950): 4 maps
+- [moonstar](https://osu.ppy.sh/users/38408): 4 maps
+- [morphina](https://osu.ppy.sh/users/334369): 4 maps
+- [MrFoo05](https://osu.ppy.sh/users/25292251): 4 maps
+- [Mun](https://osu.ppy.sh/users/8422432): 4 maps
+- [My Angel Nino](https://osu.ppy.sh/users/12212214): 4 maps
+- [nadapan](https://osu.ppy.sh/users/3610934): 4 maps
+- [Nagabi](https://osu.ppy.sh/users/10352099): 4 maps
+- [Nananana](https://osu.ppy.sh/users/9116519): 4 maps
+- [Nard_0o](https://osu.ppy.sh/users/38760822): 4 maps
+- [Narwhal Prime](https://osu.ppy.sh/users/2134234): 4 maps
+- [Natori Sana](https://osu.ppy.sh/users/11937923): 4 maps
+- [NazuSan](https://osu.ppy.sh/users/5410004): 4 maps
+- [Nekathe](https://osu.ppy.sh/users/21615927): 4 maps
+- [Neko_Lover](https://osu.ppy.sh/users/596535): 4 maps
+- [Neon-Hooray](https://osu.ppy.sh/users/24058560): 4 maps
+- [NerO](https://osu.ppy.sh/users/1545031): 4 maps
+- [Nightsky](https://osu.ppy.sh/users/6177006): 4 maps
+- [Nitronic Techno](https://osu.ppy.sh/users/5298504): 4 maps
+- [Nitrous](https://osu.ppy.sh/users/4259366): 4 maps
+- [Noob](https://osu.ppy.sh/users/18113570): 4 maps
+- [Nooko](https://osu.ppy.sh/users/475816): 4 maps
+- [notapplicable](https://osu.ppy.sh/users/7170536): 4 maps
+- [NovaSagittarii](https://osu.ppy.sh/users/11664177): 4 maps
+- [nullPointLOL](https://osu.ppy.sh/users/41568): 4 maps
+- [Nysrogh](https://osu.ppy.sh/users/2520208): 4 maps
+- [nyu -](https://osu.ppy.sh/users/6995506): 4 maps
+- [Oakenfold-](https://osu.ppy.sh/users/12305290): 4 maps
+- [Okoratu](https://osu.ppy.sh/users/2964029): 4 maps
+- [onlyforyou](https://osu.ppy.sh/users/597858): 4 maps
+- [oplexz](https://osu.ppy.sh/users/7024238): 4 maps
+- [Oriance](https://osu.ppy.sh/users/2701868): 4 maps
+- [OverXon](https://osu.ppy.sh/users/13088868): 4 maps
+- [ozbert](https://osu.ppy.sh/users/23179637): 4 maps
+- [PainSinger](https://osu.ppy.sh/users/697843): 4 maps
+- [Papysh](https://osu.ppy.sh/users/2341745): 4 maps
+- [Pastel](https://osu.ppy.sh/users/352616): 4 maps
+- [Pawlyk here](https://osu.ppy.sh/users/2095976): 4 maps
+- [PedSen](https://osu.ppy.sh/users/12826983): 4 maps
+- [pekos](https://osu.ppy.sh/users/559691): 4 maps
+- [penfifteen](https://osu.ppy.sh/users/11746150): 4 maps
+- [PEPOTTI](https://osu.ppy.sh/users/358287): 4 maps
+- [Perseus](https://osu.ppy.sh/users/6377897): 4 maps
+- [PinkEyeFan2025](https://osu.ppy.sh/users/23247867): 4 maps
+- [Pizza Kun](https://osu.ppy.sh/users/768609): 4 maps
+- [Ploenar](https://osu.ppy.sh/users/6465707): 4 maps
+- [PnX](https://osu.ppy.sh/users/2980869): 4 maps
+- [Polysintek](https://osu.ppy.sh/users/12078760): 4 maps
+- [Previously](https://osu.ppy.sh/users/16120128): 4 maps
+- [Promachos](https://osu.ppy.sh/users/14069486): 4 maps
+- [Pubraseer](https://osu.ppy.sh/users/17940249): 4 maps
+- [pxws](https://osu.ppy.sh/users/15042219): 4 maps
+- [quo](https://osu.ppy.sh/users/198394): 4 maps
+- [Race-](https://osu.ppy.sh/users/18660354): 4 maps
+- [Raisa12](https://osu.ppy.sh/users/2317431): 4 maps
+- [RedFox](https://osu.ppy.sh/users/41278): 4 maps
+- [Reform](https://osu.ppy.sh/users/6639059): 4 maps
+- [reicavera](https://osu.ppy.sh/users/9314703): 4 maps
+- [Reisyth](https://osu.ppy.sh/users/607288): 4 maps
+- [Ricca](https://osu.ppy.sh/users/11630160): 4 maps
+- [rinaldi28](https://osu.ppy.sh/users/6472510): 4 maps
+- [Rison](https://osu.ppy.sh/users/10453820): 4 maps
+- [Rubiha](https://osu.ppy.sh/users/1035717): 4 maps
+- [Saika0k1](https://osu.ppy.sh/users/4316633): 4 maps
+- [Sam67](https://osu.ppy.sh/users/20137902): 4 maps
+- [Samoyed](https://osu.ppy.sh/users/6796557): 4 maps
+- [sankansuki](https://osu.ppy.sh/users/2877926): 4 maps
+- [Satoshi Kazuki](https://osu.ppy.sh/users/4655525): 4 maps
+- [Segula](https://osu.ppy.sh/users/10414232): 4 maps
+- [Seiran-](https://osu.ppy.sh/users/22412151): 4 maps
+- [Sekuyi](https://osu.ppy.sh/users/210135): 4 maps
+- [Sephibro](https://osu.ppy.sh/users/2061922): 4 maps
+- [Sephira](https://osu.ppy.sh/users/13718409): 4 maps
+- [Shiki](https://osu.ppy.sh/users/320098): 4 maps
+- [shinjinhome](https://osu.ppy.sh/users/30147970): 4 maps
+- [Shoenen](https://osu.ppy.sh/users/6404824): 4 maps
+- [Siae](https://osu.ppy.sh/users/1749607): 4 maps
+- [Silence1020](https://osu.ppy.sh/users/9460659): 4 maps
+- [silklash](https://osu.ppy.sh/users/138985): 4 maps
+- [SinHay](https://osu.ppy.sh/users/8855704): 4 maps
+- [SKIN121](https://osu.ppy.sh/users/16050601): 4 maps
+- [Slezak](https://osu.ppy.sh/users/5725): 4 maps
+- [Slyk](https://osu.ppy.sh/users/7798305): 4 maps
+- [Slyme](https://osu.ppy.sh/users/6391852): 4 maps
+- [Sm7sh](https://osu.ppy.sh/users/18709857): 4 maps
+- [SMG3](https://osu.ppy.sh/users/7189946): 4 maps
+- [soradg123](https://osu.ppy.sh/users/53531): 4 maps
+- [Sp3ct3r_2k11](https://osu.ppy.sh/users/760838): 4 maps
+- [Ssandi NImo](https://osu.ppy.sh/users/5430693): 4 maps
+- [ssapgosu](https://osu.ppy.sh/users/16564480): 4 maps
+- [Staze-](https://osu.ppy.sh/users/3418538): 4 maps
+- [strickluke](https://osu.ppy.sh/users/6226745): 4 maps
+- [Stupid Femboy](https://osu.ppy.sh/users/13714351): 4 maps
+- [Sturmmann](https://osu.ppy.sh/users/3157851): 4 maps
+- [Stuvz](https://osu.ppy.sh/users/11288897): 4 maps
+- [Suha2701](https://osu.ppy.sh/users/22774790): 4 maps
+- [suirenn05](https://osu.ppy.sh/users/124493): 4 maps
+- [SuShi_iRoha_](https://osu.ppy.sh/users/24910346): 4 maps
+- [svKona](https://osu.ppy.sh/users/15262880): 4 maps
+- [T-Light](https://osu.ppy.sh/users/7593935): 4 maps
+- [tadie](https://osu.ppy.sh/users/38223065): 4 maps
+- [Takane](https://osu.ppy.sh/users/11740219): 4 maps
+- [Tenchaa](https://osu.ppy.sh/users/2286121): 4 maps
+- [tetsutaro](https://osu.ppy.sh/users/6188): 4 maps
+- [thanh_nemo](https://osu.ppy.sh/users/7845286): 4 maps
+- [TheOnlyLeon](https://osu.ppy.sh/users/4201807): 4 maps
+- [timemon](https://osu.ppy.sh/users/10969666): 4 maps
+- [Tocorn](https://osu.ppy.sh/users/9564072): 4 maps
+- [Tofu1222](https://osu.ppy.sh/users/6670497): 4 maps
+- [Tornspirit](https://osu.ppy.sh/users/1338883): 4 maps
+- [Totori](https://osu.ppy.sh/users/2159014): 4 maps
+- [Totoro le Pacha](https://osu.ppy.sh/users/1449691): 4 maps
+- [Tri-Edge](https://osu.ppy.sh/users/8649): 4 maps
+- [Troponoop](https://osu.ppy.sh/users/4697757): 4 maps
+- [Truzon](https://osu.ppy.sh/users/6347812): 4 maps
+- [Tsukasa](https://osu.ppy.sh/users/926675): 4 maps
+- [tsunamayo](https://osu.ppy.sh/users/166465): 4 maps
+- [TV Size Player](https://osu.ppy.sh/users/8877531): 4 maps
+- [UniUniverse](https://osu.ppy.sh/users/15568608): 4 maps
+- [uranuss8600](https://osu.ppy.sh/users/133302): 4 maps
+- [Usubiki](https://osu.ppy.sh/users/4579132): 4 maps
+- [Vampir](https://osu.ppy.sh/users/5456561): 4 maps
+- [varq](https://osu.ppy.sh/users/6136): 4 maps
+- [Vasyadogs](https://osu.ppy.sh/users/7239762): 4 maps
+- [VelperK](https://osu.ppy.sh/users/348467): 4 maps
+- [Verlaren](https://osu.ppy.sh/users/689266): 4 maps
+- [Vermasium](https://osu.ppy.sh/users/11106442): 4 maps
+- [VINXIS](https://osu.ppy.sh/users/2094566): 4 maps
+- [vita2](https://osu.ppy.sh/users/10706998): 4 maps
+- [vivere](https://osu.ppy.sh/users/101521): 4 maps
+- [Vosnezki](https://osu.ppy.sh/users/30984293): 4 maps
+- [Vtuber](https://osu.ppy.sh/users/9939790): 4 maps
+- [wanjia](https://osu.ppy.sh/users/1780106): 4 maps
+- [WHchild](https://osu.ppy.sh/users/4535883): 4 maps
+- [Will Stetson](https://osu.ppy.sh/users/4909088): 4 maps
+- [wishies](https://osu.ppy.sh/users/22224379): 4 maps
+- [x3ns0r](https://osu.ppy.sh/users/41872): 4 maps
+- [xDololow](https://osu.ppy.sh/users/4687216): 4 maps
+- [Xiaollull](https://osu.ppy.sh/users/33920329): 4 maps
+- [YEYHA](https://osu.ppy.sh/users/16061365): 4 maps
+- [Yuuma](https://osu.ppy.sh/users/5344511): 4 maps
+- [zan](https://osu.ppy.sh/users/11420887): 4 maps
+- [ZcortezZ](https://osu.ppy.sh/users/2228245): 4 maps
+- [zjwautumn](https://osu.ppy.sh/users/2234810): 4 maps
+- [zlfence](https://osu.ppy.sh/users/2470093): 4 maps
+- [Ztumpie](https://osu.ppy.sh/users/10883764): 4 maps
+- [- Drummer-](https://osu.ppy.sh/users/4102249): 3 maps
+- [- Kusanagi -](https://osu.ppy.sh/users/16818096): 3 maps
+- [- Kusanagi -](https://osu.ppy.sh/users/27486067): 3 maps
+- [- R u m i a -](https://osu.ppy.sh/users/947433): 3 maps
+- [- zw\[A 3Q\]-K bg](https://osu.ppy.sh/users/13837396): 3 maps
+- [-\[ Peachy \]-](https://osu.ppy.sh/users/25787249): 3 maps
+- [-\[BURGERKILL\]-](https://osu.ppy.sh/users/4503831): 3 maps
+- [-Aku](https://osu.ppy.sh/users/8437630): 3 maps
+- [-Arche](https://osu.ppy.sh/users/6894425): 3 maps
+- [-ClariS-](https://osu.ppy.sh/users/8430550): 3 maps
+- [-cy](https://osu.ppy.sh/users/12263141): 3 maps
+- [-database-](https://osu.ppy.sh/users/16802633): 3 maps
+- [-GRJ-](https://osu.ppy.sh/users/29957843): 3 maps
+- [-Isla-](https://osu.ppy.sh/users/17745759): 3 maps
+- [-Koyomi](https://osu.ppy.sh/users/10333154): 3 maps
+- [-Kriston-](https://osu.ppy.sh/users/4364791): 3 maps
+- [-lalalala-](https://osu.ppy.sh/users/1358191): 3 maps
+- [-Mikan](https://osu.ppy.sh/users/5098468): 3 maps
+- [-Mikan](https://osu.ppy.sh/users/12081418): 3 maps
+- [-NeBu-](https://osu.ppy.sh/users/9126248): 3 maps
+- [-SoraIro-](https://osu.ppy.sh/users/11493286): 3 maps
+- [-Starlight](https://osu.ppy.sh/users/10024264): 3 maps
+- [-Terakomari](https://osu.ppy.sh/users/15399393): 3 maps
+- [-Tynamo](https://osu.ppy.sh/users/10968513): 3 maps
+- [-Yua](https://osu.ppy.sh/users/12749779): 3 maps
+- [-Zel](https://osu.ppy.sh/users/7005392): 3 maps
+- [09kami](https://osu.ppy.sh/users/1594729): 3 maps
+- [0ugi](https://osu.ppy.sh/users/5546959): 3 maps
+- [0x57CB36](https://osu.ppy.sh/users/1044280): 3 maps
+- [10crystalmask01](https://osu.ppy.sh/users/2467779): 3 maps
+- [1103](https://osu.ppy.sh/users/19640103): 3 maps
+- [2487](https://osu.ppy.sh/users/25603337): 3 maps
+- [324c](https://osu.ppy.sh/users/16099958): 3 maps
+- [4anke](https://osu.ppy.sh/users/3158845): 3 maps
+- [4rcheR-](https://osu.ppy.sh/users/7585544): 3 maps
+- [666mope](https://osu.ppy.sh/users/32930741): 3 maps
+- [871](https://osu.ppy.sh/users/1038339): 3 maps
+- [93RF](https://osu.ppy.sh/users/12535675): 3 maps
+- [\[ C r a c k \]](https://osu.ppy.sh/users/3628274): 3 maps
+- [\[ deleted \]](https://osu.ppy.sh/users/16341063): 3 maps
+- [\[ GoGoN- \]](https://osu.ppy.sh/users/28050212): 3 maps
+- [\[-Google-\]](https://osu.ppy.sh/users/394210): 3 maps
+- [\[\[Pause\]\]](https://osu.ppy.sh/users/8159528): 3 maps
+- [\[_Chichinya_\]](https://osu.ppy.sh/users/1821350): 3 maps
+- [\[Crz\]hinako1804](https://osu.ppy.sh/users/11475875): 3 maps
+- [\[Crz\]hinako1804](https://osu.ppy.sh/users/13094831): 3 maps
+- [\[Epicz\]](https://osu.ppy.sh/users/2005843): 3 maps
+- [\[GB\]Cinelia](https://osu.ppy.sh/users/28639641): 3 maps
+- [\[HR\]RalseiMania](https://osu.ppy.sh/users/15778330): 3 maps
+- [\[Shana Lesus\]](https://osu.ppy.sh/users/1943301): 3 maps
+- [\[WP\]Danitskin](https://osu.ppy.sh/users/4337529): 3 maps
+- [\[Yae\]_Sayana_](https://osu.ppy.sh/users/4818604): 3 maps
+- [__Ag](https://osu.ppy.sh/users/24010320): 3 maps
+- [_Epreus](https://osu.ppy.sh/users/6771500): 3 maps
+- [_Epreus](https://osu.ppy.sh/users/13623493): 3 maps
+- [_koishi1](https://osu.ppy.sh/users/21221092): 3 maps
+- [_kotachi_](https://osu.ppy.sh/users/7130064): 3 maps
+- [_MMMMMM_MMMMMM_](https://osu.ppy.sh/users/6413125): 3 maps
+- [_Reimu](https://osu.ppy.sh/users/6577242): 3 maps
+- [_Yiiiii](https://osu.ppy.sh/users/6556530): 3 maps
+- [a2823282](https://osu.ppy.sh/users/115674): 3 maps
+- [Achilanx](https://osu.ppy.sh/users/11647787): 3 maps
+- [Adlol](https://osu.ppy.sh/users/6801630): 3 maps
+- [Aeon](https://osu.ppy.sh/users/16956): 3 maps
+- [aesth](https://osu.ppy.sh/users/7782553): 3 maps
+- [Aether Realm](https://osu.ppy.sh/users/6282195): 3 maps
+- [Aii-](https://osu.ppy.sh/users/2663742): 3 maps
+- [Aishdoll-](https://osu.ppy.sh/users/7751704): 3 maps
+- [Akitoshi](https://osu.ppy.sh/users/3372459): 3 maps
+- [akuma123](https://osu.ppy.sh/users/2544313): 3 maps
+- [Albania Illya](https://osu.ppy.sh/users/10393606): 3 maps
+- [AlexanderPD](https://osu.ppy.sh/users/3335): 3 maps
+- [Alexandrine](https://osu.ppy.sh/users/6591339): 3 maps
+- [AllStar12](https://osu.ppy.sh/users/2241286): 3 maps
+- [altruisticcrono](https://osu.ppy.sh/users/9251): 3 maps
+- [Amaori Renako](https://osu.ppy.sh/users/27190988): 3 maps
+- [Amateurre](https://osu.ppy.sh/users/8187340): 3 maps
+- [Ambrew](https://osu.ppy.sh/users/7803396): 3 maps
+- [Amefystol](https://osu.ppy.sh/users/12956073): 3 maps
+- [Andruchon](https://osu.ppy.sh/users/803440): 3 maps
+- [Antlia-](https://osu.ppy.sh/users/2988442): 3 maps
+- [Antuoniz](https://osu.ppy.sh/users/8511289): 3 maps
+- [app](https://osu.ppy.sh/users/16729211): 3 maps
+- [Aranel](https://osu.ppy.sh/users/3610797): 3 maps
+- [Arcubin](https://osu.ppy.sh/users/3255055): 3 maps
+- [Arcyol](https://osu.ppy.sh/users/36024737): 3 maps
+- [Armada](https://osu.ppy.sh/users/19215908): 3 maps
+- [Arnold0](https://osu.ppy.sh/users/1428609): 3 maps
+- [arthRo](https://osu.ppy.sh/users/15537476): 3 maps
+- [arthRo](https://osu.ppy.sh/users/21663721): 3 maps
+- [Aryssiel](https://osu.ppy.sh/users/2389481): 3 maps
+- [AsprikaQ](https://osu.ppy.sh/users/817044): 3 maps
+- [AstralXynsm](https://osu.ppy.sh/users/35628968): 3 maps
+- [Atalyth](https://osu.ppy.sh/users/6781904): 3 maps
+- [AtemiskKun](https://osu.ppy.sh/users/280362): 3 maps
+- [atian540](https://osu.ppy.sh/users/7006830): 3 maps
+- [Atsuro](https://osu.ppy.sh/users/2164627): 3 maps
+- [Aurhight](https://osu.ppy.sh/users/7761710): 3 maps
+- [awdse22](https://osu.ppy.sh/users/8743513): 3 maps
+- [awozy](https://osu.ppy.sh/users/12227804): 3 maps
+- [Axilotl](https://osu.ppy.sh/users/24262269): 3 maps
+- [ayygurl](https://osu.ppy.sh/users/4899898): 3 maps
+- [Azmato](https://osu.ppy.sh/users/2507187): 3 maps
+- [Azuelle](https://osu.ppy.sh/users/8697654): 3 maps
+- [B e N i](https://osu.ppy.sh/users/711664): 3 maps
+- [B e N i](https://osu.ppy.sh/users/733878): 3 maps
+- [banger-shayne](https://osu.ppy.sh/users/13668334): 3 maps
+- [Barney Stinson](https://osu.ppy.sh/users/368955): 3 maps
+- [BBB](https://osu.ppy.sh/users/3824172): 3 maps
+- [bgm16](https://osu.ppy.sh/users/17108836): 3 maps
+- [Bibbity Bill](https://osu.ppy.sh/users/8813784): 3 maps
+- [BIG H ZONDA KIT](https://osu.ppy.sh/users/15085408): 3 maps
+- [Bitcoin](https://osu.ppy.sh/users/654296): 3 maps
+- [bitor](https://osu.ppy.sh/users/8614): 3 maps
+- [bl801](https://osu.ppy.sh/users/1187890): 3 maps
+- [BlackBN](https://osu.ppy.sh/users/11793794): 3 maps
+- [Blanc Kisaragi](https://osu.ppy.sh/users/3284479): 3 maps
+- [bLaTzK](https://osu.ppy.sh/users/58793): 3 maps
+- [Blocko](https://osu.ppy.sh/users/1606391): 3 maps
+- [Bloxi](https://osu.ppy.sh/users/17994125): 3 maps
+- [Bonsai](https://osu.ppy.sh/users/2594097): 3 maps
+- [Boomushroom](https://osu.ppy.sh/users/10588550): 3 maps
+- [Breadhunter](https://osu.ppy.sh/users/913249): 3 maps
+- [Briesmas](https://osu.ppy.sh/users/1890084): 3 maps
+- [caelus](https://osu.ppy.sh/users/424): 3 maps
+- [CallMeRed](https://osu.ppy.sh/users/11959709): 3 maps
+- [CarsqL](https://osu.ppy.sh/users/25734391): 3 maps
+- [Catzzye](https://osu.ppy.sh/users/3516595): 3 maps
+- [CBSP](https://osu.ppy.sh/users/17734808): 3 maps
+- [chaser01](https://osu.ppy.sh/users/17936201): 3 maps
+- [chel007](https://osu.ppy.sh/users/75322): 3 maps
+- [Chelia](https://osu.ppy.sh/users/7057374): 3 maps
+- [Chocopikel](https://osu.ppy.sh/users/589550): 3 maps
+- [Chorne](https://osu.ppy.sh/users/21801965): 3 maps
+- [Chorne](https://osu.ppy.sh/users/28196315): 3 maps
+- [chr](https://osu.ppy.sh/users/29968941): 3 maps
+- [Chromasia](https://osu.ppy.sh/users/2983193): 3 maps
+- [Chromate](https://osu.ppy.sh/users/15293428): 3 maps
+- [ChronoNig](https://osu.ppy.sh/users/3102720): 3 maps
+- [Chupalika](https://osu.ppy.sh/users/1926383): 3 maps
+- [chy030_ft_pH5_6](https://osu.ppy.sh/users/28835871): 3 maps
+- [Ciyus Miapah](https://osu.ppy.sh/users/2782093): 3 maps
+- [Clarity](https://osu.ppy.sh/users/3441616): 3 maps
+- [Clemaister](https://osu.ppy.sh/users/215835): 3 maps
+- [Cmdt_Carpenter](https://osu.ppy.sh/users/11361): 3 maps
+- [Cobra](https://osu.ppy.sh/users/1699726): 3 maps
+- [coldsoup](https://osu.ppy.sh/users/1061634): 3 maps
+- [congaan](https://osu.ppy.sh/users/940961): 3 maps
+- [CoolGuyRift](https://osu.ppy.sh/users/7382426): 3 maps
+- [CrazyStar](https://osu.ppy.sh/users/680008): 3 maps
+- [Cris-](https://osu.ppy.sh/users/11195133): 3 maps
+- [CrowWhite](https://osu.ppy.sh/users/8638977): 3 maps
+- [Cryolien](https://osu.ppy.sh/users/1626983): 3 maps
+- [Cryptic](https://osu.ppy.sh/users/3728904): 3 maps
+- [CzystyWegiel](https://osu.ppy.sh/users/11819882): 3 maps
+- [Dabbe_01](https://osu.ppy.sh/users/13235823): 3 maps
+- [daniel32333](https://osu.ppy.sh/users/23459): 3 maps
+- [Dark Soap](https://osu.ppy.sh/users/9945607): 3 maps
+- [darkbluetornado](https://osu.ppy.sh/users/2905): 3 maps
+- [Darkpit](https://osu.ppy.sh/users/7031074): 3 maps
+- [Dashyy-](https://osu.ppy.sh/users/8469647): 3 maps
+- [David-](https://osu.ppy.sh/users/2114760): 3 maps
+- [Davix150](https://osu.ppy.sh/users/26512810): 3 maps
+- [dazzulay](https://osu.ppy.sh/users/1948043): 3 maps
+- [deadbill](https://osu.ppy.sh/users/2940660): 3 maps
+- [deadbill](https://osu.ppy.sh/users/4249989): 3 maps
+- [Delis](https://osu.ppy.sh/users/1396361): 3 maps
+- [Delta_](https://osu.ppy.sh/users/9088637): 3 maps
+- [Dety](https://osu.ppy.sh/users/8716749): 3 maps
+- [Dimitrov6907](https://osu.ppy.sh/users/21745975): 3 maps
+- [DivineEnigma](https://osu.ppy.sh/users/6599570): 3 maps
+- [DJ Lucky](https://osu.ppy.sh/users/3588466): 3 maps
+- [Don](https://osu.ppy.sh/users/2207976): 3 maps
+- [Doomsdaddy](https://osu.ppy.sh/users/5039710): 3 maps
+- [dopaminos](https://osu.ppy.sh/users/7184934): 3 maps
+- [DragonLazer](https://osu.ppy.sh/users/10187308): 3 maps
+- [DragonMeow1012](https://osu.ppy.sh/users/27029086): 3 maps
+- [Dreamwalker](https://osu.ppy.sh/users/6786004): 3 maps
+- [Dropinx](https://osu.ppy.sh/users/6938249): 3 maps
+- [DuckRadio](https://osu.ppy.sh/users/7731111): 3 maps
+- [Ducky-](https://osu.ppy.sh/users/3275495): 3 maps
+- [Ducky-](https://osu.ppy.sh/users/15092086): 3 maps
+- [EB John](https://osu.ppy.sh/users/20007645): 3 maps
+- [ecdonald](https://osu.ppy.sh/users/1309717): 3 maps
+- [EchoingFury](https://osu.ppy.sh/users/3144049): 3 maps
+- [EggsGone](https://osu.ppy.sh/users/3446298): 3 maps
+- [EijiKuinbii](https://osu.ppy.sh/users/5001482): 3 maps
+- [eiri-](https://osu.ppy.sh/users/9985130): 3 maps
+- [elbow sniffer](https://osu.ppy.sh/users/12129412): 3 maps
+- [emmy](https://osu.ppy.sh/users/1444683): 3 maps
+- [EmsTheBetrayed](https://osu.ppy.sh/users/22374356): 3 maps
+- [ensan71714](https://osu.ppy.sh/users/2062410): 3 maps
+- [Ephemeral](https://osu.ppy.sh/users/1706854): 3 maps
+- [ertyukjh010](https://osu.ppy.sh/users/2865291): 3 maps
+- [etc](https://osu.ppy.sh/users/1491415): 3 maps
+- [Evening](https://osu.ppy.sh/users/2646522): 3 maps
+- [Exilon](https://osu.ppy.sh/users/39355): 3 maps
+- [Extor](https://osu.ppy.sh/users/555): 3 maps
+- [fasterr](https://osu.ppy.sh/users/29966967): 3 maps
+- [Faust](https://osu.ppy.sh/users/3971179): 3 maps
+- [Fazy](https://osu.ppy.sh/users/12305303): 3 maps
+- [FlandreScarlet-](https://osu.ppy.sh/users/1302259): 3 maps
+- [flashnias](https://osu.ppy.sh/users/10906301): 3 maps
+- [floppaosu](https://osu.ppy.sh/users/16359841): 3 maps
+- [Flower](https://osu.ppy.sh/users/1465290): 3 maps
+- [FluffRat](https://osu.ppy.sh/users/37335): 3 maps
+- [fogo](https://osu.ppy.sh/users/8824584): 3 maps
+- [forelych](https://osu.ppy.sh/users/7890942): 3 maps
+- [Frey](https://osu.ppy.sh/users/3394312): 3 maps
+- [Froggles](https://osu.ppy.sh/users/15364211): 3 maps
+- [fruit](https://osu.ppy.sh/users/72): 3 maps
+- [frukoyurdakul](https://osu.ppy.sh/users/2307285): 3 maps
+- [Full Combo](https://osu.ppy.sh/users/10748373): 3 maps
+- [Fuxi66](https://osu.ppy.sh/users/23403742): 3 maps
+- [Gabriela Robin](https://osu.ppy.sh/users/160015): 3 maps
+- [galvenize](https://osu.ppy.sh/users/333241): 3 maps
+- [GAMI](https://osu.ppy.sh/users/3985265): 3 maps
+- [gazimal](https://osu.ppy.sh/users/15789449): 3 maps
+- [Gelbana](https://osu.ppy.sh/users/23636): 3 maps
+- [GenDoNL](https://osu.ppy.sh/users/5939445): 3 maps
+- [Genshin](https://osu.ppy.sh/users/140490): 3 maps
+- [George](https://osu.ppy.sh/users/5525001): 3 maps
+- [Geronimaa](https://osu.ppy.sh/users/3800920): 3 maps
+- [Girl](https://osu.ppy.sh/users/2813864): 3 maps
+- [GirlsKissing](https://osu.ppy.sh/users/19670323): 3 maps
+- [gkana](https://osu.ppy.sh/users/370548): 3 maps
+- [glalucard](https://osu.ppy.sh/users/577406): 3 maps
+- [Glassive](https://osu.ppy.sh/users/11495715): 3 maps
+- [Gleipnir](https://osu.ppy.sh/users/3529515): 3 maps
+- [GodHacc](https://osu.ppy.sh/users/36426443): 3 maps
+- [Gomo Psivarh](https://osu.ppy.sh/users/219057): 3 maps
+- [Gordon123](https://osu.ppy.sh/users/3043544): 3 maps
+- [Gorou](https://osu.ppy.sh/users/13545401): 3 maps
+- [GOUYU](https://osu.ppy.sh/users/19223045): 3 maps
+- [GranDSenpai](https://osu.ppy.sh/users/3997580): 3 maps
+- [H4chyk0](https://osu.ppy.sh/users/10072733): 3 maps
+- [Hakeru Prismriver](https://osu.ppy.sh/users/345422): 3 maps
+- [Hakurei Yoru](https://osu.ppy.sh/users/29661380): 3 maps
+- [Hamic](https://osu.ppy.sh/users/18409008): 3 maps
+- [Hara](https://osu.ppy.sh/users/31343): 3 maps
+- [HatsuMin](https://osu.ppy.sh/users/3885635): 3 maps
+- [hawkzor](https://osu.ppy.sh/users/37529): 3 maps
+- [Hazelz](https://osu.ppy.sh/users/1333167): 3 maps
+- [Heatherfield](https://osu.ppy.sh/users/502298): 3 maps
+- [herestotheroc](https://osu.ppy.sh/users/13575608): 3 maps
+- [hewnea](https://osu.ppy.sh/users/18776702): 3 maps
+- [HimenoMizuki](https://osu.ppy.sh/users/15230922): 3 maps
+- [Hinagiku](https://osu.ppy.sh/users/154234): 3 maps
+- [Hinobara](https://osu.ppy.sh/users/8538906): 3 maps
+- [Hlimak](https://osu.ppy.sh/users/1340272): 3 maps
+- [Hollow Wings](https://osu.ppy.sh/users/15172520): 3 maps
+- [HoLoDrEaM](https://osu.ppy.sh/users/334198): 3 maps
+- [Homestarrunner](https://osu.ppy.sh/users/2355): 3 maps
+- [Horrifying](https://osu.ppy.sh/users/5715741): 3 maps
+- [hot anime girl](https://osu.ppy.sh/users/4773855): 3 maps
+- [houndz](https://osu.ppy.sh/users/12989922): 3 maps
+- [Hugged](https://osu.ppy.sh/users/11993799): 3 maps
+- [Hula](https://osu.ppy.sh/users/3408126): 3 maps
+- [Hylotl](https://osu.ppy.sh/users/17158897): 3 maps
+- [Hysteria](https://osu.ppy.sh/users/5286409): 3 maps
+- [Iceluin](https://osu.ppy.sh/users/8556291): 3 maps
+- [ichikam](https://osu.ppy.sh/users/8505): 3 maps
+- [ilyuchik](https://osu.ppy.sh/users/33991278): 3 maps
+- [im hide](https://osu.ppy.sh/users/9599887): 3 maps
+- [infilect](https://osu.ppy.sh/users/10063786): 3 maps
+- [Irone OSU](https://osu.ppy.sh/users/12242622): 3 maps
+- [Ironsharp](https://osu.ppy.sh/users/30215): 3 maps
+- [Irreversible](https://osu.ppy.sh/users/3313255): 3 maps
+- [Itachi_Uchiha](https://osu.ppy.sh/users/1275900): 3 maps
+- [ItsYourGirlKate](https://osu.ppy.sh/users/27338583): 3 maps
+- [ItzFfas](https://osu.ppy.sh/users/33076643): 3 maps
+- [itzKira811](https://osu.ppy.sh/users/20433646): 3 maps
+- [jackylam5](https://osu.ppy.sh/users/1540807): 3 maps
+- [JacoPOP](https://osu.ppy.sh/users/352): 3 maps
+- [Jaltzu](https://osu.ppy.sh/users/13122339): 3 maps
+- [Jason House](https://osu.ppy.sh/users/27416598): 3 maps
+- [Jekate](https://osu.ppy.sh/users/965708): 3 maps
+- [Jenooo](https://osu.ppy.sh/users/39905758): 3 maps
+- [Jere](https://osu.ppy.sh/users/7475496): 3 maps
+- [Jeremiasz](https://osu.ppy.sh/users/9536238): 3 maps
+- [JessiChan](https://osu.ppy.sh/users/1368025): 3 maps
+- [Jethh](https://osu.ppy.sh/users/2689933): 3 maps
+- [Jingshenbing](https://osu.ppy.sh/users/3642440): 3 maps
+- [Joyy](https://osu.ppy.sh/users/14084526): 3 maps
+- [JudgeTheDude](https://osu.ppy.sh/users/1108866): 3 maps
+- [jykca](https://osu.ppy.sh/users/18357479): 3 maps
+- [K a y o k o](https://osu.ppy.sh/users/29690433): 3 maps
+- [Kalindraz](https://osu.ppy.sh/users/7198334): 3 maps
+- [Kalypso](https://osu.ppy.sh/users/496632): 3 maps
+- [Keegen](https://osu.ppy.sh/users/11587888): 3 maps
+- [Kencho](https://osu.ppy.sh/users/2010665): 3 maps
+- [kevjn](https://osu.ppy.sh/users/5735327): 3 maps
+- [kiri09](https://osu.ppy.sh/users/932147): 3 maps
+- [KiuL](https://osu.ppy.sh/users/11840611): 3 maps
+- [klubek](https://osu.ppy.sh/users/112265): 3 maps
+- [Knhesyy](https://osu.ppy.sh/users/8855680): 3 maps
+- [knowledgeking](https://osu.ppy.sh/users/10466315): 3 maps
+- [komorice](https://osu.ppy.sh/users/11316200): 3 maps
+- [Kotayo](https://osu.ppy.sh/users/1730025): 3 maps
+- [Kruzon](https://osu.ppy.sh/users/3808520): 3 maps
+- [kurohacker](https://osu.ppy.sh/users/375022): 3 maps
+- [Kyu96](https://osu.ppy.sh/users/6924298): 3 maps
+- [L i d a N](https://osu.ppy.sh/users/673060): 3 maps
+- [lan_qiu](https://osu.ppy.sh/users/26321066): 3 maps
+- [Lanttu](https://osu.ppy.sh/users/117661): 3 maps
+- [Lefrave](https://osu.ppy.sh/users/5823293): 3 maps
+- [Len](https://osu.ppy.sh/users/4133758): 3 maps
+- [Len](https://osu.ppy.sh/users/10890997): 3 maps
+- [LesTrucsRose](https://osu.ppy.sh/users/438104): 3 maps
+- [lightr](https://osu.ppy.sh/users/1131446): 3 maps
+- [Lina Sintyadewi](https://osu.ppy.sh/users/6273922): 3 maps
+- [Litharrale](https://osu.ppy.sh/users/3189995): 3 maps
+- [Livium](https://osu.ppy.sh/users/28548745): 3 maps
+- [lolopascontent](https://osu.ppy.sh/users/22678108): 3 maps
+- [loveFantasy](https://osu.ppy.sh/users/27489): 3 maps
+- [Lucho](https://osu.ppy.sh/users/22174188): 3 maps
+- [Lucky Clover](https://osu.ppy.sh/users/24989144): 3 maps
+- [LucyS](https://osu.ppy.sh/users/3813800): 3 maps
+- [luhan9527](https://osu.ppy.sh/users/176285): 3 maps
+- [Lusty Platypus](https://osu.ppy.sh/users/2956184): 3 maps
+- [Lylaera](https://osu.ppy.sh/users/11652922): 3 maps
+- [M a t t y](https://osu.ppy.sh/users/3737136): 3 maps
+- [Machu](https://osu.ppy.sh/users/3562): 3 maps
+- [Madoka Kaname](https://osu.ppy.sh/users/10927389): 3 maps
+- [Maeglwn](https://osu.ppy.sh/users/2870128): 3 maps
+- [Magiyu](https://osu.ppy.sh/users/1667470): 3 maps
+- [Maimaing](https://osu.ppy.sh/users/1139209): 3 maps
+- [Maou - sama](https://osu.ppy.sh/users/2782968): 3 maps
+- [Marshes](https://osu.ppy.sh/users/13298162): 3 maps
+- [Masayume](https://osu.ppy.sh/users/32398176): 3 maps
+- [Matsuyuki Ame](https://osu.ppy.sh/users/12717375): 3 maps
+- [Matthia](https://osu.ppy.sh/users/19804607): 3 maps
+- [MaybeLater_x](https://osu.ppy.sh/users/8643): 3 maps
+- [Megapcmx](https://osu.ppy.sh/users/4442138): 3 maps
+- [Melancholy Haze](https://osu.ppy.sh/users/7949169): 3 maps
+- [menphiss](https://osu.ppy.sh/users/13187997): 3 maps
+- [Metal](https://osu.ppy.sh/users/2421275): 3 maps
+- [METKIY_STRELOK](https://osu.ppy.sh/users/14141788): 3 maps
+- [Micall](https://osu.ppy.sh/users/19168645): 3 maps
+- [microism](https://osu.ppy.sh/users/4600319): 3 maps
+- [Mihato Kano](https://osu.ppy.sh/users/15960090): 3 maps
+- [Mikarunoel131](https://osu.ppy.sh/users/511947): 3 maps
+- [MILK_16](https://osu.ppy.sh/users/2872000): 3 maps
+- [Millesimale](https://osu.ppy.sh/users/11783312): 3 maps
+- [Mintong](https://osu.ppy.sh/users/1163205): 3 maps
+- [Miraui](https://osu.ppy.sh/users/11174970): 3 maps
+- [miyagishima](https://osu.ppy.sh/users/9551196): 3 maps
+- [miyagishima](https://osu.ppy.sh/users/22747806): 3 maps
+- [moonlightleaf](https://osu.ppy.sh/users/17064371): 3 maps
+- [MOSTULS](https://osu.ppy.sh/users/22411632): 3 maps
+- [MountainBrother](https://osu.ppy.sh/users/386579): 3 maps
+- [Mouse_](https://osu.ppy.sh/users/16934150): 3 maps
+- [muamart20](https://osu.ppy.sh/users/8877514): 3 maps
+- [Murasame](https://osu.ppy.sh/users/6541990): 3 maps
+- [My Angel RangE](https://osu.ppy.sh/users/3484956): 3 maps
+- [Nacrus](https://osu.ppy.sh/users/11108658): 3 maps
+- [Naidaaka](https://osu.ppy.sh/users/6988856): 3 maps
+- [Nanashima Asami](https://osu.ppy.sh/users/7370134): 3 maps
+- [nano desu](https://osu.ppy.sh/users/11893247): 3 maps
+- [nanoya](https://osu.ppy.sh/users/10897656): 3 maps
+- [Narrative](https://osu.ppy.sh/users/9773302): 3 maps
+- [naruti](https://osu.ppy.sh/users/34281): 3 maps
+- [Nator1](https://osu.ppy.sh/users/15399445): 3 maps
+- [NekoLumi](https://osu.ppy.sh/users/1863798): 3 maps
+- [Nekomusya7563](https://osu.ppy.sh/users/1382717): 3 maps
+- [Nekoroll](https://osu.ppy.sh/users/338901): 3 maps
+- [Neo Adonis](https://osu.ppy.sh/users/200304): 3 maps
+- [NeonMarijuana](https://osu.ppy.sh/users/17060884): 3 maps
+- [NightNarumi](https://osu.ppy.sh/users/4381142): 3 maps
+- [Nijika Ijichi](https://osu.ppy.sh/users/12785594): 3 maps
+- [ninfia](https://osu.ppy.sh/users/4215672): 3 maps
+- [Ninjaking311](https://osu.ppy.sh/users/18567386): 3 maps
+- [noraRcat](https://osu.ppy.sh/users/883939): 3 maps
+- [notBrandon](https://osu.ppy.sh/users/10007727): 3 maps
+- [OK_oreGENKI](https://osu.ppy.sh/users/2444995): 3 maps
+- [OliBomby](https://osu.ppy.sh/users/6573093): 3 maps
+- [omegaY_](https://osu.ppy.sh/users/14727263): 3 maps
+- [ooffyy](https://osu.ppy.sh/users/19613269): 3 maps
+- [Origami_Munchkin](https://osu.ppy.sh/users/1157075): 3 maps
+- [Otsu-](https://osu.ppy.sh/users/15879318): 3 maps
+- [paperoni17](https://osu.ppy.sh/users/15556533): 3 maps
+- [Pasha_Khvan97](https://osu.ppy.sh/users/3946038): 3 maps
+- [pieerre](https://osu.ppy.sh/users/9201507): 3 maps
+- [pife1](https://osu.ppy.sh/users/1367703): 3 maps
+- [Piglin](https://osu.ppy.sh/users/26139689): 3 maps
+- [Pikobaka](https://osu.ppy.sh/users/2031800): 3 maps
+- [Plua-](https://osu.ppy.sh/users/974012): 3 maps
+- [Pong](https://osu.ppy.sh/users/10863): 3 maps
+- [prayingover](https://osu.ppy.sh/users/4171840): 3 maps
+- [Prinsep](https://osu.ppy.sh/users/5004986): 3 maps
+- [puxtu](https://osu.ppy.sh/users/2665207): 3 maps
+- [Quaiid](https://osu.ppy.sh/users/18349490): 3 maps
+- [quintessence](https://osu.ppy.sh/users/164024): 3 maps
+- [Quiz-chan](https://osu.ppy.sh/users/1394757): 3 maps
+- [RanthFox](https://osu.ppy.sh/users/7673101): 3 maps
+- [RatherDashing42](https://osu.ppy.sh/users/2596): 3 maps
+- [Raupain](https://osu.ppy.sh/users/13618088): 3 maps
+- [RealMetMuster](https://osu.ppy.sh/users/5840097): 3 maps
+- [Remilia_CO](https://osu.ppy.sh/users/2190156): 3 maps
+- [Resurreccion](https://osu.ppy.sh/users/10396397): 3 maps
+- [Riene](https://osu.ppy.sh/users/11753540): 3 maps
+- [riunosk](https://osu.ppy.sh/users/11306153): 3 maps
+- [RobotoRaccoon](https://osu.ppy.sh/users/623027): 3 maps
+- [Roger](https://osu.ppy.sh/users/2194210): 3 maps
+- [Ruish](https://osu.ppy.sh/users/137964): 3 maps
+- [Ryuusei Aika](https://osu.ppy.sh/users/11271148): 3 maps
+- [Ryuusei Aika](https://osu.ppy.sh/users/29573686): 3 maps
+- [Sakura Airi](https://osu.ppy.sh/users/8682057): 3 maps
+- [samurai7694](https://osu.ppy.sh/users/35590399): 3 maps
+- [Sanawieck](https://osu.ppy.sh/users/4125666): 3 maps
+- [Sayaku](https://osu.ppy.sh/users/37852406): 3 maps
+- [Sayu](https://osu.ppy.sh/users/11367990): 3 maps
+- [Sebaex](https://osu.ppy.sh/users/7969930): 3 maps
+- [sebastiangl](https://osu.ppy.sh/users/61466): 3 maps
+- [sendol](https://osu.ppy.sh/users/8767392): 3 maps
+- [Sersh4nt](https://osu.ppy.sh/users/11865173): 3 maps
+- [ShadowLord](https://osu.ppy.sh/users/300961): 3 maps
+- [shARPII](https://osu.ppy.sh/users/776257): 3 maps
+- [SheepBlade15](https://osu.ppy.sh/users/31499081): 3 maps
+- [shenpei310](https://osu.ppy.sh/users/238361): 3 maps
+- [Sherry](https://osu.ppy.sh/users/619514): 3 maps
+- [Shiny-](https://osu.ppy.sh/users/3971283): 3 maps
+- [ShiroKitty](https://osu.ppy.sh/users/185417): 3 maps
+- [sico91212](https://osu.ppy.sh/users/253969): 3 maps
+- [Silynn](https://osu.ppy.sh/users/2744592): 3 maps
+- [Siroocake](https://osu.ppy.sh/users/35507753): 3 maps
+- [SiU_LeAf](https://osu.ppy.sh/users/312215): 3 maps
+- [SixtySevenFrogs](https://osu.ppy.sh/users/2542): 3 maps
+- [Skochan](https://osu.ppy.sh/users/7861278): 3 maps
+- [sladkoru](https://osu.ppy.sh/users/10748381): 3 maps
+- [Slips](https://osu.ppy.sh/users/2095582): 3 maps
+- [smallbeans](https://osu.ppy.sh/users/1400208): 3 maps
+- [sodasurgeon](https://osu.ppy.sh/users/9117537): 3 maps
+- [SolaEclipse](https://osu.ppy.sh/users/6621158): 3 maps
+- [Solor](https://osu.ppy.sh/users/25201175): 3 maps
+- [Spy](https://osu.ppy.sh/users/1757160): 3 maps
+- [SReisen](https://osu.ppy.sh/users/1804108): 3 maps
+- [SS_Kanzaki](https://osu.ppy.sh/users/430337): 3 maps
+- [Staiain](https://osu.ppy.sh/users/86188): 3 maps
+- [Stella-](https://osu.ppy.sh/users/8425052): 3 maps
+- [Stickly Man](https://osu.ppy.sh/users/52934): 3 maps
+- [Suck](https://osu.ppy.sh/users/159336): 3 maps
+- [suirenn05](https://osu.ppy.sh/users/872311): 3 maps
+- [Sumisola](https://osu.ppy.sh/users/445397): 3 maps
+- [SuperMoutarde](https://osu.ppy.sh/users/2132741): 3 maps
+- [Tae](https://osu.ppy.sh/users/6563295): 3 maps
+- [taktaktak](https://osu.ppy.sh/users/21870): 3 maps
+- [tangjinxi](https://osu.ppy.sh/users/2270126): 3 maps
+- [TBSM](https://osu.ppy.sh/users/4240472): 3 maps
+- [TheManCalledNo](https://osu.ppy.sh/users/2675): 3 maps
+- [TicClick](https://osu.ppy.sh/users/440606): 3 maps
+- [Tillan](https://osu.ppy.sh/users/6491752): 3 maps
+- [Tiny stone](https://osu.ppy.sh/users/276447): 3 maps
+- [Tixcyte](https://osu.ppy.sh/users/19236870): 3 maps
+- [tkdLolly](https://osu.ppy.sh/users/9035344): 3 maps
+- [Tokiwa Kano](https://osu.ppy.sh/users/11119010): 3 maps
+- [tomatas95](https://osu.ppy.sh/users/29137191): 3 maps
+- [truonant](https://osu.ppy.sh/users/3430690): 3 maps
+- [tsububu](https://osu.ppy.sh/users/61): 3 maps
+- [tsukino](https://osu.ppy.sh/users/9255866): 3 maps
+- [tsundereSam](https://osu.ppy.sh/users/6357685): 3 maps
+- [Tunnelblick](https://osu.ppy.sh/users/7737096): 3 maps
+- [Uni-Desu](https://osu.ppy.sh/users/6594866): 3 maps
+- [uzushika](https://osu.ppy.sh/users/12213): 3 maps
+- [val0108](https://osu.ppy.sh/users/1515238): 3 maps
+- [Vanya2](https://osu.ppy.sh/users/16444345): 3 maps
+- [Verti](https://osu.ppy.sh/users/11159192): 3 maps
+- [VocaloidTACU](https://osu.ppy.sh/users/549766): 3 maps
+- [Voltaeyx](https://osu.ppy.sh/users/2715118): 3 maps
+- [vzk](https://osu.ppy.sh/users/8264451): 3 maps
+- [Wadsy](https://osu.ppy.sh/users/2598555): 3 maps
+- [Walpurgiss](https://osu.ppy.sh/users/34255417): 3 maps
+- [Walshy](https://osu.ppy.sh/users/7136934): 3 maps
+- [Wedzy](https://osu.ppy.sh/users/2712080): 3 maps
+- [Welpe](https://osu.ppy.sh/users/7380793): 3 maps
+- [wizardoffail](https://osu.ppy.sh/users/2293992): 3 maps
+- [x2652300](https://osu.ppy.sh/users/11556): 3 maps
+- [X4D](https://osu.ppy.sh/users/9978700): 3 maps
+- [Xbox](https://osu.ppy.sh/users/16354337): 3 maps
+- [Xeidon](https://osu.ppy.sh/users/13726792): 3 maps
+- [XenjeS](https://osu.ppy.sh/users/10166905): 3 maps
+- [xeona](https://osu.ppy.sh/users/2547323): 3 maps
+- [xiAo_H](https://osu.ppy.sh/users/131612): 3 maps
+- [XVoIR](https://osu.ppy.sh/users/2845588): 3 maps
+- [YellowYoshi1](https://osu.ppy.sh/users/79188): 3 maps
+- [yetii](https://osu.ppy.sh/users/6914714): 3 maps
+- [Yin_HK](https://osu.ppy.sh/users/13271178): 3 maps
+- [Yucali](https://osu.ppy.sh/users/537454): 3 maps
+- [Yujki](https://osu.ppy.sh/users/14987094): 3 maps
+- [yukinaoto](https://osu.ppy.sh/users/25359418): 3 maps
+- [Yumeno Himiko](https://osu.ppy.sh/users/1576380): 3 maps
+- [Yunabi](https://osu.ppy.sh/users/12006280): 3 maps
+- [Z-Ramm](https://osu.ppy.sh/users/54178): 3 maps
+- [Zelzatter Zero](https://osu.ppy.sh/users/9200415): 3 maps
+- [Zenobian](https://osu.ppy.sh/users/2417227): 3 maps
+- [zesteas](https://osu.ppy.sh/users/14435375): 3 maps
+- [Zexion](https://osu.ppy.sh/users/1617530): 3 maps
+- [zyqzyq](https://osu.ppy.sh/users/270333): 3 maps
+- [- AfifAkilie -](https://osu.ppy.sh/users/14989473): 2 maps
+- [- Koshiin -](https://osu.ppy.sh/users/9483319): 2 maps
+- [- Nilou -](https://osu.ppy.sh/users/5502823): 2 maps
+- [- S](https://osu.ppy.sh/users/256869): 2 maps
+- [- Sophia](https://osu.ppy.sh/users/5267343): 2 maps
+- [- Sunflower -](https://osu.ppy.sh/users/6977016): 2 maps
+- [-\[Apple\]-](https://osu.ppy.sh/users/6569582): 2 maps
+- [-\[Hikari\]-](https://osu.ppy.sh/users/4063598): 2 maps
+- [-Arko](https://osu.ppy.sh/users/8802914): 2 maps
+- [-Bakari-](https://osu.ppy.sh/users/678178): 2 maps
+- [-Bakari-](https://osu.ppy.sh/users/1831578): 2 maps
+- [-DarkLord-](https://osu.ppy.sh/users/25522196): 2 maps
+- [-Enma-](https://osu.ppy.sh/users/13592523): 2 maps
+- [-Enma-](https://osu.ppy.sh/users/26702763): 2 maps
+- [-HaRuNa-](https://osu.ppy.sh/users/945874): 2 maps
+- [-Kamikaze-](https://osu.ppy.sh/users/724223): 2 maps
+- [-Kamikaze-](https://osu.ppy.sh/users/6256685): 2 maps
+- [-Koppe-](https://osu.ppy.sh/users/14709563): 2 maps
+- [-Mikan](https://osu.ppy.sh/users/377707): 2 maps
+- [-mint-](https://osu.ppy.sh/users/8784587): 2 maps
+- [-mint-](https://osu.ppy.sh/users/11817622): 2 maps
+- [-mint-](https://osu.ppy.sh/users/18834550): 2 maps
+- [-Muke-](https://osu.ppy.sh/users/10051194): 2 maps
+- [-Nanaka-](https://osu.ppy.sh/users/1090737): 2 maps
+- [-NeBu-](https://osu.ppy.sh/users/2127432): 2 maps
+- [-NeBu-](https://osu.ppy.sh/users/2246417): 2 maps
+- [-NeBu-](https://osu.ppy.sh/users/5286078): 2 maps
+- [-NeBu-](https://osu.ppy.sh/users/6821832): 2 maps
+- [-Nenecchi](https://osu.ppy.sh/users/9395013): 2 maps
+- [-Nervi](https://osu.ppy.sh/users/13303993): 2 maps
+- [-Nitrous](https://osu.ppy.sh/users/6379145): 2 maps
+- [-Nya-](https://osu.ppy.sh/users/2597311): 2 maps
+- [-Ran Yakumo-](https://osu.ppy.sh/users/5104454): 2 maps
+- [-saku-](https://osu.ppy.sh/users/420798): 2 maps
+- [-Taei-](https://osu.ppy.sh/users/32321575): 2 maps
+- [-Troke-](https://osu.ppy.sh/users/3133671): 2 maps
+- [-Tynamo](https://osu.ppy.sh/users/4673649): 2 maps
+- [-zabijak](https://osu.ppy.sh/users/12519024): 2 maps
+- [050](https://osu.ppy.sh/users/25425452): 2 maps
+- [09kami](https://osu.ppy.sh/users/11025355): 2 maps
+- [1092384](https://osu.ppy.sh/users/39420417): 2 maps
+- [119410501](https://osu.ppy.sh/users/803484): 2 maps
+- [13ADGE](https://osu.ppy.sh/users/13041984): 2 maps
+- [1RoHa_](https://osu.ppy.sh/users/4632503): 2 maps
+- [224dj](https://osu.ppy.sh/users/3555114): 2 maps
+- [23456789](https://osu.ppy.sh/users/1533041): 2 maps
+- [3er123](https://osu.ppy.sh/users/1308516): 2 maps
+- [4hri](https://osu.ppy.sh/users/8983213): 2 maps
+- [\[ -Scarlet- \]](https://osu.ppy.sh/users/1856170): 2 maps
+- [\[-Crazy Boy-\]](https://osu.ppy.sh/users/33849459): 2 maps
+- [\[-E S I A-\]](https://osu.ppy.sh/users/10129901): 2 maps
+- [\[-Evil-\]](https://osu.ppy.sh/users/15878733): 2 maps
+- [\[-Omni-\]](https://osu.ppy.sh/users/18369528): 2 maps
+- [\[\[Pause\]\]](https://osu.ppy.sh/users/10616849): 2 maps
+- [\[_Chichinya_\]](https://osu.ppy.sh/users/2518619): 2 maps
+- [\[_Chichinya_\]](https://osu.ppy.sh/users/3811831): 2 maps
+- [\[_Chichinya_\]](https://osu.ppy.sh/users/4110225): 2 maps
+- [\[_Chichinya_\]](https://osu.ppy.sh/users/6059389): 2 maps
+- [\[_Chichinya_\]](https://osu.ppy.sh/users/8301758): 2 maps
+- [\[Aramary\]](https://osu.ppy.sh/users/423007): 2 maps
+- [\[Arc\]](https://osu.ppy.sh/users/14644216): 2 maps
+- [\[Crz\]Alleyne](https://osu.ppy.sh/users/13131871): 2 maps
+- [\[Crz\]Cardiloid](https://osu.ppy.sh/users/35036109): 2 maps
+- [\[Crz\]hinako1804](https://osu.ppy.sh/users/20209900): 2 maps
+- [\[Crz\]hinako1804](https://osu.ppy.sh/users/22386239): 2 maps
+- [\[Crz\]xz1z1z](https://osu.ppy.sh/users/10500832): 2 maps
+- [\[Fairy\]Phy](https://osu.ppy.sh/users/4777360): 2 maps
+- [\[GB\]ReMILia](https://osu.ppy.sh/users/18334226): 2 maps
+- [\[HR\]RalseiMania](https://osu.ppy.sh/users/18054129): 2 maps
+- [\[Kagamine Rin\]](https://osu.ppy.sh/users/4873016): 2 maps
+- [\[Seo-a\]](https://osu.ppy.sh/users/4679055): 2 maps
+- [\[Shana Lesus\]](https://osu.ppy.sh/users/4943720): 2 maps
+- [\[Sick\]Catcat](https://osu.ppy.sh/users/10418463): 2 maps
+- [_Asha](https://osu.ppy.sh/users/4980256): 2 maps
+- [_Kan2](https://osu.ppy.sh/users/7160196): 2 maps
+- [_Llama](https://osu.ppy.sh/users/12798183): 2 maps
+- [_Misti](https://osu.ppy.sh/users/14329375): 2 maps
+- [_mp1506](https://osu.ppy.sh/users/4221845): 2 maps
+- [_Reset](https://osu.ppy.sh/users/29335927): 2 maps
+- [_Rise](https://osu.ppy.sh/users/7984343): 2 maps
+- [_Stan](https://osu.ppy.sh/users/8580764): 2 maps
+- [A r M i N](https://osu.ppy.sh/users/3160970): 2 maps
+- [A r M i N](https://osu.ppy.sh/users/4768477): 2 maps
+- [A r M i N](https://osu.ppy.sh/users/6781232): 2 maps
+- [aash](https://osu.ppy.sh/users/18356158): 2 maps
+- [AcceleratorRUS](https://osu.ppy.sh/users/496220): 2 maps
+- [ACOMG](https://osu.ppy.sh/users/1634443): 2 maps
+- [ADoorNob](https://osu.ppy.sh/users/10804484): 2 maps
+- [ADoorNob](https://osu.ppy.sh/users/15646039): 2 maps
+- [Aeter](https://osu.ppy.sh/users/12491501): 2 maps
+- [Agursito](https://osu.ppy.sh/users/13443484): 2 maps
+- [Ai Hinatsuru](https://osu.ppy.sh/users/18810732): 2 maps
+- [Aii-](https://osu.ppy.sh/users/2208213): 2 maps
+- [AirinCat](https://osu.ppy.sh/users/8333834): 2 maps
+- [aishiteiru-](https://osu.ppy.sh/users/7587763): 2 maps
+- [ajmosca](https://osu.ppy.sh/users/21455391): 2 maps
+- [AJT](https://osu.ppy.sh/users/7642841): 2 maps
+- [Akane Hime](https://osu.ppy.sh/users/6772887): 2 maps
+- [Akino Hana](https://osu.ppy.sh/users/11276361): 2 maps
+- [Aleksine](https://osu.ppy.sh/users/15599657): 2 maps
+- [Alex Li](https://osu.ppy.sh/users/4649940): 2 maps
+- [Ali-](https://osu.ppy.sh/users/7619632): 2 maps
+- [Alluminati](https://osu.ppy.sh/users/24611854): 2 maps
+- [Alonevpk](https://osu.ppy.sh/users/2080978): 2 maps
+- [ALust](https://osu.ppy.sh/users/1558603): 2 maps
+- [Amami Yuu](https://osu.ppy.sh/users/10880277): 2 maps
+- [AmamiyaYuko](https://osu.ppy.sh/users/713330): 2 maps
+- [Amamya](https://osu.ppy.sh/users/4015927): 2 maps
+- [amanatu2](https://osu.ppy.sh/users/998901): 2 maps
+- [Amasugi](https://osu.ppy.sh/users/10446922): 2 maps
+- [Amasugi](https://osu.ppy.sh/users/19207842): 2 maps
+- [Amateurre](https://osu.ppy.sh/users/9697624): 2 maps
+- [Amberessence](https://osu.ppy.sh/users/10145026): 2 maps
+- [AmeliaFangirl](https://osu.ppy.sh/users/16159418): 2 maps
+- [AnApple7](https://osu.ppy.sh/users/12567935): 2 maps
+- [Ancelysia](https://osu.ppy.sh/users/10910337): 2 maps
+- [Anemone-](https://osu.ppy.sh/users/15304116): 2 maps
+- [Angki](https://osu.ppy.sh/users/11753793): 2 maps
+- [Angki](https://osu.ppy.sh/users/12999562): 2 maps
+- [Angry](https://osu.ppy.sh/users/4432964): 2 maps
+- [Antares-](https://osu.ppy.sh/users/14509479): 2 maps
+- [Anto_Crasher555](https://osu.ppy.sh/users/28720868): 2 maps
+- [anunymous](https://osu.ppy.sh/users/11264928): 2 maps
+- [Aoko](https://osu.ppy.sh/users/928520): 2 maps
+- [Apo11o](https://osu.ppy.sh/users/1650010): 2 maps
+- [App](https://osu.ppy.sh/users/1819342): 2 maps
+- [App](https://osu.ppy.sh/users/7428814): 2 maps
+- [App](https://osu.ppy.sh/users/16139008): 2 maps
+- [App](https://osu.ppy.sh/users/22714408): 2 maps
+- [App](https://osu.ppy.sh/users/38437004): 2 maps
+- [AppleJuice127](https://osu.ppy.sh/users/27479536): 2 maps
+- [aquellex](https://osu.ppy.sh/users/3137790): 2 maps
+- [Aranel](https://osu.ppy.sh/users/8839852): 2 maps
+- [arcpotato](https://osu.ppy.sh/users/21413443): 2 maps
+- [Aresonia](https://osu.ppy.sh/users/10752138): 2 maps
+- [ARGENTINE DREAM](https://osu.ppy.sh/users/4669728): 2 maps
+- [ARGENTINE DREAM](https://osu.ppy.sh/users/8651720): 2 maps
+- [ARGENTINE DREAM](https://osu.ppy.sh/users/9422176): 2 maps
+- [ArkRumiera](https://osu.ppy.sh/users/12317039): 2 maps
+- [ArXe](https://osu.ppy.sh/users/12053572): 2 maps
+- [AsakuraNe](https://osu.ppy.sh/users/4197893): 2 maps
+- [Ascendance](https://osu.ppy.sh/users/6694242): 2 maps
+- [Ascendance](https://osu.ppy.sh/users/7093736): 2 maps
+- [Ashikabi](https://osu.ppy.sh/users/207979): 2 maps
+- [Astar](https://osu.ppy.sh/users/5292815): 2 maps
+- [Astreachan](https://osu.ppy.sh/users/2953898): 2 maps
+- [Astrolis](https://osu.ppy.sh/users/9109299): 2 maps
+- [Athena Tennos](https://osu.ppy.sh/users/682460): 2 maps
+- [AtHeoN](https://osu.ppy.sh/users/3075059): 2 maps
+- [Atipir](https://osu.ppy.sh/users/19146698): 2 maps
+- [Atsuro](https://osu.ppy.sh/users/2510887): 2 maps
+- [Auros](https://osu.ppy.sh/users/36745930): 2 maps
+- [Autumn](https://osu.ppy.sh/users/2121032): 2 maps
+- [avira0922](https://osu.ppy.sh/users/61101): 2 maps
+- [avira0922](https://osu.ppy.sh/users/72125): 2 maps
+- [Awang411](https://osu.ppy.sh/users/3149376): 2 maps
+- [aya](https://osu.ppy.sh/users/4280188): 2 maps
+- [Ayucchi](https://osu.ppy.sh/users/2248413): 2 maps
+- [ayufly](https://osu.ppy.sh/users/6599241): 2 maps
+- [azu420](https://osu.ppy.sh/users/18065598): 2 maps
+- [Azukkii](https://osu.ppy.sh/users/20742027): 2 maps
+- [Azzedd](https://osu.ppy.sh/users/8337877): 2 maps
+- [bad boy](https://osu.ppy.sh/users/5426640): 2 maps
+- [bag103](https://osu.ppy.sh/users/8949504): 2 maps
+- [BagnoGamer](https://osu.ppy.sh/users/62195): 2 maps
+- [Baka Tenshi](https://osu.ppy.sh/users/865703): 2 maps
+- [Bakugo-](https://osu.ppy.sh/users/11033243): 2 maps
+- [banvi](https://osu.ppy.sh/users/350480): 2 maps
+- [Batatin](https://osu.ppy.sh/users/9138779): 2 maps
+- [Bathym-](https://osu.ppy.sh/users/10674189): 2 maps
+- [bebe](https://osu.ppy.sh/users/4026124): 2 maps
+- [beem2137](https://osu.ppy.sh/users/8949841): 2 maps
+- [beem2137](https://osu.ppy.sh/users/10721506): 2 maps
+- [beenscared](https://osu.ppy.sh/users/7103149): 2 maps
+- [Bellicose](https://osu.ppy.sh/users/7083201): 2 maps
+- [Bellicose](https://osu.ppy.sh/users/10518369): 2 maps
+- [Beomsan](https://osu.ppy.sh/users/19482629): 2 maps
+- [Beren](https://osu.ppy.sh/users/20383292): 2 maps
+- [Bibbity Bill](https://osu.ppy.sh/users/2555146): 2 maps
+- [Bibbity Bill](https://osu.ppy.sh/users/6201791): 2 maps
+- [Bibbity Bill](https://osu.ppy.sh/users/8065765): 2 maps
+- [bigh](https://osu.ppy.sh/users/4533507): 2 maps
+- [bilibilicnm](https://osu.ppy.sh/users/10073344): 2 maps
+- [BinahBestWoman](https://osu.ppy.sh/users/5108681): 2 maps
+- [BlackyDay](https://osu.ppy.sh/users/5724831): 2 maps
+- [Blood9](https://osu.ppy.sh/users/10784883): 2 maps
+- [Bloxi](https://osu.ppy.sh/users/12202466): 2 maps
+- [Bloxi](https://osu.ppy.sh/users/14035920): 2 maps
+- [Bloxi](https://osu.ppy.sh/users/16357858): 2 maps
+- [Bloxi](https://osu.ppy.sh/users/30706079): 2 maps
+- [Bloxi](https://osu.ppy.sh/users/32401284): 2 maps
+- [Bluuuuu](https://osu.ppy.sh/users/22315640): 2 maps
+- [bonrai](https://osu.ppy.sh/users/7777765): 2 maps
+- [BowLL](https://osu.ppy.sh/users/10198015): 2 maps
+- [breathless](https://osu.ppy.sh/users/4421419): 2 maps
+- [Briesmas](https://osu.ppy.sh/users/13157438): 2 maps
+- [BubLyaa](https://osu.ppy.sh/users/21652698): 2 maps
+- [buddon](https://osu.ppy.sh/users/13594641): 2 maps
+- [burnmyfantasies](https://osu.ppy.sh/users/12310621): 2 maps
+- [buttermiilk](https://osu.ppy.sh/users/16039831): 2 maps
+- [Caelan](https://osu.ppy.sh/users/4471879): 2 maps
+- [Carpihat](https://osu.ppy.sh/users/16586663): 2 maps
+- [Carrotline](https://osu.ppy.sh/users/11635773): 2 maps
+- [catgirl enjoyer](https://osu.ppy.sh/users/18319269): 2 maps
+- [ccouy123](https://osu.ppy.sh/users/7089532): 2 maps
+- [CeilingWaffle](https://osu.ppy.sh/users/3336090): 2 maps
+- [CelegaS](https://osu.ppy.sh/users/1552429): 2 maps
+- [Cera-](https://osu.ppy.sh/users/1974131): 2 maps
+- [ChaoSharkouo](https://osu.ppy.sh/users/25292262): 2 maps
+- [chaser01](https://osu.ppy.sh/users/6411631): 2 maps
+- [Cheery](https://osu.ppy.sh/users/15370): 2 maps
+- [Cheez](https://osu.ppy.sh/users/4220): 2 maps
+- [Chibitania](https://osu.ppy.sh/users/3441472): 2 maps
+- [Chibitania](https://osu.ppy.sh/users/6062546): 2 maps
+- [Chocoliti](https://osu.ppy.sh/users/3203075): 2 maps
+- [ChronoNig](https://osu.ppy.sh/users/2570828): 2 maps
+- [chucentry](https://osu.ppy.sh/users/2498731): 2 maps
+- [Chyo_N](https://osu.ppy.sh/users/7708164): 2 maps
+- [Cilvery](https://osu.ppy.sh/users/627459): 2 maps
+- [Ciyus Miapah](https://osu.ppy.sh/users/7733431): 2 maps
+- [cjstmdals](https://osu.ppy.sh/users/10970649): 2 maps
+- [Clickz](https://osu.ppy.sh/users/493192): 2 maps
+- [clockbite](https://osu.ppy.sh/users/7140680): 2 maps
+- [Cole Cassidy](https://osu.ppy.sh/users/13067180): 2 maps
+- [Comiaaa](https://osu.ppy.sh/users/13093473): 2 maps
+- [Crimson_SoulZ](https://osu.ppy.sh/users/91320): 2 maps
+- [Cris-](https://osu.ppy.sh/users/8710691): 2 maps
+- [Croissant](https://osu.ppy.sh/users/12481708): 2 maps
+- [Cruwev](https://osu.ppy.sh/users/12195994): 2 maps
+- [cRyo\[iceeicee\]](https://osu.ppy.sh/users/489260): 2 maps
+- [Crystal](https://osu.ppy.sh/users/18468376): 2 maps
+- [cwutchy](https://osu.ppy.sh/users/29302505): 2 maps
+- [CXu](https://osu.ppy.sh/users/735222): 2 maps
+- [Cyanocitcho](https://osu.ppy.sh/users/17601625): 2 maps
+- [Cynplytholowazy](https://osu.ppy.sh/users/11833538): 2 maps
+- [CzystyWegiel](https://osu.ppy.sh/users/16665542): 2 maps
+- [Dabbe_01](https://osu.ppy.sh/users/21007343): 2 maps
+- [Dafiely](https://osu.ppy.sh/users/7197186): 2 maps
+- [dahkjdas](https://osu.ppy.sh/users/10718955): 2 maps
+- [Dai](https://osu.ppy.sh/users/1839103): 2 maps
+- [dal4ra](https://osu.ppy.sh/users/6708955): 2 maps
+- [Dat Leper](https://osu.ppy.sh/users/1928260): 2 maps
+- [davidminh0111](https://osu.ppy.sh/users/10363380): 2 maps
+- [Daycore](https://osu.ppy.sh/users/16047303): 2 maps
+- [DE ME TO RI](https://osu.ppy.sh/users/9781471): 2 maps
+- [Death_the_kid](https://osu.ppy.sh/users/444347): 2 maps
+- [Defectum](https://osu.ppy.sh/users/8818089): 2 maps
+- [defreeyay](https://osu.ppy.sh/users/13954882): 2 maps
+- [Del](https://osu.ppy.sh/users/2996241): 2 maps
+- [delusional](https://osu.ppy.sh/users/4445948): 2 maps
+- [DevilA1r](https://osu.ppy.sh/users/729632): 2 maps
+- [diamant66](https://osu.ppy.sh/users/8884753): 2 maps
+- [dima21](https://osu.ppy.sh/users/8185954): 2 maps
+- [Dinotronik](https://osu.ppy.sh/users/10084560): 2 maps
+- [diraimur](https://osu.ppy.sh/users/4935188): 2 maps
+- [DJ Lucky](https://osu.ppy.sh/users/9571064): 2 maps
+- [doops](https://osu.ppy.sh/users/9910913): 2 maps
+- [doops](https://osu.ppy.sh/users/10820772): 2 maps
+- [DPJ9fuegos](https://osu.ppy.sh/users/869471): 2 maps
+- [DragonSparta](https://osu.ppy.sh/users/169631): 2 maps
+- [Drecksackblase](https://osu.ppy.sh/users/6278008): 2 maps
+- [Drimm](https://osu.ppy.sh/users/4488808): 2 maps
+- [DropTimes](https://osu.ppy.sh/users/1966909): 2 maps
+- [drunkenstein](https://osu.ppy.sh/users/4565389): 2 maps
+- [dub yo](https://osu.ppy.sh/users/19972879): 2 maps
+- [Dubu](https://osu.ppy.sh/users/1936576): 2 maps
+- [Ducky-](https://osu.ppy.sh/users/10444226): 2 maps
+- [Duckys](https://osu.ppy.sh/users/19968043): 2 maps
+- [Duckys](https://osu.ppy.sh/users/21933816): 2 maps
+- [Dudamesh](https://osu.ppy.sh/users/14063549): 2 maps
+- [Dustice](https://osu.ppy.sh/users/754565): 2 maps
+- [Echoy](https://osu.ppy.sh/users/3729163): 2 maps
+- [EijiKuinbii](https://osu.ppy.sh/users/2466794): 2 maps
+- [EimitMaggi999](https://osu.ppy.sh/users/10922297): 2 maps
+- [Elux](https://osu.ppy.sh/users/12004983): 2 maps
+- [Elvana](https://osu.ppy.sh/users/2646): 2 maps
+- [ElxBeta](https://osu.ppy.sh/users/75515): 2 maps
+- [emaal](https://osu.ppy.sh/users/85070): 2 maps
+- [Enon](https://osu.ppy.sh/users/11759016): 2 maps
+- [EnuHQ](https://osu.ppy.sh/users/10691999): 2 maps
+- [Eriha](https://osu.ppy.sh/users/14553146): 2 maps
+- [etz](https://osu.ppy.sh/users/17731112): 2 maps
+- [eudalyte](https://osu.ppy.sh/users/14666538): 2 maps
+- [Evil-](https://osu.ppy.sh/users/9388535): 2 maps
+- [evilc](https://osu.ppy.sh/users/57724): 2 maps
+- [Exaria-sama](https://osu.ppy.sh/users/6890723): 2 maps
+- [Ez2dj_7144](https://osu.ppy.sh/users/3935009): 2 maps
+- [eZmmR](https://osu.ppy.sh/users/7684648): 2 maps
+- [eZmmR](https://osu.ppy.sh/users/11976455): 2 maps
+- [eZmmR](https://osu.ppy.sh/users/12415563): 2 maps
+- [f_ronte](https://osu.ppy.sh/users/33532882): 2 maps
+- [Fatfan Kolek](https://osu.ppy.sh/users/6841423): 2 maps
+- [Fatfan Kolek](https://osu.ppy.sh/users/11578193): 2 maps
+- [ferom](https://osu.ppy.sh/users/13864975): 2 maps
+- [Feruver](https://osu.ppy.sh/users/4730426): 2 maps
+- [Feruver](https://osu.ppy.sh/users/8621733): 2 maps
+- [Feruver](https://osu.ppy.sh/users/10100509): 2 maps
+- [Feruver](https://osu.ppy.sh/users/12510704): 2 maps
+- [ffelix](https://osu.ppy.sh/users/12452243): 2 maps
+- [fieryrage](https://osu.ppy.sh/users/2757689): 2 maps
+- [fieryrage](https://osu.ppy.sh/users/8362883): 2 maps
+- [Film11](https://osu.ppy.sh/users/111252): 2 maps
+- [Fionana](https://osu.ppy.sh/users/546698): 2 maps
+- [Flade](https://osu.ppy.sh/users/6694908): 2 maps
+- [flakmonkey](https://osu.ppy.sh/users/1598): 2 maps
+- [flr](https://osu.ppy.sh/users/7618046): 2 maps
+- [Fluorine](https://osu.ppy.sh/users/538604): 2 maps
+- [foreskin gaming](https://osu.ppy.sh/users/7861549): 2 maps
+- [foreskin gaming](https://osu.ppy.sh/users/12907431): 2 maps
+- [Foxy Grandpa](https://osu.ppy.sh/users/10772337): 2 maps
+- [FoxyGrandpa](https://osu.ppy.sh/users/4717672): 2 maps
+- [FoxyVexa](https://osu.ppy.sh/users/8642984): 2 maps
+- [FoxyVexa](https://osu.ppy.sh/users/12338810): 2 maps
+- [Fraeon](https://osu.ppy.sh/users/2271): 2 maps
+- [fritz_divine](https://osu.ppy.sh/users/7373520): 2 maps
+- [Frizz925](https://osu.ppy.sh/users/804584): 2 maps
+- [fvrex](https://osu.ppy.sh/users/10419790): 2 maps
+- [fvrex](https://osu.ppy.sh/users/13321576): 2 maps
+- [GalaxySpeaker](https://osu.ppy.sh/users/28319612): 2 maps
+- [gantu](https://osu.ppy.sh/users/25206996): 2 maps
+- [Garden](https://osu.ppy.sh/users/5349762): 2 maps
+- [Garden](https://osu.ppy.sh/users/7935538): 2 maps
+- [gazimal](https://osu.ppy.sh/users/10711732): 2 maps
+- [gazimal](https://osu.ppy.sh/users/13944382): 2 maps
+- [Gera](https://osu.ppy.sh/users/17941054): 2 maps
+- [Ghouru](https://osu.ppy.sh/users/13201155): 2 maps
+- [Gilrad](https://osu.ppy.sh/users/739): 2 maps
+- [GirlsKissing](https://osu.ppy.sh/users/16584802): 2 maps
+- [GN-](https://osu.ppy.sh/users/22420313): 2 maps
+- [gn01703465](https://osu.ppy.sh/users/31060): 2 maps
+- [Godot](https://osu.ppy.sh/users/6466477): 2 maps
+- [GoldenJumper](https://osu.ppy.sh/users/9817140): 2 maps
+- [Gomo Pslvarh](https://osu.ppy.sh/users/1206417): 2 maps
+- [Gomuryuu](https://osu.ppy.sh/users/3819897): 2 maps
+- [goodbye](https://osu.ppy.sh/users/851963): 2 maps
+- [GreenHue](https://osu.ppy.sh/users/8106958): 2 maps
+- [guhilen](https://osu.ppy.sh/users/17910867): 2 maps
+- [Gunzil](https://osu.ppy.sh/users/3004): 2 maps
+- [HakuNoKaemi](https://osu.ppy.sh/users/154772): 2 maps
+- [Haneure](https://osu.ppy.sh/users/3549204): 2 maps
+- [Hanjamon](https://osu.ppy.sh/users/696222): 2 maps
+- [Hanjamon](https://osu.ppy.sh/users/1799973): 2 maps
+- [Hanjamon](https://osu.ppy.sh/users/2228401): 2 maps
+- [Hanjamon](https://osu.ppy.sh/users/4521357): 2 maps
+- [hashgulso](https://osu.ppy.sh/users/22735344): 2 maps
+- [Hectique](https://osu.ppy.sh/users/5298911): 2 maps
+- [hehe](https://osu.ppy.sh/users/12911800): 2 maps
+- [Helloiamdaan](https://osu.ppy.sh/users/15063426): 2 maps
+- [Hey lululu](https://osu.ppy.sh/users/7108275): 2 maps
+- [Hey lululu](https://osu.ppy.sh/users/14855492): 2 maps
+- [Himea](https://osu.ppy.sh/users/12628968): 2 maps
+- [hiroshiki](https://osu.ppy.sh/users/29783499): 2 maps
+- [HML](https://osu.ppy.sh/users/3047256): 2 maps
+- [Hokichi](https://osu.ppy.sh/users/6023784): 2 maps
+- [HootOwlStar](https://osu.ppy.sh/users/3634316): 2 maps
+- [HowToPlayLN](https://osu.ppy.sh/users/8612061): 2 maps
+- [hy1hy1hy](https://osu.ppy.sh/users/243877): 2 maps
+- [Hysteria](https://osu.ppy.sh/users/6723538): 2 maps
+- [hytaa](https://osu.ppy.sh/users/17190075): 2 maps
+- [i love traps](https://osu.ppy.sh/users/5134380): 2 maps
+- [I_Tatsuo_I](https://osu.ppy.sh/users/66020): 2 maps
+- [IcePagoda](https://osu.ppy.sh/users/301): 2 maps
+- [iiJohn0](https://osu.ppy.sh/users/14568560): 2 maps
+- [Ikaros_F](https://osu.ppy.sh/users/2168923): 2 maps
+- [Ilhamuharam](https://osu.ppy.sh/users/7657968): 2 maps
+- [imoutosan](https://osu.ppy.sh/users/4271875): 2 maps
+- [instal](https://osu.ppy.sh/users/16734203): 2 maps
+- [IntegerTempest](https://osu.ppy.sh/users/13217182): 2 maps
+- [IOException](https://osu.ppy.sh/users/1199528): 2 maps
+- [iRedi](https://osu.ppy.sh/users/10815893): 2 maps
+- [Irisu](https://osu.ppy.sh/users/8595858): 2 maps
+- [Irone OSU](https://osu.ppy.sh/users/17523947): 2 maps
+- [isokasapupuja](https://osu.ppy.sh/users/1770462): 2 maps
+- [Itasha_S13](https://osu.ppy.sh/users/3897366): 2 maps
+- [ItsCactus](https://osu.ppy.sh/users/11134301): 2 maps
+- [ItsCactus](https://osu.ppy.sh/users/19304434): 2 maps
+- [ItsWinter](https://osu.ppy.sh/users/11512824): 2 maps
+- [iZolo](https://osu.ppy.sh/users/18611203): 2 maps
+- [iZolo](https://osu.ppy.sh/users/20461805): 2 maps
+- [Jabba](https://osu.ppy.sh/users/7167269): 2 maps
+- [Jacob](https://osu.ppy.sh/users/2786413): 2 maps
+- [JahsehOnMyWrist](https://osu.ppy.sh/users/13565778): 2 maps
+- [Jakomo73](https://osu.ppy.sh/users/2757426): 2 maps
+- [Janko](https://osu.ppy.sh/users/1955107): 2 maps
+- [jason9400907](https://osu.ppy.sh/users/3417130): 2 maps
+- [Jean](https://osu.ppy.sh/users/2486): 2 maps
+- [Jeremiasz](https://osu.ppy.sh/users/8788918): 2 maps
+- [Jerrysr](https://osu.ppy.sh/users/24334): 2 maps
+- [jiebi](https://osu.ppy.sh/users/8763900): 2 maps
+- [jonathanlfj](https://osu.ppy.sh/users/1069441): 2 maps
+- [Jordan The Bear](https://osu.ppy.sh/users/7477458): 2 maps
+- [Jounsen](https://osu.ppy.sh/users/15698567): 2 maps
+- [jschlatt](https://osu.ppy.sh/users/13454765): 2 maps
+- [Judge1st](https://osu.ppy.sh/users/3587556): 2 maps
+- [Juuryoushin](https://osu.ppy.sh/users/594822): 2 maps
+- [kagiii](https://osu.ppy.sh/users/5561655): 2 maps
+- [Kaitjuh](https://osu.ppy.sh/users/2837231): 2 maps
+- [Kalindraz](https://osu.ppy.sh/users/6123897): 2 maps
+- [Kanna](https://osu.ppy.sh/users/366059): 2 maps
+- [Kanui](https://osu.ppy.sh/users/1436140): 2 maps
+- [Kapiotson](https://osu.ppy.sh/users/14566464): 2 maps
+- [KappaPraise](https://osu.ppy.sh/users/7379339): 2 maps
+- [Karoo13](https://osu.ppy.sh/users/1882522): 2 maps
+- [karta](https://osu.ppy.sh/users/10805852): 2 maps
+- [Kasuga](https://osu.ppy.sh/users/1360311): 2 maps
+- [KBT](https://osu.ppy.sh/users/322295): 2 maps
+- [KChapp](https://osu.ppy.sh/users/16415873): 2 maps
+- [KecHik445](https://osu.ppy.sh/users/3621894): 2 maps
+- [KeigoClear](https://osu.ppy.sh/users/512319): 2 maps
+- [kelinimo](https://osu.ppy.sh/users/13531286): 2 maps
+- [KennethBBG](https://osu.ppy.sh/users/16069829): 2 maps
+- [Kenterz9](https://osu.ppy.sh/users/1872256): 2 maps
+- [Kiddo-Kun](https://osu.ppy.sh/users/284307): 2 maps
+- [Kieost](https://osu.ppy.sh/users/15337997): 2 maps
+- [Kieost](https://osu.ppy.sh/users/20602142): 2 maps
+- [Kiiwwi](https://osu.ppy.sh/users/32002920): 2 maps
+- [Kin](https://osu.ppy.sh/users/1069783): 2 maps
+- [Kitacchi](https://osu.ppy.sh/users/37911221): 2 maps
+- [KittyAdventure](https://osu.ppy.sh/users/6222617): 2 maps
+- [Kloster](https://osu.ppy.sh/users/10648025): 2 maps
+- [knibblet](https://osu.ppy.sh/users/15330641): 2 maps
+- [Kohanari](https://osu.ppy.sh/users/13042378): 2 maps
+- [Kojio](https://osu.ppy.sh/users/15325434): 2 maps
+- [KoldNoodl](https://osu.ppy.sh/users/10663935): 2 maps
+- [KomachiBaka](https://osu.ppy.sh/users/9984244): 2 maps
+- [Komm](https://osu.ppy.sh/users/7671790): 2 maps
+- [KONAMIKAN](https://osu.ppy.sh/users/28284695): 2 maps
+- [Konei](https://osu.ppy.sh/users/1445567): 2 maps
+- [KonGuuuu](https://osu.ppy.sh/users/8847412): 2 maps
+- [Kotoha](https://osu.ppy.sh/users/17342926): 2 maps
+- [kpx-x](https://osu.ppy.sh/users/6709675): 2 maps
+- [kristi71111](https://osu.ppy.sh/users/3826105): 2 maps
+- [Kroytz](https://osu.ppy.sh/users/7078551): 2 maps
+- [Krrish Bruh](https://osu.ppy.sh/users/24929063): 2 maps
+- [krytwal](https://osu.ppy.sh/users/13228582): 2 maps
+- [Kuki](https://osu.ppy.sh/users/3518735): 2 maps
+- [kuragehime](https://osu.ppy.sh/users/9943206): 2 maps
+- [KuraiPettan](https://osu.ppy.sh/users/83291): 2 maps
+- [Kuroame](https://osu.ppy.sh/users/12475508): 2 maps
+- [Kurtisdede](https://osu.ppy.sh/users/16084413): 2 maps
+- [Kylecito](https://osu.ppy.sh/users/488): 2 maps
+- [Kyoumo](https://osu.ppy.sh/users/8145223): 2 maps
+- [Kyousuke-](https://osu.ppy.sh/users/10381016): 2 maps
+- [kyuten](https://osu.ppy.sh/users/27973): 2 maps
+- [Kyuukai](https://osu.ppy.sh/users/7005780): 2 maps
+- [Lancer](https://osu.ppy.sh/users/4128): 2 maps
+- [Larto](https://osu.ppy.sh/users/299559): 2 maps
+- [Lasse](https://osu.ppy.sh/users/25271869): 2 maps
+- [Lazer](https://osu.ppy.sh/users/1799925): 2 maps
+- [lcclarke](https://osu.ppy.sh/users/79249): 2 maps
+- [Leithanien](https://osu.ppy.sh/users/6183012): 2 maps
+- [LeMoonwalker](https://osu.ppy.sh/users/6499): 2 maps
+- [Len](https://osu.ppy.sh/users/2288665): 2 maps
+- [Len](https://osu.ppy.sh/users/11730480): 2 maps
+- [Leniad](https://osu.ppy.sh/users/1961): 2 maps
+- [Leo137](https://osu.ppy.sh/users/3453387): 2 maps
+- [Leonita](https://osu.ppy.sh/users/7273299): 2 maps
+- [lexcelent](https://osu.ppy.sh/users/6276900): 2 maps
+- [liam](https://osu.ppy.sh/users/14202675): 2 maps
+- [lifelessapple](https://osu.ppy.sh/users/13906638): 2 maps
+- [LikaaGod](https://osu.ppy.sh/users/20369125): 2 maps
+- [Livia](https://osu.ppy.sh/users/1298844): 2 maps
+- [Liyuu](https://osu.ppy.sh/users/11736686): 2 maps
+- [lombit](https://osu.ppy.sh/users/5114499): 2 maps
+- [Louis Cyphre](https://osu.ppy.sh/users/243125): 2 maps
+- [lovu](https://osu.ppy.sh/users/846235): 2 maps
+- [Lowla](https://osu.ppy.sh/users/33678147): 2 maps
+- [Luerxa](https://osu.ppy.sh/users/2243053): 2 maps
+- [Lumpita](https://osu.ppy.sh/users/8705788): 2 maps
+- [LunarFox](https://osu.ppy.sh/users/3598090): 2 maps
+- [LunarSticks](https://osu.ppy.sh/users/16586205): 2 maps
+- [m666](https://osu.ppy.sh/users/8623171): 2 maps
+- [Maddy](https://osu.ppy.sh/users/326049): 2 maps
+- [Main Black](https://osu.ppy.sh/users/1142651): 2 maps
+- [Mame ga nyaa](https://osu.ppy.sh/users/1870588): 2 maps
+- [Manabeast](https://osu.ppy.sh/users/2348): 2 maps
+- [mangomizer](https://osu.ppy.sh/users/1893718): 2 maps
+- [ManP](https://osu.ppy.sh/users/3335349): 2 maps
+- [ManP](https://osu.ppy.sh/users/5088784): 2 maps
+- [Marfuri](https://osu.ppy.sh/users/9114190): 2 maps
+- [Maririn](https://osu.ppy.sh/users/1626093): 2 maps
+- [Mastermile](https://osu.ppy.sh/users/7312902): 2 maps
+- [mati-bmp](https://osu.ppy.sh/users/24719267): 2 maps
+- [Matrix](https://osu.ppy.sh/users/4160744): 2 maps
+- [Maximum](https://osu.ppy.sh/users/6659): 2 maps
+- [Mayano](https://osu.ppy.sh/users/9152166): 2 maps
+- [Maythius](https://osu.ppy.sh/users/5807): 2 maps
+- [MeAqua tete](https://osu.ppy.sh/users/12764539): 2 maps
+- [meiqth](https://osu.ppy.sh/users/8573172): 2 maps
+- [meiqth](https://osu.ppy.sh/users/24273662): 2 maps
+- [Mejiro Dober](https://osu.ppy.sh/users/19988016): 2 maps
+- [menphiss](https://osu.ppy.sh/users/23417934): 2 maps
+- [Mestro](https://osu.ppy.sh/users/4798263): 2 maps
+- [meyou22](https://osu.ppy.sh/users/159): 2 maps
+- [Midnaait](https://osu.ppy.sh/users/8497049): 2 maps
+- [mieldeprairie](https://osu.ppy.sh/users/14710683): 2 maps
+- [migin](https://osu.ppy.sh/users/11118735): 2 maps
+- [Mimari](https://osu.ppy.sh/users/6420489): 2 maps
+- [mingmichael](https://osu.ppy.sh/users/1504396): 2 maps
+- [Minky](https://osu.ppy.sh/users/1978891): 2 maps
+- [Mita](https://osu.ppy.sh/users/19582216): 2 maps
+- [Mixuri](https://osu.ppy.sh/users/9153772): 2 maps
+- [Mniam](https://osu.ppy.sh/users/16634503): 2 maps
+- [Mocaotic](https://osu.ppy.sh/users/17041914): 2 maps
+- [mohca](https://osu.ppy.sh/users/14499702): 2 maps
+- [Monheim](https://osu.ppy.sh/users/4699406): 2 maps
+- [Monsterr](https://osu.ppy.sh/users/31354943): 2 maps
+- [MoodyRPG](https://osu.ppy.sh/users/4515011): 2 maps
+- [moondoogy](https://osu.ppy.sh/users/12526902): 2 maps
+- [murasaki_sk](https://osu.ppy.sh/users/1022958): 2 maps
+- [Musty](https://osu.ppy.sh/users/3612494): 2 maps
+- [N a N a](https://osu.ppy.sh/users/11341131): 2 maps
+- [N4iveDx](https://osu.ppy.sh/users/16078911): 2 maps
+- [Nabi-](https://osu.ppy.sh/users/8250228): 2 maps
+- [Nakano Itsuki](https://osu.ppy.sh/users/7078544): 2 maps
+- [Nakata Yuji](https://osu.ppy.sh/users/94203): 2 maps
+- [NanaDesu](https://osu.ppy.sh/users/163474): 2 maps
+- [Nardoxyribonucleic](https://osu.ppy.sh/users/5915257): 2 maps
+- [Nathanial](https://osu.ppy.sh/users/9169747): 2 maps
+- [nebuwua](https://osu.ppy.sh/users/14846359): 2 maps
+- [Neil Leo](https://osu.ppy.sh/users/3066122): 2 maps
+- [Neon Furry](https://osu.ppy.sh/users/25964932): 2 maps
+- [Neto](https://osu.ppy.sh/users/3556856): 2 maps
+- [Neto](https://osu.ppy.sh/users/15151447): 2 maps
+- [Nevo](https://osu.ppy.sh/users/16222183): 2 maps
+- [nevqr](https://osu.ppy.sh/users/18649724): 2 maps
+- [new year](https://osu.ppy.sh/users/23783206): 2 maps
+- [NFmtzX 1969](https://osu.ppy.sh/users/23281678): 2 maps
+- [Nidert](https://osu.ppy.sh/users/817211): 2 maps
+- [nik](https://osu.ppy.sh/users/10000899): 2 maps
+- [Niviro1](https://osu.ppy.sh/users/10857182): 2 maps
+- [Noa Himesaka](https://osu.ppy.sh/users/12985528): 2 maps
+- [NoriScarlet](https://osu.ppy.sh/users/13113931): 2 maps
+- [Nozdormu](https://osu.ppy.sh/users/10515166): 2 maps
+- [nullset](https://osu.ppy.sh/users/9879): 2 maps
+- [Nurend](https://osu.ppy.sh/users/9905079): 2 maps
+- [nyanmi-1828](https://osu.ppy.sh/users/5336716): 2 maps
+- [Nyartin](https://osu.ppy.sh/users/13214099): 2 maps
+- [nyxrti](https://osu.ppy.sh/users/14582633): 2 maps
+- Oddbrother: 2 maps (profile unavailable)
+- [Ognjen3800](https://osu.ppy.sh/users/11630179): 2 maps
+- [Ohwow](https://osu.ppy.sh/users/31392960): 2 maps
+- [Okoratu](https://osu.ppy.sh/users/3936770): 2 maps
+- [Omekyu](https://osu.ppy.sh/users/21244860): 2 maps
+- [OniJAM](https://osu.ppy.sh/users/614416): 2 maps
+- [Onisakura](https://osu.ppy.sh/users/1984062): 2 maps
+- [oomf chan](https://osu.ppy.sh/users/26187777): 2 maps
+- [Orangeholic](https://osu.ppy.sh/users/12046321): 2 maps
+- [ourb](https://osu.ppy.sh/users/17744067): 2 maps
+- [P o M u T a](https://osu.ppy.sh/users/903686): 2 maps
+- [PAJWOJ](https://osu.ppy.sh/users/5472693): 2 maps
+- [pandemicxlr](https://osu.ppy.sh/users/3770558): 2 maps
+- [PaRaDogi](https://osu.ppy.sh/users/4752536): 2 maps
+- [Paradoxal](https://osu.ppy.sh/users/13368273): 2 maps
+- [PaulidieTomate](https://osu.ppy.sh/users/21647112): 2 maps
+- [paz08](https://osu.ppy.sh/users/8654205): 2 maps
+- [Pereira006](https://osu.ppy.sh/users/641174): 2 maps
+- [Phynta](https://osu.ppy.sh/users/8648178): 2 maps
+- [Phyrearms](https://osu.ppy.sh/users/185561): 2 maps
+- [pieguy1372](https://osu.ppy.sh/users/672226): 2 maps
+- [Piel](https://osu.ppy.sh/users/8917069): 2 maps
+- [PikAqours](https://osu.ppy.sh/users/13251349): 2 maps
+- [PinkXT](https://osu.ppy.sh/users/34857657): 2 maps
+- [piroshki](https://osu.ppy.sh/users/11942847): 2 maps
+- [Plugin](https://osu.ppy.sh/users/12223059): 2 maps
+- [Plus4j](https://osu.ppy.sh/users/12444910): 2 maps
+- [popner](https://osu.ppy.sh/users/424517): 2 maps
+- [PotatoDew](https://osu.ppy.sh/users/1023489): 2 maps
+- [Ppass](https://osu.ppy.sh/users/25850141): 2 maps
+- [Present](https://osu.ppy.sh/users/10483270): 2 maps
+- [Prophecy](https://osu.ppy.sh/users/3320280): 2 maps
+- [puqi_a](https://osu.ppy.sh/users/38930341): 2 maps
+- [purakon](https://osu.ppy.sh/users/8586018): 2 maps
+- [puxtu](https://osu.ppy.sh/users/6852030): 2 maps
+- [qkenan](https://osu.ppy.sh/users/531224): 2 maps
+- [qudfo9](https://osu.ppy.sh/users/501): 2 maps
+- [QuiescentRabbit](https://osu.ppy.sh/users/10414170): 2 maps
+- [qwertyuiop](https://osu.ppy.sh/users/12437): 2 maps
+- [R i n g o](https://osu.ppy.sh/users/2036767): 2 maps
+- [raheta_adi](https://osu.ppy.sh/users/1354668): 2 maps
+- [Raids](https://osu.ppy.sh/users/15640966): 2 maps
+- [Raiku](https://osu.ppy.sh/users/1525538): 2 maps
+- [Rashod](https://osu.ppy.sh/users/12705051): 2 maps
+- [Ratarok](https://osu.ppy.sh/users/11091956): 2 maps
+- [Realazy](https://osu.ppy.sh/users/6420345): 2 maps
+- [Reazen](https://osu.ppy.sh/users/3053670): 2 maps
+- [Rebanto](https://osu.ppy.sh/users/3667125): 2 maps
+- [Reenix](https://osu.ppy.sh/users/30989843): 2 maps
+- [refia](https://osu.ppy.sh/users/12658801): 2 maps
+- [Regou](https://osu.ppy.sh/users/3522390): 2 maps
+- [Reia](https://osu.ppy.sh/users/2672643): 2 maps
+- [Rektygon](https://osu.ppy.sh/users/9500951): 2 maps
+- [Relae](https://osu.ppy.sh/users/13574613): 2 maps
+- [Remillion Cross](https://osu.ppy.sh/users/2498380): 2 maps
+- [Renumi](https://osu.ppy.sh/users/2694009): 2 maps
+- [Restart Button](https://osu.ppy.sh/users/3728792): 2 maps
+- [resuner](https://osu.ppy.sh/users/3255854): 2 maps
+- [Revy](https://osu.ppy.sh/users/930405): 2 maps
+- [Riince](https://osu.ppy.sh/users/3372828): 2 maps
+- [Rinley](https://osu.ppy.sh/users/24894204): 2 maps
+- [risui](https://osu.ppy.sh/users/35295655): 2 maps
+- [Rizen](https://osu.ppy.sh/users/5538837): 2 maps
+- [Rora-](https://osu.ppy.sh/users/3672832): 2 maps
+- [Rorry](https://osu.ppy.sh/users/198574): 2 maps
+- [Rucker](https://osu.ppy.sh/users/147623): 2 maps
+- [Ryuusei Aika](https://osu.ppy.sh/users/14201221): 2 maps
+- [Ryuusei Aika](https://osu.ppy.sh/users/18230719): 2 maps
+- [sagwa](https://osu.ppy.sh/users/1631148): 2 maps
+- [Sakary](https://osu.ppy.sh/users/2653667): 2 maps
+- [Sanayui](https://osu.ppy.sh/users/26009434): 2 maps
+- [Scrublord](https://osu.ppy.sh/users/869307): 2 maps
+- [seal--](https://osu.ppy.sh/users/26820002): 2 maps
+- [Segmentum](https://osu.ppy.sh/users/15389158): 2 maps
+- [Seismic](https://osu.ppy.sh/users/15008652): 2 maps
+- [Senbonzakura](https://osu.ppy.sh/users/1357150): 2 maps
+- [Serial Dreemurr](https://osu.ppy.sh/users/1235444): 2 maps
+- [Seto Kousuke](https://osu.ppy.sh/users/2636475): 2 maps
+- [Shadowtje](https://osu.ppy.sh/users/2740): 2 maps
+- [Shameimaru](https://osu.ppy.sh/users/16669841): 2 maps
+- [SharpN](https://osu.ppy.sh/users/4382076): 2 maps
+- [Sheepcraft](https://osu.ppy.sh/users/596806): 2 maps
+- [Shilkey](https://osu.ppy.sh/users/2001716): 2 maps
+- [shindrgon](https://osu.ppy.sh/users/11648): 2 maps
+- [Shiva](https://osu.ppy.sh/users/762251): 2 maps
+- [ShotgunApe](https://osu.ppy.sh/users/5116930): 2 maps
+- [silver tail](https://osu.ppy.sh/users/6646204): 2 maps
+- [SinHay](https://osu.ppy.sh/users/4141918): 2 maps
+- [sjoy](https://osu.ppy.sh/users/1766764): 2 maps
+- [skyflying](https://osu.ppy.sh/users/88346): 2 maps
+- [Slaked](https://osu.ppy.sh/users/7678706): 2 maps
+- [SlashS91](https://osu.ppy.sh/users/15607940): 2 maps
+- [SlashS91](https://osu.ppy.sh/users/36498458): 2 maps
+- [Slay](https://osu.ppy.sh/users/7093124): 2 maps
+- [Slim-san](https://osu.ppy.sh/users/20585342): 2 maps
+- [souzirou1000](https://osu.ppy.sh/users/2089251): 2 maps
+- [spiky_meteorite](https://osu.ppy.sh/users/46872): 2 maps
+- [Squigly](https://osu.ppy.sh/users/3117313): 2 maps
+- [stankill](https://osu.ppy.sh/users/2583455): 2 maps
+- [statementreply](https://osu.ppy.sh/users/126198): 2 maps
+- [StrawBerryShy](https://osu.ppy.sh/users/13319554): 2 maps
+- [Subtlr](https://osu.ppy.sh/users/21152695): 2 maps
+- [Sun and Lunar](https://osu.ppy.sh/users/50666): 2 maps
+- [suni](https://osu.ppy.sh/users/4126437): 2 maps
+- [SuperBox](https://osu.ppy.sh/users/4524921): 2 maps
+- [superSSS](https://osu.ppy.sh/users/4315477): 2 maps
+- [suppejeger](https://osu.ppy.sh/users/12182913): 2 maps
+- [Suzuka Asahina](https://osu.ppy.sh/users/310695): 2 maps
+- [Suzuko-](https://osu.ppy.sh/users/38081605): 2 maps
+- [Tapdancingmetroid](https://osu.ppy.sh/users/1733): 2 maps
+- [Terano Minami](https://osu.ppy.sh/users/5071280): 2 maps
+- [termi330](https://osu.ppy.sh/users/12785212): 2 maps
+- [thatguy0815](https://osu.ppy.sh/users/1068066): 2 maps
+- [TheCoffeeLord](https://osu.ppy.sh/users/1785449): 2 maps
+- [Thite](https://osu.ppy.sh/users/160645): 2 maps
+- [Timorisu](https://osu.ppy.sh/users/3594494): 2 maps
+- [Togetic](https://osu.ppy.sh/users/6163744): 2 maps
+- [TOKI](https://osu.ppy.sh/users/447452): 2 maps
+- [Tommy Phelps](https://osu.ppy.sh/users/10974581): 2 maps
+- [TSMCARPALTUNNEL](https://osu.ppy.sh/users/35462249): 2 maps
+- [Typ4](https://osu.ppy.sh/users/10073872): 2 maps
+- [Unknown_player](https://osu.ppy.sh/users/10562970): 2 maps
+- [Usaha](https://osu.ppy.sh/users/4961106): 2 maps
+- [val0108](https://osu.ppy.sh/users/736114): 2 maps
+- [VI VII](https://osu.ppy.sh/users/6231292): 2 maps
+- [ViperSWC](https://osu.ppy.sh/users/11724519): 2 maps
+- [VitaminB6](https://osu.ppy.sh/users/94534): 2 maps
+- [Voes](https://osu.ppy.sh/users/33924162): 2 maps
+- [wairin](https://osu.ppy.sh/users/6369405): 2 maps
+- [wakarimasenlol](https://osu.ppy.sh/users/279455): 2 maps
+- [WhatsAcc](https://osu.ppy.sh/users/18093406): 2 maps
+- [Whulf](https://osu.ppy.sh/users/4407678): 2 maps
+- [Winek](https://osu.ppy.sh/users/3283689): 2 maps
+- [wmfchris](https://osu.ppy.sh/users/311891): 2 maps
+- [xChippy](https://osu.ppy.sh/users/734656): 2 maps
+- [Xellop](https://osu.ppy.sh/users/376604): 2 maps
+- [Xonica](https://osu.ppy.sh/users/3586776): 2 maps
+- [xxbidiao](https://osu.ppy.sh/users/47840): 2 maps
+- [xxcz111](https://osu.ppy.sh/users/12217): 2 maps
+- [Yaahh](https://osu.ppy.sh/users/64137): 2 maps
+- [Yamang](https://osu.ppy.sh/users/9858638): 2 maps
+- [yanguoke](https://osu.ppy.sh/users/910169): 2 maps
+- [yanki](https://osu.ppy.sh/users/43938): 2 maps
+- [yassu-](https://osu.ppy.sh/users/8824190): 2 maps
+- [yestalgia](https://osu.ppy.sh/users/21663252): 2 maps
+- [Yoari](https://osu.ppy.sh/users/4160699): 2 maps
+- [Yoroiari](https://osu.ppy.sh/users/6056862): 2 maps
+- [Zaeem](https://osu.ppy.sh/users/35463094): 2 maps
+- [Zexion](https://osu.ppy.sh/users/1077705): 2 maps
+- [zhu](https://osu.ppy.sh/users/5889757): 2 maps
+- [Zhuriel](https://osu.ppy.sh/users/6087314): 2 maps
+- [ZinaMarina](https://osu.ppy.sh/users/5366569): 2 maps
+- [Zinreu](https://osu.ppy.sh/users/6225427): 2 maps
+- [Zweihander](https://osu.ppy.sh/users/4696): 2 maps
+- [- akiira -](https://osu.ppy.sh/users/18287253): 1 map
+- [- akiira -](https://osu.ppy.sh/users/22753118): 1 map
+- [- AzRaeL -](https://osu.ppy.sh/users/1301112): 1 map
+- [- AzRaeL -](https://osu.ppy.sh/users/11671761): 1 map
+- [- AzRaeL -](https://osu.ppy.sh/users/15755988): 1 map
+- [- Koshiin -](https://osu.ppy.sh/users/16374194): 1 map
+- [- Lenkon](https://osu.ppy.sh/users/13977852): 1 map
+- [- Ly0572 -](https://osu.ppy.sh/users/9134405): 1 map
+- [- Milhofo -](https://osu.ppy.sh/users/3576537): 1 map
+- [- Rika -](https://osu.ppy.sh/users/20057152): 1 map
+- [- S e k a i  -](https://osu.ppy.sh/users/122037): 1 map
+- [- S e k a i  -](https://osu.ppy.sh/users/462674): 1 map
+- [- Satori](https://osu.ppy.sh/users/4643986): 1 map
+- [- Theya -](https://osu.ppy.sh/users/9757116): 1 map
+- [- Theya -](https://osu.ppy.sh/users/10763029): 1 map
+- [- Theya -](https://osu.ppy.sh/users/13123479): 1 map
+- [-\[ Peachy \]-](https://osu.ppy.sh/users/10318094): 1 map
+- [-\[ Peachy \]-](https://osu.ppy.sh/users/12783214): 1 map
+- [-Ady](https://osu.ppy.sh/users/3440388): 1 map
+- [-Ayase](https://osu.ppy.sh/users/25983306): 1 map
+- [-Bakari-](https://osu.ppy.sh/users/316648): 1 map
+- [-Enma-](https://osu.ppy.sh/users/27599211): 1 map
+- [-GN](https://osu.ppy.sh/users/1898440): 1 map
+- [-Harpuia-](https://osu.ppy.sh/users/10963983): 1 map
+- [-Joni-](https://osu.ppy.sh/users/8044019): 1 map
+- [-Jordan-](https://osu.ppy.sh/users/6646935): 1 map
+- [-Kaguya](https://osu.ppy.sh/users/5351518): 1 map
+- [-Kamikaze-](https://osu.ppy.sh/users/222123): 1 map
+- [-Kamikaze-](https://osu.ppy.sh/users/3521700): 1 map
+- [-Koppe-](https://osu.ppy.sh/users/2904140): 1 map
+- [-Koppe-](https://osu.ppy.sh/users/27486456): 1 map
+- [-Maruko-](https://osu.ppy.sh/users/14225213): 1 map
+- [-mint-](https://osu.ppy.sh/users/8111953): 1 map
+- [-mint-](https://osu.ppy.sh/users/10274449): 1 map
+- [-mint-](https://osu.ppy.sh/users/12645717): 1 map
+- [-N a n a k o-](https://osu.ppy.sh/users/1724045): 1 map
+- [-Nanaka-](https://osu.ppy.sh/users/1258181): 1 map
+- [-NeBu-](https://osu.ppy.sh/users/3623929): 1 map
+- [-NeBu-](https://osu.ppy.sh/users/5198060): 1 map
+- [-NeBu-](https://osu.ppy.sh/users/6070138): 1 map
+- [-NoName-](https://osu.ppy.sh/users/3279570): 1 map
+- [-NoName-](https://osu.ppy.sh/users/7253731): 1 map
+- [-SiN-](https://osu.ppy.sh/users/54237): 1 map
+- [-SoraIro-](https://osu.ppy.sh/users/10395139): 1 map
+- [-Taei-](https://osu.ppy.sh/users/16176922): 1 map
+- [-Taei-](https://osu.ppy.sh/users/24868231): 1 map
+- [-Taei-](https://osu.ppy.sh/users/36646080): 1 map
+- [-Troke-](https://osu.ppy.sh/users/2615937): 1 map
+- [-Upari](https://osu.ppy.sh/users/1389570): 1 map
+- [-White](https://osu.ppy.sh/users/14494973): 1 map
+- [-Yuzuriha](https://osu.ppy.sh/users/2650941): 1 map
+- [-Zell](https://osu.ppy.sh/users/38688734): 1 map
+- [00H51](https://osu.ppy.sh/users/24278853): 1 map
+- [09kami](https://osu.ppy.sh/users/7720905): 1 map
+- [0DZ0](https://osu.ppy.sh/users/4630371): 1 map
+- [1208](https://osu.ppy.sh/users/30537391): 1 map
+- [12358](https://osu.ppy.sh/users/1238439): 1 map
+- [17VA](https://osu.ppy.sh/users/2040038): 1 map
+- [1K3](https://osu.ppy.sh/users/11017023): 1 map
+- [228](https://osu.ppy.sh/users/4663676): 1 map
+- [324c](https://osu.ppy.sh/users/29730966): 1 map
+- [384059043](https://osu.ppy.sh/users/2922993): 1 map
+- [404 No FOUND](https://osu.ppy.sh/users/16892030): 1 map
+- [4blits](https://osu.ppy.sh/users/35396410): 1 map
+- [5_5](https://osu.ppy.sh/users/6853438): 1 map
+- [7_7](https://osu.ppy.sh/users/5384639): 1 map
+- [7o_Ori](https://osu.ppy.sh/users/24192149): 1 map
+- [9ami](https://osu.ppy.sh/users/8286850): 1 map
+- [\[ Another \]](https://osu.ppy.sh/users/3416573): 1 map
+- [\[ Azmi \]](https://osu.ppy.sh/users/18375513): 1 map
+- [\[ S a k u r a \]](https://osu.ppy.sh/users/3745213): 1 map
+- [\[ TNTlealu \]](https://osu.ppy.sh/users/489271): 1 map
+- [\[ TNTlealu \]](https://osu.ppy.sh/users/1952803): 1 map
+- [\[ Zzz \]](https://osu.ppy.sh/users/997489): 1 map
+- [\[-Evil-\]](https://osu.ppy.sh/users/4653583): 1 map
+- [\[_Chichinya_\]](https://osu.ppy.sh/users/1164931): 1 map
+- [\[_Chichinya_\]](https://osu.ppy.sh/users/2852968): 1 map
+- [\[_Chichinya_\]](https://osu.ppy.sh/users/4202284): 1 map
+- [\[_Chichinya_\]](https://osu.ppy.sh/users/9202746): 1 map
+- [\[_Chichinya_\]](https://osu.ppy.sh/users/9718235): 1 map
+- [\[_Chichinya_\]](https://osu.ppy.sh/users/11756652): 1 map
+- [\[Crz\]ChewYakuwo](https://osu.ppy.sh/users/32922855): 1 map
+- [\[Crz\]Emperor-](https://osu.ppy.sh/users/14384681): 1 map
+- [\[Crz\]Emperor-](https://osu.ppy.sh/users/15277626): 1 map
+- [\[Crz\]hinako1804](https://osu.ppy.sh/users/7850540): 1 map
+- [\[Crz\]hinako1804](https://osu.ppy.sh/users/8828244): 1 map
+- [\[Crz\]hinako1804](https://osu.ppy.sh/users/8957029): 1 map
+- [\[Crz\]hinako1804](https://osu.ppy.sh/users/9942869): 1 map
+- [\[Crz\]hinako1804](https://osu.ppy.sh/users/10365024): 1 map
+- [\[Crz\]hinako1804](https://osu.ppy.sh/users/18042127): 1 map
+- [\[Crz\]Nixo](https://osu.ppy.sh/users/6380163): 1 map
+- [\[Crz\]Satori](https://osu.ppy.sh/users/7082178): 1 map
+- [\[CSGA\]Ar3sgice](https://osu.ppy.sh/users/1325185): 1 map
+- [\[Dellirium\]](https://osu.ppy.sh/users/519032): 1 map
+- [\[Force\]](https://osu.ppy.sh/users/1617217): 1 map
+- [\[GS\]Sans](https://osu.ppy.sh/users/11032958): 1 map
+- [\[HR\]RalseiMania](https://osu.ppy.sh/users/15181375): 1 map
+- [\[Kagamine Rin\]](https://osu.ppy.sh/users/21664343): 1 map
+- [\[R\]](https://osu.ppy.sh/users/3285139): 1 map
+- [\[Shana Lesus\]](https://osu.ppy.sh/users/4705719): 1 map
+- [\[Sick\]Catcat](https://osu.ppy.sh/users/6336721): 1 map
+- [\[SPD\]Bac Ki v2](https://osu.ppy.sh/users/20202039): 1 map
+- [\[TCD\] Murasss](https://osu.ppy.sh/users/25334349): 1 map
+- [\[ZtL\] Marxder](https://osu.ppy.sh/users/18800081): 1 map
+- [\]\[ -GH- \]\[](https://osu.ppy.sh/users/5028866): 1 map
+- [_Abyan](https://osu.ppy.sh/users/18264387): 1 map
+- [_Asha](https://osu.ppy.sh/users/12682567): 1 map
+- [_Asriel](https://osu.ppy.sh/users/3302165): 1 map
+- [_gt](https://osu.ppy.sh/users/1868745): 1 map
+- [_IceRain](https://osu.ppy.sh/users/4603931): 1 map
+- [_IceRain](https://osu.ppy.sh/users/6198587): 1 map
+- [_Kiva](https://osu.ppy.sh/users/140897): 1 map
+- [_Skiiwi](https://osu.ppy.sh/users/18175165): 1 map
+- [_Stan](https://osu.ppy.sh/users/7539957): 1 map
+- [_xyliac](https://osu.ppy.sh/users/18489362): 1 map
+- [A r M i N](https://osu.ppy.sh/users/7913167): 1 map
+- [a3272509123](https://osu.ppy.sh/users/38805): 1 map
+- [Aaki_](https://osu.ppy.sh/users/17535627): 1 map
+- [achyoo](https://osu.ppy.sh/users/7537133): 1 map
+- [AelSan](https://osu.ppy.sh/users/8893772): 1 map
+- [AelSan](https://osu.ppy.sh/users/9644708): 1 map
+- [aesopl19193](https://osu.ppy.sh/users/850361): 1 map
+- [Aeter](https://osu.ppy.sh/users/26215857): 1 map
+- [Agagak](https://osu.ppy.sh/users/3645490): 1 map
+- [agai132](https://osu.ppy.sh/users/4297341): 1 map
+- [Agent BA8 Rookbie](https://osu.ppy.sh/users/4646): 1 map
+- [Agkaemon](https://osu.ppy.sh/users/2462421): 1 map
+- [AinXt-](https://osu.ppy.sh/users/4925889): 1 map
+- [AinXt-](https://osu.ppy.sh/users/24236915): 1 map
+- [aishiteiru-](https://osu.ppy.sh/users/9036345): 1 map
+- [Aistre](https://osu.ppy.sh/users/8514740): 1 map
+- [AkameREK](https://osu.ppy.sh/users/11110052): 1 map
+- [Akane Ousaka](https://osu.ppy.sh/users/8382197): 1 map
+- [Akary](https://osu.ppy.sh/users/3912608): 1 map
+- [Akayro](https://osu.ppy.sh/users/2573716): 1 map
+- [AkiraCompleX](https://osu.ppy.sh/users/10040818): 1 map
+- [AkiraCompleX](https://osu.ppy.sh/users/14237716): 1 map
+- [AkiraCompleX](https://osu.ppy.sh/users/15176954): 1 map
+- [AkiraCompleX](https://osu.ppy.sh/users/27762439): 1 map
+- [Akitoshi](https://osu.ppy.sh/users/11373528): 1 map
+- [Akitoshi](https://osu.ppy.sh/users/21023866): 1 map
+- [Akiyama Riemyo](https://osu.ppy.sh/users/16830329): 1 map
+- [AKlevenseven](https://osu.ppy.sh/users/11107867): 1 map
+- [Akro](https://osu.ppy.sh/users/6830586): 1 map
+- [akyito](https://osu.ppy.sh/users/11209059): 1 map
+- [alacat](https://osu.ppy.sh/users/68977): 1 map
+- [Alejar](https://osu.ppy.sh/users/21303239): 1 map
+- [Alexistain](https://osu.ppy.sh/users/32286400): 1 map
+- [Alfarai](https://osu.ppy.sh/users/6413691): 1 map
+- [alkotras42](https://osu.ppy.sh/users/4749499): 1 map
+- [Aloda](https://osu.ppy.sh/users/10349712): 1 map
+- [Alostis](https://osu.ppy.sh/users/2986875): 1 map
+- [Altuth](https://osu.ppy.sh/users/4377815): 1 map
+- [Alumetri](https://osu.ppy.sh/users/12178466): 1 map
+- [ALust](https://osu.ppy.sh/users/17540): 1 map
+- [ALust](https://osu.ppy.sh/users/803906): 1 map
+- [ALust](https://osu.ppy.sh/users/867902): 1 map
+- [Amateurre](https://osu.ppy.sh/users/5043454): 1 map
+- [Amats](https://osu.ppy.sh/users/12829554): 1 map
+- [Amberessence](https://osu.ppy.sh/users/10733055): 1 map
+- [Amefystol](https://osu.ppy.sh/users/15764802): 1 map
+- [ampzz](https://osu.ppy.sh/users/685048): 1 map
+- [AMX](https://osu.ppy.sh/users/4400911): 1 map
+- [amynyan](https://osu.ppy.sh/users/14491327): 1 map
+- [amynyan](https://osu.ppy.sh/users/14590071): 1 map
+- [amynyan](https://osu.ppy.sh/users/18577066): 1 map
+- [amynyan](https://osu.ppy.sh/users/28645899): 1 map
+- [an3](https://osu.ppy.sh/users/2355080): 1 map
+- [an3](https://osu.ppy.sh/users/8768258): 1 map
+- [anatharax](https://osu.ppy.sh/users/24206625): 1 map
+- [anatharax](https://osu.ppy.sh/users/24427023): 1 map
+- [AncuL](https://osu.ppy.sh/users/4946268): 1 map
+- [andr0as](https://osu.ppy.sh/users/21709356): 1 map
+- [Angel Arrow](https://osu.ppy.sh/users/1970239): 1 map
+- [AnimeStyle](https://osu.ppy.sh/users/10468789): 1 map
+- [anjay](https://osu.ppy.sh/users/19837135): 1 map
+- [anna apple](https://osu.ppy.sh/users/11559075): 1 map
+- [AnnouncerF](https://osu.ppy.sh/users/17508997): 1 map
+- [antigen](https://osu.ppy.sh/users/1558839): 1 map
+- [Anwul_](https://osu.ppy.sh/users/25588042): 1 map
+- [Aphelion-](https://osu.ppy.sh/users/8370351): 1 map
+- [App](https://osu.ppy.sh/users/817873): 1 map
+- [App](https://osu.ppy.sh/users/1503131): 1 map
+- [app](https://osu.ppy.sh/users/6677907): 1 map
+- [App](https://osu.ppy.sh/users/8868635): 1 map
+- [app](https://osu.ppy.sh/users/11557281): 1 map
+- [App](https://osu.ppy.sh/users/12780881): 1 map
+- [App](https://osu.ppy.sh/users/36703782): 1 map
+- [Aranel](https://osu.ppy.sh/users/14782168): 1 map
+- [ArcherLove](https://osu.ppy.sh/users/1815316): 1 map
+- [arcpotato](https://osu.ppy.sh/users/11235493): 1 map
+- [arcwinolivirus](https://osu.ppy.sh/users/2938957): 1 map
+- [ARGENTINE DREAM](https://osu.ppy.sh/users/3949268): 1 map
+- [ARGENTINE DREAM](https://osu.ppy.sh/users/5332868): 1 map
+- [ARGENTINE DREAM](https://osu.ppy.sh/users/5905091): 1 map
+- [ARGENTINE DREAM](https://osu.ppy.sh/users/5918857): 1 map
+- [ARGENTINE DREAM](https://osu.ppy.sh/users/6417190): 1 map
+- [ARGENTINE DREAM](https://osu.ppy.sh/users/7323979): 1 map
+- [Arkman](https://osu.ppy.sh/users/9734715): 1 map
+- [ArorauOvO](https://osu.ppy.sh/users/32342011): 1 map
+- [arronchu1207](https://osu.ppy.sh/users/2028834): 1 map
+- [Artavia](https://osu.ppy.sh/users/879224): 1 map
+- [ArtZone](https://osu.ppy.sh/users/16824630): 1 map
+- [Aruyy](https://osu.ppy.sh/users/9149167): 1 map
+- [Aruyy](https://osu.ppy.sh/users/12995368): 1 map
+- [Aruyy](https://osu.ppy.sh/users/23055090): 1 map
+- [Asa Kazato](https://osu.ppy.sh/users/11066144): 1 map
+- [Asa Kazato](https://osu.ppy.sh/users/21152418): 1 map
+- [ASCEND2](https://osu.ppy.sh/users/11435902): 1 map
+- [Ascendance](https://osu.ppy.sh/users/1953165): 1 map
+- [Ascendance](https://osu.ppy.sh/users/4548522): 1 map
+- [Ascendance](https://osu.ppy.sh/users/4692833): 1 map
+- [Ascens](https://osu.ppy.sh/users/797896): 1 map
+- [Ascens](https://osu.ppy.sh/users/7233543): 1 map
+- [Ascens](https://osu.ppy.sh/users/15687853): 1 map
+- [Ashasaki](https://osu.ppy.sh/users/4029511): 1 map
+- [Asherz007](https://osu.ppy.sh/users/9499438): 1 map
+- [AsuKow](https://osu.ppy.sh/users/12303659): 1 map
+- [AtemiskKun](https://osu.ppy.sh/users/259166): 1 map
+- [Athena Tennos](https://osu.ppy.sh/users/627522): 1 map
+- [AtHeoN](https://osu.ppy.sh/users/3307585): 1 map
+- [August](https://osu.ppy.sh/users/3643824): 1 map
+- [auntie pam](https://osu.ppy.sh/users/21286857): 1 map
+- [Aureole](https://osu.ppy.sh/users/11759659): 1 map
+- [AWMRone](https://osu.ppy.sh/users/1147820): 1 map
+- [Axos](https://osu.ppy.sh/users/32097633): 1 map
+- [ayey](https://osu.ppy.sh/users/157956): 1 map
+- [ayiku](https://osu.ppy.sh/users/710936): 1 map
+- [ayufly](https://osu.ppy.sh/users/14628734): 1 map
+- [ayufly](https://osu.ppy.sh/users/17272186): 1 map
+- [Ayyri](https://osu.ppy.sh/users/2690256): 1 map
+- [Azasapag](https://osu.ppy.sh/users/18347666): 1 map
+- [azikasa](https://osu.ppy.sh/users/12805613): 1 map
+- [Azmato](https://osu.ppy.sh/users/2379437): 1 map
+- [azphyx](https://osu.ppy.sh/users/11638527): 1 map
+- [Azu](https://osu.ppy.sh/users/6251591): 1 map
+- [azu420](https://osu.ppy.sh/users/18867523): 1 map
+- [Azukimi](https://osu.ppy.sh/users/13147775): 1 map
+- [Azukkii](https://osu.ppy.sh/users/37224012): 1 map
+- [B e N i](https://osu.ppy.sh/users/2121993): 1 map
+- [bad boy](https://osu.ppy.sh/users/4415285): 1 map
+- [bakery](https://osu.ppy.sh/users/14976160): 1 map
+- [banter](https://osu.ppy.sh/users/8064894): 1 map
+- [banter](https://osu.ppy.sh/users/9560941): 1 map
+- [Baraki](https://osu.ppy.sh/users/4961538): 1 map
+- [Baraki](https://osu.ppy.sh/users/6247924): 1 map
+- [Barney Stinson](https://osu.ppy.sh/users/447818): 1 map
+- [bebe](https://osu.ppy.sh/users/30996682): 1 map
+- [Bei](https://osu.ppy.sh/users/12394164): 1 map
+- [Beren](https://osu.ppy.sh/users/274261): 1 map
+- [Bibbity Bill](https://osu.ppy.sh/users/3158982): 1 map
+- [Bibbity Bill](https://osu.ppy.sh/users/5720463): 1 map
+- [Bibbity Bill](https://osu.ppy.sh/users/6514252): 1 map
+- [Bibbity Bill](https://osu.ppy.sh/users/7214475): 1 map
+- [Bibbity Bill](https://osu.ppy.sh/users/7401033): 1 map
+- [Bibbity Bill](https://osu.ppy.sh/users/7627061): 1 map
+- [Bibbity Bill](https://osu.ppy.sh/users/8038869): 1 map
+- [Bibbity Bill](https://osu.ppy.sh/users/8328590): 1 map
+- [Bibbity Bill](https://osu.ppy.sh/users/8843336): 1 map
+- [Bibbity Bill](https://osu.ppy.sh/users/9816527): 1 map
+- [bielsuu](https://osu.ppy.sh/users/12728547): 1 map
+- [BigEarsMau](https://osu.ppy.sh/users/1997902): 1 map
+- [BigEarsMau](https://osu.ppy.sh/users/6653832): 1 map
+- [bigh](https://osu.ppy.sh/users/12589724): 1 map
+- [Black fires](https://osu.ppy.sh/users/2296938): 1 map
+- [Blanc Kisaragi](https://osu.ppy.sh/users/1672635): 1 map
+- [Blitzifyyy](https://osu.ppy.sh/users/13649065): 1 map
+- [Blizs](https://osu.ppy.sh/users/3513564): 1 map
+- [Blocko](https://osu.ppy.sh/users/4372604): 1 map
+- [Blood9](https://osu.ppy.sh/users/9146988): 1 map
+- [Bloodmoon](https://osu.ppy.sh/users/2429548): 1 map
+- [Bloxi](https://osu.ppy.sh/users/7712657): 1 map
+- [Bloxi](https://osu.ppy.sh/users/8816345): 1 map
+- [Bloxi](https://osu.ppy.sh/users/9976657): 1 map
+- [Bloxi](https://osu.ppy.sh/users/10987034): 1 map
+- [Bloxi](https://osu.ppy.sh/users/12316976): 1 map
+- [Bloxi](https://osu.ppy.sh/users/12520770): 1 map
+- [Bloxi](https://osu.ppy.sh/users/15882894): 1 map
+- [Bloxi](https://osu.ppy.sh/users/17792223): 1 map
+- [Bloxi](https://osu.ppy.sh/users/18315946): 1 map
+- [Bloxi](https://osu.ppy.sh/users/20031614): 1 map
+- [Bloxi](https://osu.ppy.sh/users/20692261): 1 map
+- [Bloxi](https://osu.ppy.sh/users/20813987): 1 map
+- [Bloxi](https://osu.ppy.sh/users/23236736): 1 map
+- [bluirre](https://osu.ppy.sh/users/19922589): 1 map
+- [Bluuuuu](https://osu.ppy.sh/users/29432036): 1 map
+- [bnmc](https://osu.ppy.sh/users/14936736): 1 map
+- [BoberOfDarkness](https://osu.ppy.sh/users/2154499): 1 map
+- [bokeru](https://osu.ppy.sh/users/9618786): 1 map
+- [Bombdevil](https://osu.ppy.sh/users/11602480): 1 map
+- [Bomber E7](https://osu.ppy.sh/users/23158819): 1 map
+- [bonrai](https://osu.ppy.sh/users/11942151): 1 map
+- [bonrai](https://osu.ppy.sh/users/12017880): 1 map
+- [bonrai](https://osu.ppy.sh/users/15182984): 1 map
+- [bonrai](https://osu.ppy.sh/users/20331094): 1 map
+- [BoshyMan741](https://osu.ppy.sh/users/11715109): 1 map
+- [Boss](https://osu.ppy.sh/users/4930639): 1 map
+- [bossandy](https://osu.ppy.sh/users/911967): 1 map
+- [Brainpeeler](https://osu.ppy.sh/users/2551306): 1 map
+- [Breeze](https://osu.ppy.sh/users/87892): 1 map
+- [Briesmas](https://osu.ppy.sh/users/11253595): 1 map
+- [bucky](https://osu.ppy.sh/users/14272234): 1 map
+- [buhei](https://osu.ppy.sh/users/2977649): 1 map
+- [Burger King](https://osu.ppy.sh/users/15655794): 1 map
+- [by-ad](https://osu.ppy.sh/users/4689812): 1 map
+- [byAlexNick](https://osu.ppy.sh/users/8605208): 1 map
+- [c a t](https://osu.ppy.sh/users/30970639): 1 map
+- [c a t](https://osu.ppy.sh/users/37840553): 1 map
+- [C00L](https://osu.ppy.sh/users/6197261): 1 map
+- [cagalin](https://osu.ppy.sh/users/2586173): 1 map
+- [cai_ji_ccc](https://osu.ppy.sh/users/16551233): 1 map
+- [cai_ji_ccc](https://osu.ppy.sh/users/18211706): 1 map
+- [cai_ji_ccc](https://osu.ppy.sh/users/20813415): 1 map
+- [cai_ji_ccc](https://osu.ppy.sh/users/30211050): 1 map
+- [calcium4488](https://osu.ppy.sh/users/37234783): 1 map
+- [caned](https://osu.ppy.sh/users/4944043): 1 map
+- [captin1](https://osu.ppy.sh/users/28093600): 1 map
+- [catgirl enjoyer](https://osu.ppy.sh/users/12820940): 1 map
+- [Catzzye](https://osu.ppy.sh/users/7542111): 1 map
+- [CDFA](https://osu.ppy.sh/users/151115): 1 map
+- [cev](https://osu.ppy.sh/users/37049524): 1 map
+- [chaica](https://osu.ppy.sh/users/741819): 1 map
+- [Chaoslitz](https://osu.ppy.sh/users/1135410): 1 map
+- [chapter](https://osu.ppy.sh/users/17130840): 1 map
+- [Chara](https://osu.ppy.sh/users/3003738): 1 map
+- [Charles445](https://osu.ppy.sh/users/383337): 1 map
+- [CharuV2](https://osu.ppy.sh/users/1904738): 1 map
+- [chasedigi](https://osu.ppy.sh/users/12385964): 1 map
+- [chaser01](https://osu.ppy.sh/users/3089026): 1 map
+- [Chenut BS](https://osu.ppy.sh/users/10580267): 1 map
+- [Cherry Blossom](https://osu.ppy.sh/users/600599): 1 map
+- [cherrymeii](https://osu.ppy.sh/users/6611851): 1 map
+- [cherrymeii](https://osu.ppy.sh/users/11678065): 1 map
+- [Chibitania](https://osu.ppy.sh/users/4425520): 1 map
+- [Chibitania](https://osu.ppy.sh/users/10140604): 1 map
+- [chicken_10](https://osu.ppy.sh/users/6179267): 1 map
+- [chidodou](https://osu.ppy.sh/users/9796372): 1 map
+- [Chieri_](https://osu.ppy.sh/users/10268533): 1 map
+- [Chitanda Eru](https://osu.ppy.sh/users/10771480): 1 map
+- [ChronoNig](https://osu.ppy.sh/users/4318459): 1 map
+- [ChronoNig](https://osu.ppy.sh/users/5585377): 1 map
+- [Cilvery](https://osu.ppy.sh/users/145851): 1 map
+- [Cilvery](https://osu.ppy.sh/users/1258840): 1 map
+- [cirnoulja boy](https://osu.ppy.sh/users/20316975): 1 map
+- [Civafu](https://osu.ppy.sh/users/13489024): 1 map
+- [Ciyus Miapah](https://osu.ppy.sh/users/1697243): 1 map
+- [Ciyus Miapah](https://osu.ppy.sh/users/9943184): 1 map
+- [Ciyus Miapah](https://osu.ppy.sh/users/12814551): 1 map
+- [Clare](https://osu.ppy.sh/users/204962): 1 map
+- [Clarity](https://osu.ppy.sh/users/4418213): 1 map
+- [Classical](https://osu.ppy.sh/users/17492391): 1 map
+- [Cofffelo](https://osu.ppy.sh/users/17208709): 1 map
+- [Concepte](https://osu.ppy.sh/users/27655372): 1 map
+- [Corim](https://osu.ppy.sh/users/4384207): 1 map
+- [countingstars](https://osu.ppy.sh/users/7792315): 1 map
+- [Cranium](https://osu.ppy.sh/users/16787675): 1 map
+- [Crimzenite](https://osu.ppy.sh/users/29051886): 1 map
+- [Cris-](https://osu.ppy.sh/users/10595521): 1 map
+- [Cris-](https://osu.ppy.sh/users/18143730): 1 map
+- [CuNha](https://osu.ppy.sh/users/521116): 1 map
+- [Curisu](https://osu.ppy.sh/users/3132772): 1 map
+- [CursorDance](https://osu.ppy.sh/users/7292404): 1 map
+- [CXu](https://osu.ppy.sh/users/86364): 1 map
+- [CXu](https://osu.ppy.sh/users/626094): 1 map
+- [CXu](https://osu.ppy.sh/users/3561842): 1 map
+- [Cyanara-bye](https://osu.ppy.sh/users/10739680): 1 map
+- [Cyclone](https://osu.ppy.sh/users/18605): 1 map
+- [Cycopton](https://osu.ppy.sh/users/5340290): 1 map
+- [Cynplytholowazy](https://osu.ppy.sh/users/5750235): 1 map
+- [D e s](https://osu.ppy.sh/users/3129420): 1 map
+- [DaddyPeeka](https://osu.ppy.sh/users/23843057): 1 map
+- [DaddyPeeka](https://osu.ppy.sh/users/34007193): 1 map
+- [Daihmuddah](https://osu.ppy.sh/users/1619007): 1 map
+- [Daletto](https://osu.ppy.sh/users/7180810): 1 map
+- [DaNILMaZ1](https://osu.ppy.sh/users/10177773): 1 map
+- [DaNILMaZ1](https://osu.ppy.sh/users/15074975): 1 map
+- [Danny](https://osu.ppy.sh/users/1133841): 1 map
+- [Dark_Ai](https://osu.ppy.sh/users/1184553): 1 map
+- [DarknessAngel](https://osu.ppy.sh/users/457766): 1 map
+- [DarkStoorM](https://osu.ppy.sh/users/174347): 1 map
+- [DarkTigrus](https://osu.ppy.sh/users/1076063): 1 map
+- [davidminh0111](https://osu.ppy.sh/users/3724819): 1 map
+- [DeathBlood](https://osu.ppy.sh/users/356361): 1 map
+- [DeathBlood](https://osu.ppy.sh/users/409142): 1 map
+- [Deathwing1306](https://osu.ppy.sh/users/1238584): 1 map
+- [deepsea](https://osu.ppy.sh/users/50092): 1 map
+- [defreeyay](https://osu.ppy.sh/users/16053235): 1 map
+- [defreeyay](https://osu.ppy.sh/users/32903712): 1 map
+- [defreeyay](https://osu.ppy.sh/users/33355565): 1 map
+- [Del05](https://osu.ppy.sh/users/3026871): 1 map
+- [Delta_](https://osu.ppy.sh/users/9829680): 1 map
+- [Delta_](https://osu.ppy.sh/users/16357854): 1 map
+- [DendyHere](https://osu.ppy.sh/users/7644676): 1 map
+- [Deni](https://osu.ppy.sh/users/1243556): 1 map
+- [Deppyforce](https://osu.ppy.sh/users/15173952): 1 map
+- [DeRandom Otaku](https://osu.ppy.sh/users/14775649): 1 map
+- [DeviousPanda](https://osu.ppy.sh/users/4607073): 1 map
+- [DiscorDBoI](https://osu.ppy.sh/users/36823883): 1 map
+- [DJ Remilia](https://osu.ppy.sh/users/190292): 1 map
+- [DJPop](https://osu.ppy.sh/users/70909): 1 map
+- [dlguiga](https://osu.ppy.sh/users/259254): 1 map
+- [dog food](https://osu.ppy.sh/users/13347736): 1 map
+- [doggu](https://osu.ppy.sh/users/5961601): 1 map
+- [Don](https://osu.ppy.sh/users/3398715): 1 map
+- [dong2729](https://osu.ppy.sh/users/9082441): 1 map
+- [DonKiwi](https://osu.ppy.sh/users/14515506): 1 map
+- [donpen](https://osu.ppy.sh/users/795235): 1 map
+- [Doomsday](https://osu.ppy.sh/users/9974): 1 map
+- [Doomsday is Bad](https://osu.ppy.sh/users/2295850): 1 map
+- [dopaminos](https://osu.ppy.sh/users/16104885): 1 map
+- [dopaminos](https://osu.ppy.sh/users/18302362): 1 map
+- [doryoK](https://osu.ppy.sh/users/22139219): 1 map
+- [Dr Manhattan](https://osu.ppy.sh/users/11417629): 1 map
+- [Dr Manhattan](https://osu.ppy.sh/users/35876683): 1 map
+- [Draftnell](https://osu.ppy.sh/users/6037359): 1 map
+- [Draftnell](https://osu.ppy.sh/users/11377996): 1 map
+- [drainfan](https://osu.ppy.sh/users/17613695): 1 map
+- [DrawdeX](https://osu.ppy.sh/users/3867109): 1 map
+- [DrawdeX](https://osu.ppy.sh/users/3949406): 1 map
+- [dreammaster](https://osu.ppy.sh/users/2176678): 1 map
+- [DreaMMM](https://osu.ppy.sh/users/11764140): 1 map
+- [DS-Deluxe](https://osu.ppy.sh/users/1006): 1 map
+- [DTM9 Nowa](https://osu.ppy.sh/users/5032301): 1 map
+- [Ducky-](https://osu.ppy.sh/users/4668800): 1 map
+- [Duckys](https://osu.ppy.sh/users/19360101): 1 map
+- [Dudamesh](https://osu.ppy.sh/users/13957006): 1 map
+- [DUELODER](https://osu.ppy.sh/users/28009153): 1 map
+- [Dumii](https://osu.ppy.sh/users/3068044): 1 map
+- [ecdonald](https://osu.ppy.sh/users/1975572): 1 map
+- [EchoingFury](https://osu.ppy.sh/users/2932796): 1 map
+- [Echoy](https://osu.ppy.sh/users/4017511): 1 map
+- [EEeee](https://osu.ppy.sh/users/52062): 1 map
+- [eIis](https://osu.ppy.sh/users/10592989): 1 map
+- [EijiKuinbii](https://osu.ppy.sh/users/689414): 1 map
+- [EijiKuinbii](https://osu.ppy.sh/users/5910601): 1 map
+- [EijiKuinbii](https://osu.ppy.sh/users/6375083): 1 map
+- [EijiKuinbii](https://osu.ppy.sh/users/6531873): 1 map
+- [EijiKuinbii](https://osu.ppy.sh/users/6706263): 1 map
+- [eikkaleyd](https://osu.ppy.sh/users/847182): 1 map
+- [el alcon XD](https://osu.ppy.sh/users/19322647): 1 map
+- [elchxyrlia](https://osu.ppy.sh/users/4388555): 1 map
+- [elexire](https://osu.ppy.sh/users/10206161): 1 map
+- [elexire](https://osu.ppy.sh/users/11734610): 1 map
+- [elexire](https://osu.ppy.sh/users/15926730): 1 map
+- [elexire](https://osu.ppy.sh/users/17482556): 1 map
+- [ellae](https://osu.ppy.sh/users/10860518): 1 map
+- [Elle](https://osu.ppy.sh/users/57): 1 map
+- [Elly-chan](https://osu.ppy.sh/users/660961): 1 map
+- [Ellyu](https://osu.ppy.sh/users/10887724): 1 map
+- [eLtigreXXx](https://osu.ppy.sh/users/441277): 1 map
+- [Elzix](https://osu.ppy.sh/users/2272587): 1 map
+- [emaal](https://osu.ppy.sh/users/155061): 1 map
+- [EmertxE](https://osu.ppy.sh/users/954557): 1 map
+- [EmertxE](https://osu.ppy.sh/users/1955058): 1 map
+- [EmertxE](https://osu.ppy.sh/users/2522197): 1 map
+- [Emperor of Time](https://osu.ppy.sh/users/8285079): 1 map
+- [Empika](https://osu.ppy.sh/users/21709656): 1 map
+- [Encrypto](https://osu.ppy.sh/users/226221): 1 map
+- [Enjuxx](https://osu.ppy.sh/users/9852829): 1 map
+- [Enkrypton](https://osu.ppy.sh/users/7456434): 1 map
+- [enoko](https://osu.ppy.sh/users/13685233): 1 map
+- [enri](https://osu.ppy.sh/users/12408961): 1 map
+- [Enthalpy](https://osu.ppy.sh/users/8608903): 1 map
+- [Enthalpy](https://osu.ppy.sh/users/9552883): 1 map
+- [ERA Fisu](https://osu.ppy.sh/users/12545346): 1 map
+- [ERA Leon](https://osu.ppy.sh/users/13382147): 1 map
+- [eridsV](https://osu.ppy.sh/users/5254893): 1 map
+- [Eriha](https://osu.ppy.sh/users/26454214): 1 map
+- [eringiRa](https://osu.ppy.sh/users/15372835): 1 map
+- [Erowdi](https://osu.ppy.sh/users/17463396): 1 map
+- [Es-HuStLeR](https://osu.ppy.sh/users/1429092): 1 map
+- [Espeon](https://osu.ppy.sh/users/1710167): 1 map
+- [Est-](https://osu.ppy.sh/users/8062939): 1 map
+- [Evening](https://osu.ppy.sh/users/3095694): 1 map
+- [Everest Hope](https://osu.ppy.sh/users/822384): 1 map
+- [Everest Hope](https://osu.ppy.sh/users/3730110): 1 map
+- [Everest Hope](https://osu.ppy.sh/users/5513481): 1 map
+- [Everest Hope](https://osu.ppy.sh/users/10505987): 1 map
+- [ExGon](https://osu.ppy.sh/users/462488): 1 map
+- [ExNeko](https://osu.ppy.sh/users/7113563): 1 map
+- [Exyph](https://osu.ppy.sh/users/2663343): 1 map
+- [eZmmR](https://osu.ppy.sh/users/11608122): 1 map
+- [fabsoneq](https://osu.ppy.sh/users/13708921): 1 map
+- [FakeJapanMan!](https://osu.ppy.sh/users/508): 1 map
+- [FallFish](https://osu.ppy.sh/users/25692999): 1 map
+- [fanzhen0019](https://osu.ppy.sh/users/791660): 1 map
+- [Fatfan Kolek](https://osu.ppy.sh/users/6303313): 1 map
+- [Fatfan Kolek](https://osu.ppy.sh/users/13925852): 1 map
+- [Fatfan Kolek](https://osu.ppy.sh/users/16003487): 1 map
+- [faxaxaxa](https://osu.ppy.sh/users/12317685): 1 map
+- [faxaxaxa](https://osu.ppy.sh/users/17065006): 1 map
+- [faxaxaxa](https://osu.ppy.sh/users/22549481): 1 map
+- [Feiri](https://osu.ppy.sh/users/3990173): 1 map
+- [Fel1x](https://osu.ppy.sh/users/15771197): 1 map
+- [FelipeLink](https://osu.ppy.sh/users/4917435): 1 map
+- [FelixSpade](https://osu.ppy.sh/users/3565870): 1 map
+- [FelixSpade](https://osu.ppy.sh/users/12561379): 1 map
+- [FerdiXIA-](https://osu.ppy.sh/users/6866937): 1 map
+- [FerdiXIA-](https://osu.ppy.sh/users/14184528): 1 map
+- [Feruver](https://osu.ppy.sh/users/7494302): 1 map
+- [Feruver](https://osu.ppy.sh/users/8823309): 1 map
+- [Feruver](https://osu.ppy.sh/users/13235261): 1 map
+- [Fiea](https://osu.ppy.sh/users/3183277): 1 map
+- [Finshie](https://osu.ppy.sh/users/6078557): 1 map
+- [Firiya](https://osu.ppy.sh/users/13866341): 1 map
+- [Fishbaitss](https://osu.ppy.sh/users/28817999): 1 map
+- [Flade](https://osu.ppy.sh/users/10332479): 1 map
+- [Flask](https://osu.ppy.sh/users/1020317): 1 map
+- [foreskin gaming](https://osu.ppy.sh/users/3275350): 1 map
+- [foreskin gaming](https://osu.ppy.sh/users/5342600): 1 map
+- [foreskin gaming](https://osu.ppy.sh/users/9498216): 1 map
+- [foreskin gaming](https://osu.ppy.sh/users/9985398): 1 map
+- [foreskin gaming](https://osu.ppy.sh/users/10694221): 1 map
+- [foreskin gaming](https://osu.ppy.sh/users/12265305): 1 map
+- [foreskin gaming](https://osu.ppy.sh/users/13048036): 1 map
+- [foreskin gaming](https://osu.ppy.sh/users/13530221): 1 map
+- [foreskin gaming](https://osu.ppy.sh/users/13806298): 1 map
+- [Foreverends](https://osu.ppy.sh/users/345364): 1 map
+- [frnono](https://osu.ppy.sh/users/12097794): 1 map
+- [Froskya](https://osu.ppy.sh/users/5666747): 1 map
+- [Froskya](https://osu.ppy.sh/users/12418339): 1 map
+- [Froskya](https://osu.ppy.sh/users/18597962): 1 map
+- [Froskya](https://osu.ppy.sh/users/20471817): 1 map
+- [Frost](https://osu.ppy.sh/users/4182788): 1 map
+- [FrostiDrinks](https://osu.ppy.sh/users/7366415): 1 map
+- [FrozenAmilv](https://osu.ppy.sh/users/25402174): 1 map
+- [FruktoLove](https://osu.ppy.sh/users/36867276): 1 map
+- [Frutiger_](https://osu.ppy.sh/users/14215009): 1 map
+- [Frutiger_](https://osu.ppy.sh/users/20209723): 1 map
+- [frzy](https://osu.ppy.sh/users/12943266): 1 map
+- [Fumika](https://osu.ppy.sh/users/1118174): 1 map
+- [funny](https://osu.ppy.sh/users/15502308): 1 map
+- [Furrniks](https://osu.ppy.sh/users/9530468): 1 map
+- [Fushimi Rio](https://osu.ppy.sh/users/3088670): 1 map
+- [Fushimi Rio](https://osu.ppy.sh/users/8664728): 1 map
+- [fvrex](https://osu.ppy.sh/users/13718212): 1 map
+- [Fz2311x](https://osu.ppy.sh/users/29780191): 1 map
+- [G G G G G](https://osu.ppy.sh/users/36407814): 1 map
+- [gabrieru](https://osu.ppy.sh/users/939380): 1 map
+- [GalaxySkys](https://osu.ppy.sh/users/10652837): 1 map
+- [galvenize](https://osu.ppy.sh/users/2892601): 1 map
+- [Garden](https://osu.ppy.sh/users/15618765): 1 map
+- [garfieldrpg112](https://osu.ppy.sh/users/21018611): 1 map
+- [gay nerd](https://osu.ppy.sh/users/27298515): 1 map
+- [Geo_ooo](https://osu.ppy.sh/users/7236080): 1 map
+- [Gera](https://osu.ppy.sh/users/7329952): 1 map
+- [Gero](https://osu.ppy.sh/users/16341795): 1 map
+- [gfbrd](https://osu.ppy.sh/users/65155): 1 map
+- [Glassive](https://osu.ppy.sh/users/13519759): 1 map
+- [GNF5](https://osu.ppy.sh/users/12896700): 1 map
+- [GNKait](https://osu.ppy.sh/users/9109047): 1 map
+- [Gologle](https://osu.ppy.sh/users/2879426): 1 map
+- [Gordon](https://osu.ppy.sh/users/16355851): 1 map
+- [Gordon123](https://osu.ppy.sh/users/10598370): 1 map
+- [Gorou](https://osu.ppy.sh/users/16205146): 1 map
+- [GranDSenpai](https://osu.ppy.sh/users/5783315): 1 map
+- [GranDSenpai](https://osu.ppy.sh/users/7875811): 1 map
+- [GraveyardMapper](https://osu.ppy.sh/users/21105275): 1 map
+- [Gruetzig](https://osu.ppy.sh/users/12740152): 1 map
+- [grumd](https://osu.ppy.sh/users/624957): 1 map
+- [grumd](https://osu.ppy.sh/users/1594036): 1 map
+- [Gsuncraft](https://osu.ppy.sh/users/27304274): 1 map
+- [Guardistack-](https://osu.ppy.sh/users/1602428): 1 map
+- [gust](https://osu.ppy.sh/users/10229523): 1 map
+- [Gust](https://osu.ppy.sh/users/16756682): 1 map
+- [gwb](https://osu.ppy.sh/users/12137295): 1 map
+- [GYGY](https://osu.ppy.sh/users/19212335): 1 map
+- [h3k1ru](https://osu.ppy.sh/users/288597): 1 map
+- [h3k1ru](https://osu.ppy.sh/users/335624): 1 map
+- [h3oCharles](https://osu.ppy.sh/users/8659732): 1 map
+- [h6zy](https://osu.ppy.sh/users/17836051): 1 map
+- [HabiHolic](https://osu.ppy.sh/users/1370598): 1 map
+- [hackSL](https://osu.ppy.sh/users/460359): 1 map
+- [Halfslashed](https://osu.ppy.sh/users/10626394): 1 map
+- [Hamic](https://osu.ppy.sh/users/19703950): 1 map
+- [handsome](https://osu.ppy.sh/users/1275211): 1 map
+- [Hanjamon](https://osu.ppy.sh/users/4060989): 1 map
+- [Hanjamon](https://osu.ppy.sh/users/4144087): 1 map
+- [Hanjamon](https://osu.ppy.sh/users/4875451): 1 map
+- [Hanjamon](https://osu.ppy.sh/users/7983713): 1 map
+- [happy623](https://osu.ppy.sh/users/341268): 1 map
+- [hatanako](https://osu.ppy.sh/users/30409342): 1 map
+- [Haya](https://osu.ppy.sh/users/1199775): 1 map
+- [heartpart](https://osu.ppy.sh/users/23167746): 1 map
+- [HeatKai](https://osu.ppy.sh/users/462363): 1 map
+- [HeatKai](https://osu.ppy.sh/users/693925): 1 map
+- [hehe](https://osu.ppy.sh/users/11530725): 1 map
+- [hehe](https://osu.ppy.sh/users/14889628): 1 map
+- [Herarudo](https://osu.ppy.sh/users/10794280): 1 map
+- [Herta](https://osu.ppy.sh/users/9504954): 1 map
+- [Hey lululu](https://osu.ppy.sh/users/1860489): 1 map
+- [HICCA](https://osu.ppy.sh/users/2627688): 1 map
+- [himlavalv](https://osu.ppy.sh/users/15080920): 1 map
+- [Hina Sorasaki](https://osu.ppy.sh/users/14896848): 1 map
+- [Hina Sorasaki](https://osu.ppy.sh/users/15762494): 1 map
+- [Hiranaka](https://osu.ppy.sh/users/4207811): 1 map
+- [Hishiro Chizuru](https://osu.ppy.sh/users/28986603): 1 map
+- [Hitomi May](https://osu.ppy.sh/users/213186): 1 map
+- [Hivie](https://osu.ppy.sh/users/9501251): 1 map
+- [HML](https://osu.ppy.sh/users/1338294): 1 map
+- [HML](https://osu.ppy.sh/users/7095286): 1 map
+- [HML](https://osu.ppy.sh/users/7166084): 1 map
+- [Hokichi](https://osu.ppy.sh/users/5727469): 1 map
+- [Holoaz](https://osu.ppy.sh/users/18257): 1 map
+- [HolyCOW](https://osu.ppy.sh/users/93): 1 map
+- [Homura-](https://osu.ppy.sh/users/2086811): 1 map
+- [HonKAn](https://osu.ppy.sh/users/2489741): 1 map
+- [Hoshimegu Mio](https://osu.ppy.sh/users/13513736): 1 map
+- [Hu Tao](https://osu.ppy.sh/users/12702139): 1 map
+- [HXJ_Crafter](https://osu.ppy.sh/users/3941454): 1 map
+- [Hydria](https://osu.ppy.sh/users/9477978): 1 map
+- [Hydria](https://osu.ppy.sh/users/10208651): 1 map
+- [hydrogen b0mb](https://osu.ppy.sh/users/21020027): 1 map
+- [Hylotl](https://osu.ppy.sh/users/9468410): 1 map
+- [Hylotl](https://osu.ppy.sh/users/13850593): 1 map
+- [hypercyte](https://osu.ppy.sh/users/7599956): 1 map
+- [iamveryfat](https://osu.ppy.sh/users/10491903): 1 map
+- [ibu_](https://osu.ppy.sh/users/28336634): 1 map
+- [iceOC](https://osu.ppy.sh/users/9575624): 1 map
+- [icouldentthink](https://osu.ppy.sh/users/15266747): 1 map
+- [idk123456](https://osu.ppy.sh/users/18718856): 1 map
+- [Ignacio](https://osu.ppy.sh/users/271144): 1 map
+- [Ihram-San](https://osu.ppy.sh/users/15636932): 1 map
+- [Ihram-San](https://osu.ppy.sh/users/19654527): 1 map
+- [iiJohn0](https://osu.ppy.sh/users/12204127): 1 map
+- [ikasu](https://osu.ppy.sh/users/11155146): 1 map
+- [ImChro](https://osu.ppy.sh/users/7280717): 1 map
+- [ImChro](https://osu.ppy.sh/users/33026657): 1 map
+- [ImperialTrinity](https://osu.ppy.sh/users/4686148): 1 map
+- [ImTutu](https://osu.ppy.sh/users/16262582): 1 map
+- [ine](https://osu.ppy.sh/users/24042805): 1 map
+- [Ink](https://osu.ppy.sh/users/10132830): 1 map
+- [Insp1r3](https://osu.ppy.sh/users/4605217): 1 map
+- [Intelli](https://osu.ppy.sh/users/3759181): 1 map
+- [Invective](https://osu.ppy.sh/users/5155081): 1 map
+- [Inversal](https://osu.ppy.sh/users/3108308): 1 map
+- [Inversion2](https://osu.ppy.sh/users/11782043): 1 map
+- [Invisible O](https://osu.ppy.sh/users/16064026): 1 map
+- [inya](https://osu.ppy.sh/users/9820792): 1 map
+- [Iraq](https://osu.ppy.sh/users/15502220): 1 map
+- [iRedi](https://osu.ppy.sh/users/12054043): 1 map
+- [Irixo](https://osu.ppy.sh/users/6566698): 1 map
+- [Ironsharp](https://osu.ppy.sh/users/11324794): 1 map
+- [Irreversible](https://osu.ppy.sh/users/604209): 1 map
+- [IsonafShikolake](https://osu.ppy.sh/users/10552849): 1 map
+- [Itsvet](https://osu.ppy.sh/users/9989784): 1 map
+- [ivvi](https://osu.ppy.sh/users/2494979): 1 map
+- [IwanWenChoong](https://osu.ppy.sh/users/5814341): 1 map
+- [iYiyo](https://osu.ppy.sh/users/3110277): 1 map
+- [iYiyo](https://osu.ppy.sh/users/5014197): 1 map
+- [iZolo](https://osu.ppy.sh/users/8986574): 1 map
+- [jackylam5](https://osu.ppy.sh/users/2167433): 1 map
+- [jackylam5](https://osu.ppy.sh/users/4307765): 1 map
+- [JahsehOnMyWrist](https://osu.ppy.sh/users/11542583): 1 map
+- [JalePelato](https://osu.ppy.sh/users/13471227): 1 map
+- [James May](https://osu.ppy.sh/users/9742535): 1 map
+- [Janko](https://osu.ppy.sh/users/1934077): 1 map
+- [JarHed](https://osu.ppy.sh/users/7488794): 1 map
+- [JarJarJacob](https://osu.ppy.sh/users/90118): 1 map
+- [JauiPlaY](https://osu.ppy.sh/users/11736972): 1 map
+- [JauiPlaY](https://osu.ppy.sh/users/13928307): 1 map
+- [Jay](https://osu.ppy.sh/users/1039): 1 map
+- [Jayceko](https://osu.ppy.sh/users/178038): 1 map
+- [Jayceko](https://osu.ppy.sh/users/215127): 1 map
+- [Jayceko](https://osu.ppy.sh/users/4912819): 1 map
+- [Jayceko](https://osu.ppy.sh/users/6793778): 1 map
+- [Jayceko](https://osu.ppy.sh/users/13857986): 1 map
+- [Jayceko](https://osu.ppy.sh/users/14356353): 1 map
+- [Jayceko](https://osu.ppy.sh/users/17552582): 1 map
+- [JBHyperion](https://osu.ppy.sh/users/4880672): 1 map
+- [JBHyperion](https://osu.ppy.sh/users/10737311): 1 map
+- [jcjc](https://osu.ppy.sh/users/1200275): 1 map
+- [Jeby](https://osu.ppy.sh/users/12774999): 1 map
+- [Jeremiasz](https://osu.ppy.sh/users/10419248): 1 map
+- [Jervis](https://osu.ppy.sh/users/1691809): 1 map
+- [Jezse](https://osu.ppy.sh/users/11390632): 1 map
+- [Jezztic](https://osu.ppy.sh/users/11942129): 1 map
+- [jieusieu](https://osu.ppy.sh/users/1428615): 1 map
+- [JIHAKO](https://osu.ppy.sh/users/18029796): 1 map
+- [Jinjin](https://osu.ppy.sh/users/5153039): 1 map
+- [jixxi](https://osu.ppy.sh/users/8570559): 1 map
+- [JJburstOwO](https://osu.ppy.sh/users/537044): 1 map
+- [jogfi2002](https://osu.ppy.sh/users/634035): 1 map
+- [Jonarwhal](https://osu.ppy.sh/users/10233705): 1 map
+- [jonathanlfj](https://osu.ppy.sh/users/1650976): 1 map
+- [JoshEco4](https://osu.ppy.sh/users/18591473): 1 map
+- [JoshywaBoo](https://osu.ppy.sh/users/18457522): 1 map
+- [Jounsen](https://osu.ppy.sh/users/11665315): 1 map
+- [jschlatt](https://osu.ppy.sh/users/17913694): 1 map
+- [JustAnYDudEykNw](https://osu.ppy.sh/users/29268726): 1 map
+- [JustEmilo](https://osu.ppy.sh/users/15584916): 1 map
+- [K a y o k o](https://osu.ppy.sh/users/8306118): 1 map
+- [K o g u r e](https://osu.ppy.sh/users/373084): 1 map
+- [KaguraKR](https://osu.ppy.sh/users/22214662): 1 map
+- [Kaitjuh](https://osu.ppy.sh/users/6346508): 1 map
+- [kajiyatta](https://osu.ppy.sh/users/1416094): 1 map
+- [Kalindraz](https://osu.ppy.sh/users/4960622): 1 map
+- [Kamikho](https://osu.ppy.sh/users/12664851): 1 map
+- [KanaRin](https://osu.ppy.sh/users/291487): 1 map
+- [kanocchi](https://osu.ppy.sh/users/19395376): 1 map
+- [kanor](https://osu.ppy.sh/users/8519044): 1 map
+- [kanpakyin](https://osu.ppy.sh/users/129131): 1 map
+- [kanpakyin](https://osu.ppy.sh/users/933630): 1 map
+- [kartofle](https://osu.ppy.sh/users/32139014): 1 map
+- [karupa](https://osu.ppy.sh/users/9320855): 1 map
+- [kastracja](https://osu.ppy.sh/users/9835361): 1 map
+- [Kasumi-sama](https://osu.ppy.sh/users/6177263): 1 map
+- [katsek](https://osu.ppy.sh/users/522623): 1 map
+- [Katty Pie](https://osu.ppy.sh/users/1158854): 1 map
+- [Kawasaki Sakura](https://osu.ppy.sh/users/27765861): 1 map
+- [Kawashiro](https://osu.ppy.sh/users/2056105): 1 map
+- [kaythen](https://osu.ppy.sh/users/4871877): 1 map
+- [KecHik445](https://osu.ppy.sh/users/10611631): 1 map
+- [KecHik445](https://osu.ppy.sh/users/10933605): 1 map
+- [keevy](https://osu.ppy.sh/users/20210470): 1 map
+- [keksikosu](https://osu.ppy.sh/users/25643883): 1 map
+- [kennyloo69](https://osu.ppy.sh/users/2930): 1 map
+- [Kerantina](https://osu.ppy.sh/users/7516484): 1 map
+- [KeRLi_](https://osu.ppy.sh/users/4913598): 1 map
+- [KeRLi_](https://osu.ppy.sh/users/8949111): 1 map
+- [KIA](https://osu.ppy.sh/users/192763): 1 map
+- [Kibitz](https://osu.ppy.sh/users/19882148): 1 map
+- [kiddly](https://osu.ppy.sh/users/580243): 1 map
+- [KillerRind](https://osu.ppy.sh/users/187339): 1 map
+- [Kim Ryzzo](https://osu.ppy.sh/users/11319806): 1 map
+- [Kimichi](https://osu.ppy.sh/users/2934): 1 map
+- [KinoHimari](https://osu.ppy.sh/users/17223636): 1 map
+- [KiraCatgirl](https://osu.ppy.sh/users/857): 1 map
+- [KiRaTaTen](https://osu.ppy.sh/users/2505): 1 map
+- [Kitagami](https://osu.ppy.sh/users/1976897): 1 map
+- [KitajimaYN](https://osu.ppy.sh/users/3173459): 1 map
+- [Kite](https://osu.ppy.sh/users/98030): 1 map
+- [Kite](https://osu.ppy.sh/users/520864): 1 map
+- [Kite](https://osu.ppy.sh/users/1877642): 1 map
+- [Kith190](https://osu.ppy.sh/users/7365988): 1 map
+- [KiuL](https://osu.ppy.sh/users/14772180): 1 map
+- [Kizuna](https://osu.ppy.sh/users/6741014): 1 map
+- [Klee_fs](https://osu.ppy.sh/users/8486464): 1 map
+- [Klevin](https://osu.ppy.sh/users/16117959): 1 map
+- [knibblet](https://osu.ppy.sh/users/5385606): 1 map
+- [knibblet](https://osu.ppy.sh/users/7982003): 1 map
+- [knibblet](https://osu.ppy.sh/users/9511518): 1 map
+- [knzk1234](https://osu.ppy.sh/users/18577881): 1 map
+- [Kojio](https://osu.ppy.sh/users/12403097): 1 map
+- [KoldNoodl](https://osu.ppy.sh/users/14017720): 1 map
+- [koliron](https://osu.ppy.sh/users/2209595): 1 map
+- [kolman](https://osu.ppy.sh/users/12511621): 1 map
+- [KomachiBaka](https://osu.ppy.sh/users/9053619): 1 map
+- [Komm](https://osu.ppy.sh/users/8579186): 1 map
+- [Kotya](https://osu.ppy.sh/users/297551): 1 map
+- [kourogi](https://osu.ppy.sh/users/31767067): 1 map
+- [krokodil_koban](https://osu.ppy.sh/users/24910091): 1 map
+- [Kroytz](https://osu.ppy.sh/users/6551312): 1 map
+- [KSHR](https://osu.ppy.sh/users/344441): 1 map
+- [KSHR](https://osu.ppy.sh/users/355281): 1 map
+- [Ksyro_](https://osu.ppy.sh/users/15218817): 1 map
+- [Kuo Kyoka](https://osu.ppy.sh/users/3100145): 1 map
+- [Kuo Kyoka](https://osu.ppy.sh/users/3193614): 1 map
+- [Kurai](https://osu.ppy.sh/users/1772272): 1 map
+- [Kurchito](https://osu.ppy.sh/users/22294384): 1 map
+- [Kuro Fuyusaki](https://osu.ppy.sh/users/16490940): 1 map
+- [Kurokami](https://osu.ppy.sh/users/106822): 1 map
+- [Kurokami](https://osu.ppy.sh/users/226128): 1 map
+- [Kurtisdede](https://osu.ppy.sh/users/13196066): 1 map
+- [Kurumiism](https://osu.ppy.sh/users/22069182): 1 map
+- [KURURUCHI](https://osu.ppy.sh/users/22678242): 1 map
+- [kusano](https://osu.ppy.sh/users/5045434): 1 map
+- [kwk](https://osu.ppy.sh/users/4575948): 1 map
+- [Kyoumo](https://osu.ppy.sh/users/9213381): 1 map
+- [Kyousuke-](https://osu.ppy.sh/users/3889748): 1 map
+- [Kyousuke-](https://osu.ppy.sh/users/4019154): 1 map
+- [Kyrya](https://osu.ppy.sh/users/12459591): 1 map
+- [Kyuukai](https://osu.ppy.sh/users/4266408): 1 map
+- [Landox76](https://osu.ppy.sh/users/15111970): 1 map
+- [Lanturn](https://osu.ppy.sh/users/311550): 1 map
+- [Lastent](https://osu.ppy.sh/users/7210268): 1 map
+- [Latianne](https://osu.ppy.sh/users/11384327): 1 map
+- [LaunchedthousandShip](https://osu.ppy.sh/users/178100): 1 map
+- [Laurier](https://osu.ppy.sh/users/507295): 1 map
+- [Lavender](https://osu.ppy.sh/users/5145051): 1 map
+- [lazysloth900](https://osu.ppy.sh/users/6806503): 1 map
+- [Ldnz](https://osu.ppy.sh/users/5019947): 1 map
+- [Ldnz](https://osu.ppy.sh/users/20695980): 1 map
+- [leimiliya](https://osu.ppy.sh/users/76568): 1 map
+- [LeiN-](https://osu.ppy.sh/users/380415): 1 map
+- [LeiN-](https://osu.ppy.sh/users/1538685): 1 map
+- [LeiN-](https://osu.ppy.sh/users/2107443): 1 map
+- [Len](https://osu.ppy.sh/users/11753012): 1 map
+- [Lena](https://osu.ppy.sh/users/84527): 1 map
+- [Lena](https://osu.ppy.sh/users/190109): 1 map
+- [Leon Brigido](https://osu.ppy.sh/users/16594333): 1 map
+- [leonlin](https://osu.ppy.sh/users/3711356): 1 map
+- [Lerck](https://osu.ppy.sh/users/10450696): 1 map
+- [Level-Up](https://osu.ppy.sh/users/407): 1 map
+- [LGM](https://osu.ppy.sh/users/9507660): 1 map
+- [liaoxingyao](https://osu.ppy.sh/users/3981709): 1 map
+- [Lightin](https://osu.ppy.sh/users/14948456): 1 map
+- [liku](https://osu.ppy.sh/users/12807783): 1 map
+- [LilacCos](https://osu.ppy.sh/users/24781766): 1 map
+- [Lily Bread](https://osu.ppy.sh/users/2325577): 1 map
+- [LimeTwist](https://osu.ppy.sh/users/13666533): 1 map
+- [Line-](https://osu.ppy.sh/users/1888064): 1 map
+- [linedcolt](https://osu.ppy.sh/users/38149975): 1 map
+- [Linlime](https://osu.ppy.sh/users/29521391): 1 map
+- [LittleFox](https://osu.ppy.sh/users/1615184): 1 map
+- [Liyuu](https://osu.ppy.sh/users/19205020): 1 map
+- [Liz7](https://osu.ppy.sh/users/12164489): 1 map
+- [Logicdash](https://osu.ppy.sh/users/7376405): 1 map
+- [Loli-Nico](https://osu.ppy.sh/users/6067390): 1 map
+- [LostF4te](https://osu.ppy.sh/users/29485001): 1 map
+- [Louis Cyphre](https://osu.ppy.sh/users/47842): 1 map
+- [Lovelyn](https://osu.ppy.sh/users/8370443): 1 map
+- [lovhin456](https://osu.ppy.sh/users/586131): 1 map
+- [lugu](https://osu.ppy.sh/users/11626318): 1 map
+- [lulu lemon](https://osu.ppy.sh/users/3187491): 1 map
+- [Lunala](https://osu.ppy.sh/users/9955635): 1 map
+- [LunarFox](https://osu.ppy.sh/users/832362): 1 map
+- [LunarFox](https://osu.ppy.sh/users/3252696): 1 map
+- [LunarFox](https://osu.ppy.sh/users/6920359): 1 map
+- [Luscent](https://osu.ppy.sh/users/3994671): 1 map
+- [lushifer](https://osu.ppy.sh/users/23764328): 1 map
+- [luxoDeh](https://osu.ppy.sh/users/1224465): 1 map
+- [Lyvai](https://osu.ppy.sh/users/6065432): 1 map
+- [Lze](https://osu.ppy.sh/users/7597914): 1 map
+- [MaddaFakka-sama](https://osu.ppy.sh/users/4504199): 1 map
+- [MaddaFakka-sama](https://osu.ppy.sh/users/6258604): 1 map
+- [MaddaFakka-sama](https://osu.ppy.sh/users/7137208): 1 map
+- [Mafiamaster](https://osu.ppy.sh/users/466126): 1 map
+- [Mage](https://osu.ppy.sh/users/5968647): 1 map
+- [maikayuii](https://osu.ppy.sh/users/2291265): 1 map
+- [maikayuii](https://osu.ppy.sh/users/3550729): 1 map
+- [maikayuii](https://osu.ppy.sh/users/8344751): 1 map
+- [MakJang](https://osu.ppy.sh/users/222381): 1 map
+- [Manu028](https://osu.ppy.sh/users/14832855): 1 map
+- [Markden](https://osu.ppy.sh/users/4188624): 1 map
+- [MashaSG](https://osu.ppy.sh/users/7130136): 1 map
+- [Mat](https://osu.ppy.sh/users/7093198): 1 map
+- [Mayflower](https://osu.ppy.sh/users/8286416): 1 map
+- [Mazziv](https://osu.ppy.sh/users/1779680): 1 map
+- [MBomb](https://osu.ppy.sh/users/3973549): 1 map
+- [MeAqua tete](https://osu.ppy.sh/users/8858275): 1 map
+- [MeAqua tete](https://osu.ppy.sh/users/9404646): 1 map
+- [meetmeetdee](https://osu.ppy.sh/users/2719424): 1 map
+- [Meg](https://osu.ppy.sh/users/1126229): 1 map
+- [MegaMK](https://osu.ppy.sh/users/8454773): 1 map
+- [Megarymen](https://osu.ppy.sh/users/4963607): 1 map
+- [MEGAtive](https://osu.ppy.sh/users/7195837): 1 map
+- [Meggumi](https://osu.ppy.sh/users/4319126): 1 map
+- [Megumin914](https://osu.ppy.sh/users/11260017): 1 map
+- [Meguminx_MAS](https://osu.ppy.sh/users/11406987): 1 map
+- [Megurine Luka](https://osu.ppy.sh/users/1815798): 1 map
+- [meiqth](https://osu.ppy.sh/users/10218998): 1 map
+- [meiqth](https://osu.ppy.sh/users/11005307): 1 map
+- [meiqth](https://osu.ppy.sh/users/12487726): 1 map
+- [meiqth](https://osu.ppy.sh/users/13752814): 1 map
+- [meiqth](https://osu.ppy.sh/users/17841784): 1 map
+- [meiqth](https://osu.ppy.sh/users/19569198): 1 map
+- [meiqth](https://osu.ppy.sh/users/20932364): 1 map
+- [meiqth](https://osu.ppy.sh/users/26058793): 1 map
+- [Mejiro Dober](https://osu.ppy.sh/users/2791135): 1 map
+- [Memoriola](https://osu.ppy.sh/users/6856387): 1 map
+- [menphiss](https://osu.ppy.sh/users/4585260): 1 map
+- [menphiss](https://osu.ppy.sh/users/8548846): 1 map
+- [menphiss](https://osu.ppy.sh/users/13488325): 1 map
+- [menphiss](https://osu.ppy.sh/users/20003392): 1 map
+- [Meow Mix](https://osu.ppy.sh/users/3021634): 1 map
+- [merchat7](https://osu.ppy.sh/users/763743): 1 map
+- [merchat7](https://osu.ppy.sh/users/1059187): 1 map
+- [MeWhenYourMom](https://osu.ppy.sh/users/22764473): 1 map
+- [miccoliasms](https://osu.ppy.sh/users/105494): 1 map
+- [Mihyo_San](https://osu.ppy.sh/users/14767969): 1 map
+- [Mikan](https://osu.ppy.sh/users/549569): 1 map
+- [Mikan](https://osu.ppy.sh/users/647766): 1 map
+- [Milk Tee](https://osu.ppy.sh/users/11987104): 1 map
+- [Milk Tee](https://osu.ppy.sh/users/14238097): 1 map
+- [Milk Tee](https://osu.ppy.sh/users/18974182): 1 map
+- [Mimiliaa](https://osu.ppy.sh/users/3695504): 1 map
+- [MiMiTooU](https://osu.ppy.sh/users/17462509): 1 map
+- [MineC24](https://osu.ppy.sh/users/1361885): 1 map
+- [Miniature Lamp](https://osu.ppy.sh/users/9821194): 1 map
+- [Minieh](https://osu.ppy.sh/users/28173261): 1 map
+- [Mintong](https://osu.ppy.sh/users/1640618): 1 map
+- [Mir](https://osu.ppy.sh/users/3265658): 1 map
+- [Mira-san](https://osu.ppy.sh/users/1991589): 1 map
+- [Mismagius](https://osu.ppy.sh/users/5182050): 1 map
+- [Mita](https://osu.ppy.sh/users/7388971): 1 map
+- [Mixagji](https://osu.ppy.sh/users/871641): 1 map
+- [miyagishima](https://osu.ppy.sh/users/21893710): 1 map
+- [Miyuna](https://osu.ppy.sh/users/9244967): 1 map
+- [Mizujin](https://osu.ppy.sh/users/5079282): 1 map
+- [Mizunashi Akari](https://osu.ppy.sh/users/3978334): 1 map
+- [MMBan](https://osu.ppy.sh/users/5780473): 1 map
+- [mmi_](https://osu.ppy.sh/users/5444914): 1 map
+- [Mniam](https://osu.ppy.sh/users/5166056): 1 map
+- [Mocaotic](https://osu.ppy.sh/users/11805265): 1 map
+- [Mocaotic](https://osu.ppy.sh/users/32630379): 1 map
+- [Moete](https://osu.ppy.sh/users/18682614): 1 map
+- [Momizi](https://osu.ppy.sh/users/1990956): 1 map
+- [Mono Kuma](https://osu.ppy.sh/users/2560848): 1 map
+- [Monstrata](https://osu.ppy.sh/users/1541390): 1 map
+- [Monstrata](https://osu.ppy.sh/users/4581715): 1 map
+- [Monstrata](https://osu.ppy.sh/users/7025804): 1 map
+- [moonlightleaf](https://osu.ppy.sh/users/14008994): 1 map
+- [Mordred](https://osu.ppy.sh/users/6295380): 1 map
+- [Moreily](https://osu.ppy.sh/users/32280629): 1 map
+- [Moreon](https://osu.ppy.sh/users/3558406): 1 map
+- [Moreon](https://osu.ppy.sh/users/5393042): 1 map
+- [Moreon](https://osu.ppy.sh/users/7123690): 1 map
+- [Moreon](https://osu.ppy.sh/users/9011751): 1 map
+- [Moreon](https://osu.ppy.sh/users/9481805): 1 map
+- [morijo-](https://osu.ppy.sh/users/1843981): 1 map
+- [Moway](https://osu.ppy.sh/users/1600259): 1 map
+- [Mr HeliX](https://osu.ppy.sh/users/4221626): 1 map
+- [Mr HeliX](https://osu.ppy.sh/users/5412070): 1 map
+- [mrekk](https://osu.ppy.sh/users/6906789): 1 map
+- [MrMenda](https://osu.ppy.sh/users/7684497): 1 map
+- [mrowswares](https://osu.ppy.sh/users/7657761): 1 map
+- [MrSergio](https://osu.ppy.sh/users/9292314): 1 map
+- [MTNTWarz](https://osu.ppy.sh/users/7733917): 1 map
+- [mukotsuu](https://osu.ppy.sh/users/27013885): 1 map
+- [Murasaki Nova](https://osu.ppy.sh/users/5256495): 1 map
+- [Mustaash](https://osu.ppy.sh/users/835808): 1 map
+- [Muya](https://osu.ppy.sh/users/396067): 1 map
+- [Muziyami](https://osu.ppy.sh/users/6403393): 1 map
+- [My Angel Chen](https://osu.ppy.sh/users/14241467): 1 map
+- [My Angel Ina](https://osu.ppy.sh/users/23517155): 1 map
+- [My Angel Inorin](https://osu.ppy.sh/users/18742144): 1 map
+- [My Angel Noah](https://osu.ppy.sh/users/16756763): 1 map
+- [MyAngelKokomi](https://osu.ppy.sh/users/8880797): 1 map
+- [MyAngelMira](https://osu.ppy.sh/users/15787738): 1 map
+- [MyAngelMira](https://osu.ppy.sh/users/19817503): 1 map
+- [MystykAMV](https://osu.ppy.sh/users/541502): 1 map
+- [Mzngo](https://osu.ppy.sh/users/7916800): 1 map
+- [N a s y a](https://osu.ppy.sh/users/1208858): 1 map
+- [N4iveDx](https://osu.ppy.sh/users/13875577): 1 map
+- [N4iveDx](https://osu.ppy.sh/users/20640719): 1 map
+- [Nabooru](https://osu.ppy.sh/users/16330162): 1 map
+- [nai_](https://osu.ppy.sh/users/22177863): 1 map
+- [nai_](https://osu.ppy.sh/users/36210966): 1 map
+- [nai_](https://osu.ppy.sh/users/36941918): 1 map
+- [Naidaaka](https://osu.ppy.sh/users/3525018): 1 map
+- [Naiibe](https://osu.ppy.sh/users/19554046): 1 map
+- [Nakano-](https://osu.ppy.sh/users/10722794): 1 map
+- [Nakata Yuji](https://osu.ppy.sh/users/237017): 1 map
+- [Nakazawa](https://osu.ppy.sh/users/13761859): 1 map
+- [Nana Abe](https://osu.ppy.sh/users/11597152): 1 map
+- [nanonbandusty](https://osu.ppy.sh/users/19030920): 1 map
+- [nanoya](https://osu.ppy.sh/users/4581069): 1 map
+- [Nao Tomori](https://osu.ppy.sh/users/6573664): 1 map
+- [Nardoxyribonucleic](https://osu.ppy.sh/users/1867337): 1 map
+- [NaRiTA TaiShiN](https://osu.ppy.sh/users/234788): 1 map
+- [Nathalia-](https://osu.ppy.sh/users/17627426): 1 map
+- [Nattu](https://osu.ppy.sh/users/16798335): 1 map
+- [Nattu](https://osu.ppy.sh/users/22686604): 1 map
+- [Nattu](https://osu.ppy.sh/users/32507787): 1 map
+- [NaxelCL](https://osu.ppy.sh/users/2056131): 1 map
+- [nayeonie bunny](https://osu.ppy.sh/users/7163621): 1 map
+- [nazenaze](https://osu.ppy.sh/users/56324): 1 map
+- [nebuwua](https://osu.ppy.sh/users/9672727): 1 map
+- [Nekathe](https://osu.ppy.sh/users/15519602): 1 map
+- [neko-nin](https://osu.ppy.sh/users/10119389): 1 map
+- [Nekomata](https://osu.ppy.sh/users/2681999): 1 map
+- [neonat](https://osu.ppy.sh/users/1637930): 1 map
+- [neonat](https://osu.ppy.sh/users/3398835): 1 map
+- [neonat](https://osu.ppy.sh/users/4113919): 1 map
+- [NerO](https://osu.ppy.sh/users/5011049): 1 map
+- [NeverDrift](https://osu.ppy.sh/users/25924318): 1 map
+- [Nevo](https://osu.ppy.sh/users/2339542): 1 map
+- [Nevo](https://osu.ppy.sh/users/7460626): 1 map
+- [Nevo](https://osu.ppy.sh/users/10362272): 1 map
+- [Nevo](https://osu.ppy.sh/users/13943241): 1 map
+- [nevqr](https://osu.ppy.sh/users/10520757): 1 map
+- [nevqr](https://osu.ppy.sh/users/13175102): 1 map
+- [nevqr](https://osu.ppy.sh/users/13264148): 1 map
+- [nevqr](https://osu.ppy.sh/users/15769399): 1 map
+- [Nezu-](https://osu.ppy.sh/users/21963245): 1 map
+- [Nharox](https://osu.ppy.sh/users/15115): 1 map
+- [Nickelony](https://osu.ppy.sh/users/1808116): 1 map
+- [Nicknem_](https://osu.ppy.sh/users/13582598): 1 map
+- [Night Mare](https://osu.ppy.sh/users/6115887): 1 map
+- [Niizuma Yae](https://osu.ppy.sh/users/17865200): 1 map
+- [Niko_Plays](https://osu.ppy.sh/users/8023488): 1 map
+- [ninfia](https://osu.ppy.sh/users/2470818): 1 map
+- [Ninym](https://osu.ppy.sh/users/12924476): 1 map
+- [Nishizumi](https://osu.ppy.sh/users/4866957): 1 map
+- [Nitsches](https://osu.ppy.sh/users/5422003): 1 map
+- [Nlxus](https://osu.ppy.sh/users/16106689): 1 map
+- [Nlxus](https://osu.ppy.sh/users/25980676): 1 map
+- [Noch Einen](https://osu.ppy.sh/users/7850024): 1 map
+- [nollarg](https://osu.ppy.sh/users/290058): 1 map
+- [non-one](https://osu.ppy.sh/users/4231047): 1 map
+- [Nonono Nono](https://osu.ppy.sh/users/10501608): 1 map
+- [Nosuri](https://osu.ppy.sh/users/6221114): 1 map
+- [NOT A WEEB](https://osu.ppy.sh/users/4639477): 1 map
+- [NOT A WEEB](https://osu.ppy.sh/users/12128174): 1 map
+- [Nowaie](https://osu.ppy.sh/users/3823708): 1 map
+- [nowsmart](https://osu.ppy.sh/users/6456439): 1 map
+- [Nozhomi](https://osu.ppy.sh/users/3895545): 1 map
+- [Nozhomi](https://osu.ppy.sh/users/5015049): 1 map
+- [nuclei](https://osu.ppy.sh/users/11160462): 1 map
+- [nuclei](https://osu.ppy.sh/users/13688990): 1 map
+- [Nucoin](https://osu.ppy.sh/users/1089803): 1 map
+- [Nyanaro](https://osu.ppy.sh/users/18292523): 1 map
+- [Nyartin](https://osu.ppy.sh/users/12291981): 1 map
+- [Nyartin](https://osu.ppy.sh/users/15025665): 1 map
+- [Nymph_](https://osu.ppy.sh/users/213675): 1 map
+- [Nymph_](https://osu.ppy.sh/users/318521): 1 map
+- [Nymphe](https://osu.ppy.sh/users/9197580): 1 map
+- [nyu -](https://osu.ppy.sh/users/3550457): 1 map
+- [NyuPenyu](https://osu.ppy.sh/users/12233680): 1 map
+- [Nyxa](https://osu.ppy.sh/users/8070341): 1 map
+- [nyxrti](https://osu.ppy.sh/users/14959496): 1 map
+- [NzArs](https://osu.ppy.sh/users/22659802): 1 map
+- [ocularr](https://osu.ppy.sh/users/8509562): 1 map
+- [Ohai](https://osu.ppy.sh/users/2841738): 1 map
+- [Ohai](https://osu.ppy.sh/users/5153078): 1 map
+- [Ohai](https://osu.ppy.sh/users/6058543): 1 map
+- [Ohai](https://osu.ppy.sh/users/6302248): 1 map
+- [Ohai](https://osu.ppy.sh/users/6766079): 1 map
+- [Ohai](https://osu.ppy.sh/users/7561260): 1 map
+- [Ohai](https://osu.ppy.sh/users/8465294): 1 map
+- [Okoayu](https://osu.ppy.sh/users/10276352): 1 map
+- [Okoratu](https://osu.ppy.sh/users/2840499): 1 map
+- [Okoratu](https://osu.ppy.sh/users/5035932): 1 map
+- [olteR](https://osu.ppy.sh/users/7152332): 1 map
+- [Omar_4252](https://osu.ppy.sh/users/6475822): 1 map
+- [Omekyu](https://osu.ppy.sh/users/13431764): 1 map
+- [OneShotFox](https://osu.ppy.sh/users/10613989): 1 map
+- [OneShotFox](https://osu.ppy.sh/users/10976433): 1 map
+- [OneShotFox](https://osu.ppy.sh/users/15403828): 1 map
+- [Onisakura](https://osu.ppy.sh/users/1880630): 1 map
+- [oo oo](https://osu.ppy.sh/users/425872): 1 map
+- [ooffyy](https://osu.ppy.sh/users/2473265): 1 map
+- [ooffyy](https://osu.ppy.sh/users/13214681): 1 map
+- [Ophthalmologist](https://osu.ppy.sh/users/5133613): 1 map
+- [Opsi](https://osu.ppy.sh/users/8305062): 1 map
+- [Ora](https://osu.ppy.sh/users/4660116): 1 map
+- [Orangeholic](https://osu.ppy.sh/users/4560592): 1 map
+- [orioncomet](https://osu.ppy.sh/users/110155): 1 map
+- [Orkay](https://osu.ppy.sh/users/8007528): 1 map
+- [Orkay](https://osu.ppy.sh/users/13068741): 1 map
+- [Osu Tatakae Ouendan](https://osu.ppy.sh/users/1350701): 1 map
+- [oTwinkle](https://osu.ppy.sh/users/18307598): 1 map
+- [ouranhshc](https://osu.ppy.sh/users/649766): 1 map
+- [ouranhshc](https://osu.ppy.sh/users/1468255): 1 map
+- [ozbert](https://osu.ppy.sh/users/25481349): 1 map
+- [Pairoxd](https://osu.ppy.sh/users/12894465): 1 map
+- [Pakkoo](https://osu.ppy.sh/users/23361135): 1 map
+- [pancakespk](https://osu.ppy.sh/users/15183843): 1 map
+- [PantyDev](https://osu.ppy.sh/users/5182231): 1 map
+- [paperoni17](https://osu.ppy.sh/users/11215209): 1 map
+- [paperoni17](https://osu.ppy.sh/users/15759796): 1 map
+- [Parachor](https://osu.ppy.sh/users/4247722): 1 map
+- [Paradogmatical](https://osu.ppy.sh/users/24966194): 1 map
+- [paranoic](https://osu.ppy.sh/users/10643997): 1 map
+- [Pasi_](https://osu.ppy.sh/users/14213651): 1 map
+- [pastelliano](https://osu.ppy.sh/users/21006271): 1 map
+- [PatZar](https://osu.ppy.sh/users/1396447): 1 map
+- [payney](https://osu.ppy.sh/users/1431051): 1 map
+- [payney](https://osu.ppy.sh/users/8198848): 1 map
+- [payney](https://osu.ppy.sh/users/16743823): 1 map
+- [Peaceful](https://osu.ppy.sh/users/30114023): 1 map
+- [Pepti](https://osu.ppy.sh/users/7787785): 1 map
+- [Pho](https://osu.ppy.sh/users/7918770): 1 map
+- [Pho](https://osu.ppy.sh/users/10332253): 1 map
+- [phoon](https://osu.ppy.sh/users/280463): 1 map
+- [Phten02](https://osu.ppy.sh/users/18230278): 1 map
+- [Phynta](https://osu.ppy.sh/users/4422457): 1 map
+- [Piggy](https://osu.ppy.sh/users/5390121): 1 map
+- [pimpG](https://osu.ppy.sh/users/487883): 1 map
+- [Pink Agate](https://osu.ppy.sh/users/3641133): 1 map
+- [Piscis](https://osu.ppy.sh/users/903117): 1 map
+- [pishifat](https://osu.ppy.sh/users/3177798): 1 map
+- [Pixeltof](https://osu.ppy.sh/users/10696953): 1 map
+- [pizzafart](https://osu.ppy.sh/users/11495339): 1 map
+- [Pjecoo](https://osu.ppy.sh/users/5291045): 1 map
+- [Platnuu](https://osu.ppy.sh/users/7681679): 1 map
+- [plushbun](https://osu.ppy.sh/users/12018868): 1 map
+- [plushbun](https://osu.ppy.sh/users/22025328): 1 map
+- [plushbun](https://osu.ppy.sh/users/28108152): 1 map
+- [Poca](https://osu.ppy.sh/users/21906254): 1 map
+- [pocket-Gao](https://osu.ppy.sh/users/10138695): 1 map
+- [Pokejie](https://osu.ppy.sh/users/7294625): 1 map
+- [Pope Gadget](https://osu.ppy.sh/users/8946085): 1 map
+- [Poptont](https://osu.ppy.sh/users/22199551): 1 map
+- [Pozy](https://osu.ppy.sh/users/8127745): 1 map
+- [PP_Aika](https://osu.ppy.sh/users/9093389): 1 map
+- [Prahosnika](https://osu.ppy.sh/users/6584220): 1 map
+- [Present](https://osu.ppy.sh/users/13804465): 1 map
+- [Prince Benny IV](https://osu.ppy.sh/users/16485293): 1 map
+- [Provoda228](https://osu.ppy.sh/users/16058676): 1 map
+- [Pulse](https://osu.ppy.sh/users/6341751): 1 map
+- [Pururut](https://osu.ppy.sh/users/1480755): 1 map
+- [qinche](https://osu.ppy.sh/users/90330): 1 map
+- [Qnio](https://osu.ppy.sh/users/7033866): 1 map
+- [qoot8123](https://osu.ppy.sh/users/1266303): 1 map
+- [QuadroKiller](https://osu.ppy.sh/users/4146243): 1 map
+- [quantumvortex](https://osu.ppy.sh/users/13132843): 1 map
+- [Quilt](https://osu.ppy.sh/users/878177): 1 map
+- [raccoon waifu](https://osu.ppy.sh/users/30025759): 1 map
+- [Rad-](https://osu.ppy.sh/users/1853777): 1 map
+- [Rad-](https://osu.ppy.sh/users/3002648): 1 map
+- [Rafael Nadal](https://osu.ppy.sh/users/3456229): 1 map
+- [RafuNa](https://osu.ppy.sh/users/11481765): 1 map
+- [RaisTF](https://osu.ppy.sh/users/44074): 1 map
+- [raririn](https://osu.ppy.sh/users/424233): 1 map
+- [Rashod](https://osu.ppy.sh/users/3643699): 1 map
+- [Rashod](https://osu.ppy.sh/users/4191965): 1 map
+- [Ratarok](https://osu.ppy.sh/users/7155890): 1 map
+- [Raytoly](https://osu.ppy.sh/users/3968546): 1 map
+- [Raytoly](https://osu.ppy.sh/users/23155757): 1 map
+- [Razor Sharp](https://osu.ppy.sh/users/2760954): 1 map
+- [Razor Sharp](https://osu.ppy.sh/users/2888808): 1 map
+- [Razor Sharp](https://osu.ppy.sh/users/3225955): 1 map
+- [Razor Sharp](https://osu.ppy.sh/users/3636998): 1 map
+- [Reekpo](https://osu.ppy.sh/users/15904468): 1 map
+- [Reenix](https://osu.ppy.sh/users/20573426): 1 map
+- [Regraz](https://osu.ppy.sh/users/4417625): 1 map
+- [Regraz](https://osu.ppy.sh/users/4996765): 1 map
+- [Rektygon](https://osu.ppy.sh/users/8484892): 1 map
+- [Relae](https://osu.ppy.sh/users/12421640): 1 map
+- [Remilia_CO](https://osu.ppy.sh/users/2879080): 1 map
+- [Rena-chan](https://osu.ppy.sh/users/104668): 1 map
+- [Revia](https://osu.ppy.sh/users/1079625): 1 map
+- [Revolver](https://osu.ppy.sh/users/7225339): 1 map
+- [Revv-](https://osu.ppy.sh/users/8704966): 1 map
+- [Rex1a](https://osu.ppy.sh/users/7280745): 1 map
+- [reychurd](https://osu.ppy.sh/users/11124094): 1 map
+- [Reyi](https://osu.ppy.sh/users/15806513): 1 map
+- [Reyzra](https://osu.ppy.sh/users/1998846): 1 map
+- [Riari](https://osu.ppy.sh/users/4044289): 1 map
+- [Ribet](https://osu.ppy.sh/users/36204971): 1 map
+- [Ricca](https://osu.ppy.sh/users/31967819): 1 map
+- [RiceSS](https://osu.ppy.sh/users/16277321): 1 map
+- [ricetoasty](https://osu.ppy.sh/users/15339833): 1 map
+- [richardfeder](https://osu.ppy.sh/users/427355): 1 map
+- [rinsukir](https://osu.ppy.sh/users/2411326): 1 map
+- [Riot](https://osu.ppy.sh/users/4256461): 1 map
+- [Ririchi](https://osu.ppy.sh/users/9997093): 1 map
+- [Rivals_7](https://osu.ppy.sh/users/6667024): 1 map
+- [Rizen](https://osu.ppy.sh/users/2857130): 1 map
+- [Rizur](https://osu.ppy.sh/users/15100305): 1 map
+- [RLC](https://osu.ppy.sh/users/2251249): 1 map
+- [Roasted Chicken](https://osu.ppy.sh/users/13377652): 1 map
+- [Robeats](https://osu.ppy.sh/users/27394972): 1 map
+- [RobotoRaccoon](https://osu.ppy.sh/users/390003): 1 map
+- [Rocma](https://osu.ppy.sh/users/1459769): 1 map
+- [Rocma](https://osu.ppy.sh/users/4316266): 1 map
+- [Rocma](https://osu.ppy.sh/users/9019507): 1 map
+- [roflninja](https://osu.ppy.sh/users/175263): 1 map
+- [Roger](https://osu.ppy.sh/users/5151647): 1 map
+- [Roger](https://osu.ppy.sh/users/13795552): 1 map
+- [Rorry](https://osu.ppy.sh/users/192145): 1 map
+- [rs_fadeaway](https://osu.ppy.sh/users/2704638): 1 map
+- [rs_fadeaway](https://osu.ppy.sh/users/9182393): 1 map
+- [Rtyzen](https://osu.ppy.sh/users/31948650): 1 map
+- [RuberusuScarlet](https://osu.ppy.sh/users/816662): 1 map
+- [Rugure](https://osu.ppy.sh/users/596458): 1 map
+- [Rugure](https://osu.ppy.sh/users/745275): 1 map
+- [Rumia-](https://osu.ppy.sh/users/2932510): 1 map
+- [Runa](https://osu.ppy.sh/users/4643294): 1 map
+- [Rurikon_](https://osu.ppy.sh/users/28354176): 1 map
+- [Ruubiii](https://osu.ppy.sh/users/16817169): 1 map
+- [Ryafuka](https://osu.ppy.sh/users/172000): 1 map
+- [Ryui](https://osu.ppy.sh/users/1938873): 1 map
+- [Ryuusei Aika](https://osu.ppy.sh/users/3669182): 1 map
+- [Ryuusei Aika](https://osu.ppy.sh/users/11353707): 1 map
+- [Ryuusei Aika](https://osu.ppy.sh/users/13313613): 1 map
+- [Ryuusei Aika](https://osu.ppy.sh/users/16085078): 1 map
+- [Ryuusei Aika](https://osu.ppy.sh/users/17433943): 1 map
+- [Ryxliee](https://osu.ppy.sh/users/11457152): 1 map
+- [S k y y -](https://osu.ppy.sh/users/22597427): 1 map
+- [S o r d a](https://osu.ppy.sh/users/108118): 1 map
+- [SadKangaroo](https://osu.ppy.sh/users/6281): 1 map
+- [saggi](https://osu.ppy.sh/users/4720880): 1 map
+- [saggi](https://osu.ppy.sh/users/6051135): 1 map
+- [saggi](https://osu.ppy.sh/users/6548012): 1 map
+- [Sagu](https://osu.ppy.sh/users/7680319): 1 map
+- [sahuang](https://osu.ppy.sh/users/15458667): 1 map
+- [SAINT LUKI](https://osu.ppy.sh/users/37345531): 1 map
+- [saiyo](https://osu.ppy.sh/users/2709574): 1 map
+- [Sakaue Nachi](https://osu.ppy.sh/users/2775753): 1 map
+- [Saki](https://osu.ppy.sh/users/12338672): 1 map
+- [Sakisagee](https://osu.ppy.sh/users/23297156): 1 map
+- [SakiZ](https://osu.ppy.sh/users/4347191): 1 map
+- [Sakura no Hana](https://osu.ppy.sh/users/5433546): 1 map
+- [Salieri](https://osu.ppy.sh/users/3560258): 1 map
+- [Salieri](https://osu.ppy.sh/users/3784062): 1 map
+- [Salieri](https://osu.ppy.sh/users/11320798): 1 map
+- [samosita](https://osu.ppy.sh/users/6090289): 1 map
+- [Samoyed](https://osu.ppy.sh/users/7503114): 1 map
+- [samuelhklumpers](https://osu.ppy.sh/users/10945523): 1 map
+- [san undertal](https://osu.ppy.sh/users/10153979): 1 map
+- [Sanayui](https://osu.ppy.sh/users/13335632): 1 map
+- [SansanQWQ](https://osu.ppy.sh/users/39529084): 1 map
+- [sanyohchuu](https://osu.ppy.sh/users/37525307): 1 map
+- [Sanzu_Alternate](https://osu.ppy.sh/users/7276846): 1 map
+- [Sartan](https://osu.ppy.sh/users/1981424): 1 map
+- [Sartan](https://osu.ppy.sh/users/2407265): 1 map
+- [Sartan](https://osu.ppy.sh/users/4100941): 1 map
+- [Sartan](https://osu.ppy.sh/users/7106297): 1 map
+- [SatonoDiamond](https://osu.ppy.sh/users/10814653): 1 map
+- [Saturio](https://osu.ppy.sh/users/139269): 1 map
+- [Sayama Kaede](https://osu.ppy.sh/users/32844969): 1 map
+- [sayucat_](https://osu.ppy.sh/users/13780273): 1 map
+- [Sayuka](https://osu.ppy.sh/users/9254536): 1 map
+- [SayuMana](https://osu.ppy.sh/users/9950023): 1 map
+- [SB Rookie](https://osu.ppy.sh/users/13679148): 1 map
+- [Scarsnic](https://osu.ppy.sh/users/2736673): 1 map
+- [Schoki](https://osu.ppy.sh/users/13260523): 1 map
+- [Scorpiour](https://osu.ppy.sh/users/95912): 1 map
+- [Scritshell](https://osu.ppy.sh/users/8183935): 1 map
+- [Search4Meaning](https://osu.ppy.sh/users/11932319): 1 map
+- [Secretpipe](https://osu.ppy.sh/users/2868028): 1 map
+- [seedcrack](https://osu.ppy.sh/users/29735050): 1 map
+- [Seiran-](https://osu.ppy.sh/users/16436669): 1 map
+- [Seiran-](https://osu.ppy.sh/users/31157409): 1 map
+- [Selee](https://osu.ppy.sh/users/175355): 1 map
+- [SellinFuTuRe](https://osu.ppy.sh/users/7679854): 1 map
+- [Senbonzakura](https://osu.ppy.sh/users/2002719): 1 map
+- [Seni](https://osu.ppy.sh/users/10579320): 1 map
+- [Sephibro](https://osu.ppy.sh/users/1907940): 1 map
+- [Setomi](https://osu.ppy.sh/users/2205929): 1 map
+- [Setu](https://osu.ppy.sh/users/11965797): 1 map
+- [Shad0w1and](https://osu.ppy.sh/users/2492781): 1 map
+- [Shad0w1and](https://osu.ppy.sh/users/4247826): 1 map
+- [Shad0w1and](https://osu.ppy.sh/users/4732286): 1 map
+- [Shad0w1and](https://osu.ppy.sh/users/4754585): 1 map
+- [Shad0wStar](https://osu.ppy.sh/users/16012377): 1 map
+- [Shameimaru](https://osu.ppy.sh/users/12765882): 1 map
+- [shankishiro](https://osu.ppy.sh/users/1866926): 1 map
+- [Sharlo](https://osu.ppy.sh/users/1564575): 1 map
+- [sharpay](https://osu.ppy.sh/users/14691508): 1 map
+- [sherrysina](https://osu.ppy.sh/users/26559560): 1 map
+- [ShikiNoHollow](https://osu.ppy.sh/users/172788): 1 map
+- [Shima Rin](https://osu.ppy.sh/users/5349284): 1 map
+- [Shin](https://osu.ppy.sh/users/229): 1 map
+- [Shinki](https://osu.ppy.sh/users/434917): 1 map
+- [Shinx](https://osu.ppy.sh/users/10852203): 1 map
+- [Shinzo-](https://osu.ppy.sh/users/3072980): 1 map
+- [ShiraKai](https://osu.ppy.sh/users/1379576): 1 map
+- [ShiroKitty](https://osu.ppy.sh/users/377452): 1 map
+- [Shoka Shirokane](https://osu.ppy.sh/users/33461938): 1 map
+- [Shru](https://osu.ppy.sh/users/2156370): 1 map
+- [Shunao](https://osu.ppy.sh/users/7375684): 1 map
+- [shuniki](https://osu.ppy.sh/users/4607354): 1 map
+- [Shurelia](https://osu.ppy.sh/users/3224243): 1 map
+- [Sieg](https://osu.ppy.sh/users/1163187): 1 map
+- [Sightread](https://osu.ppy.sh/users/5779941): 1 map
+- [Sightread](https://osu.ppy.sh/users/18607342): 1 map
+- [SilentWuffer](https://osu.ppy.sh/users/12958942): 1 map
+- [silver tail](https://osu.ppy.sh/users/9395167): 1 map
+- [Silverboxer](https://osu.ppy.sh/users/1605867): 1 map
+- [Silverboxer](https://osu.ppy.sh/users/17682644): 1 map
+- [SilverYako](https://osu.ppy.sh/users/15718922): 1 map
+- [Silynn](https://osu.ppy.sh/users/992439): 1 map
+- [Sinch](https://osu.ppy.sh/users/360552): 1 map
+- [sinn](https://osu.ppy.sh/users/9182389): 1 map
+- [SirMirai](https://osu.ppy.sh/users/6104236): 1 map
+- [SirMirai](https://osu.ppy.sh/users/11747713): 1 map
+- [Siroocake](https://osu.ppy.sh/users/36630049): 1 map
+- [Siti](https://osu.ppy.sh/users/37385523): 1 map
+- [sjoy](https://osu.ppy.sh/users/900006): 1 map
+- [sjoy](https://osu.ppy.sh/users/1357912): 1 map
+- [SkinnyJommy](https://osu.ppy.sh/users/4798004): 1 map
+- [Skite59](https://osu.ppy.sh/users/6200099): 1 map
+- [skolodojko](https://osu.ppy.sh/users/12478873): 1 map
+- [Skrowell](https://osu.ppy.sh/users/7629976): 1 map
+- [Skrowell](https://osu.ppy.sh/users/9694263): 1 map
+- [Skrowell](https://osu.ppy.sh/users/9712285): 1 map
+- [Skrowell](https://osu.ppy.sh/users/10038930): 1 map
+- [Skrowell](https://osu.ppy.sh/users/10971401): 1 map
+- [Skrowell](https://osu.ppy.sh/users/11854446): 1 map
+- [Skrowell](https://osu.ppy.sh/users/12189647): 1 map
+- [Skrowell](https://osu.ppy.sh/users/19094096): 1 map
+- [Skrowell](https://osu.ppy.sh/users/19815360): 1 map
+- [Skrowell](https://osu.ppy.sh/users/25387732): 1 map
+- [Skrowell](https://osu.ppy.sh/users/32095903): 1 map
+- [Skull Kid](https://osu.ppy.sh/users/12630336): 1 map
+- [Sky_Demon](https://osu.ppy.sh/users/2753814): 1 map
+- [Slick](https://osu.ppy.sh/users/3805795): 1 map
+- [Slifer](https://osu.ppy.sh/users/15084122): 1 map
+- [Slyme](https://osu.ppy.sh/users/12433422): 1 map
+- [Slyme](https://osu.ppy.sh/users/17758185): 1 map
+- [Smolboi](https://osu.ppy.sh/users/8687159): 1 map
+- [Smoothie World](https://osu.ppy.sh/users/1116995): 1 map
+- [Snaggletooth](https://osu.ppy.sh/users/2231396): 1 map
+- [Snepif](https://osu.ppy.sh/users/407022): 1 map
+- [snow_stargazer](https://osu.ppy.sh/users/34933898): 1 map
+- [snyc](https://osu.ppy.sh/users/17445788): 1 map
+- [Soaprman](https://osu.ppy.sh/users/35199): 1 map
+- [softhusky](https://osu.ppy.sh/users/7417642): 1 map
+- [SOGASOGAMO](https://osu.ppy.sh/users/72591): 1 map
+- [SolarMyMommy](https://osu.ppy.sh/users/12378737): 1 map
+- [Son_66](https://osu.ppy.sh/users/27315846): 1 map
+- [soncak](https://osu.ppy.sh/users/20277778): 1 map
+- [Soraka](https://osu.ppy.sh/users/10113201): 1 map
+- [soulseason](https://osu.ppy.sh/users/8369893): 1 map
+- [SowAA](https://osu.ppy.sh/users/8401548): 1 map
+- [Spaghetti](https://osu.ppy.sh/users/1597611): 1 map
+- [spboxer3](https://osu.ppy.sh/users/430678): 1 map
+- [SpectorDG](https://osu.ppy.sh/users/6855941): 1 map
+- [spookem](https://osu.ppy.sh/users/8346627): 1 map
+- [Spork Lover](https://osu.ppy.sh/users/2533400): 1 map
+- [Spy](https://osu.ppy.sh/users/1332340): 1 map
+- [Spy](https://osu.ppy.sh/users/4861597): 1 map
+- [Spy](https://osu.ppy.sh/users/10472717): 1 map
+- [squirrelpascals](https://osu.ppy.sh/users/6936275): 1 map
+- [Stack](https://osu.ppy.sh/users/8509247): 1 map
+- [STaLeRGooD](https://osu.ppy.sh/users/9820560): 1 map
+- [Star Stream](https://osu.ppy.sh/users/1728844): 1 map
+- [StargazorXz](https://osu.ppy.sh/users/11345814): 1 map
+- [Stefan](https://osu.ppy.sh/users/699741): 1 map
+- [Stefan](https://osu.ppy.sh/users/755705): 1 map
+- [Stelar](https://osu.ppy.sh/users/8779837): 1 map
+- [Stereotype](https://osu.ppy.sh/users/14993772): 1 map
+- [steven1](https://osu.ppy.sh/users/3090416): 1 map
+- [Stixy](https://osu.ppy.sh/users/9328854): 1 map
+- [Stjpa](https://osu.ppy.sh/users/2846949): 1 map
+- [Stompy_](https://osu.ppy.sh/users/6808620): 1 map
+- [stq](https://osu.ppy.sh/users/6662652): 1 map
+- [stq](https://osu.ppy.sh/users/8438674): 1 map
+- [Strategas](https://osu.ppy.sh/users/5182374): 1 map
+- [Strategas](https://osu.ppy.sh/users/8904045): 1 map
+- [Strawberry](https://osu.ppy.sh/users/1070488): 1 map
+- [streeteelf](https://osu.ppy.sh/users/2271556): 1 map
+- [StripedGoose](https://osu.ppy.sh/users/14883110): 1 map
+- [Suissie](https://osu.ppy.sh/users/5507645): 1 map
+- [sullywally](https://osu.ppy.sh/users/3554105): 1 map
+- [Sumeragi Amane](https://osu.ppy.sh/users/295201): 1 map
+- [Sun](https://osu.ppy.sh/users/687070): 1 map
+- [sunui](https://osu.ppy.sh/users/3065571): 1 map
+- [sunui](https://osu.ppy.sh/users/3577226): 1 map
+- [SupaV](https://osu.ppy.sh/users/12430651): 1 map
+- [SupaV](https://osu.ppy.sh/users/12962096): 1 map
+- [SupaV](https://osu.ppy.sh/users/13401416): 1 map
+- [Super Creek](https://osu.ppy.sh/users/3633477): 1 map
+- [SuperDalouBot](https://osu.ppy.sh/users/6330180): 1 map
+- [SurfChu85](https://osu.ppy.sh/users/9331760): 1 map
+- [SurfChu85](https://osu.ppy.sh/users/9919550): 1 map
+- [SurfChu85](https://osu.ppy.sh/users/32464744): 1 map
+- [Surono](https://osu.ppy.sh/users/6015911): 1 map
+- [Sushi](https://osu.ppy.sh/users/136982): 1 map
+- [Syadow-](https://osu.ppy.sh/users/9202744): 1 map
+- [Sylvarus](https://osu.ppy.sh/users/3922920): 1 map
+- [sytho](https://osu.ppy.sh/users/11127298): 1 map
+- [sytho](https://osu.ppy.sh/users/14040540): 1 map
+- [Sytho](https://osu.ppy.sh/users/17421591): 1 map
+- [Szyszqu](https://osu.ppy.sh/users/24193502): 1 map
+- [tadahitotsu](https://osu.ppy.sh/users/6862265): 1 map
+- [Taeyang](https://osu.ppy.sh/users/3059364): 1 map
+- [Taeyang](https://osu.ppy.sh/users/3611401): 1 map
+- [taiko_maniac1811](https://osu.ppy.sh/users/635485): 1 map
+- [Takane](https://osu.ppy.sh/users/37437491): 1 map
+- [TakJun](https://osu.ppy.sh/users/13894647): 1 map
+- [Tales78945](https://osu.ppy.sh/users/9390463): 1 map
+- [Tankuwi](https://osu.ppy.sh/users/12137458): 1 map
+- [Tarrasky](https://osu.ppy.sh/users/5394601): 1 map
+- [Tarrasky](https://osu.ppy.sh/users/6938064): 1 map
+- [Tatan](https://osu.ppy.sh/users/6169483): 1 map
+- [Teara](https://osu.ppy.sh/users/61308): 1 map
+- [temptname](https://osu.ppy.sh/users/33880971): 1 map
+- [temptname](https://osu.ppy.sh/users/38114351): 1 map
+- [termerys](https://osu.ppy.sh/users/251682): 1 map
+- [Teta268](https://osu.ppy.sh/users/104527): 1 map
+- [THE BATH](https://osu.ppy.sh/users/10184587): 1 map
+- [the woke left](https://osu.ppy.sh/users/27122738): 1 map
+- [TheBushy](https://osu.ppy.sh/users/20453998): 1 map
+- [TheNewBungping](https://osu.ppy.sh/users/4614127): 1 map
+- [thepianist](https://osu.ppy.sh/users/20871): 1 map
+- [TheShadowOfDark](https://osu.ppy.sh/users/4178672): 1 map
+- [TheShadowOfDark](https://osu.ppy.sh/users/7162035): 1 map
+- [TheShadowOfDark](https://osu.ppy.sh/users/7720423): 1 map
+- [TheShadowOfDark](https://osu.ppy.sh/users/9206498): 1 map
+- [TheShadowOfDark](https://osu.ppy.sh/users/15984046): 1 map
+- [THORWAVE](https://osu.ppy.sh/users/9486777): 1 map
+- [ThunderBird2678](https://osu.ppy.sh/users/8483169): 1 map
+- [thzz](https://osu.ppy.sh/users/1762437): 1 map
+- [TicClick](https://osu.ppy.sh/users/728076): 1 map
+- [Tidek](https://osu.ppy.sh/users/258289): 1 map
+- [Tidek](https://osu.ppy.sh/users/1361022): 1 map
+- [Tidek](https://osu.ppy.sh/users/6535093): 1 map
+- [tmokb93](https://osu.ppy.sh/users/57676): 1 map
+- [TnCrowSucks](https://osu.ppy.sh/users/20728611): 1 map
+- [To2](https://osu.ppy.sh/users/26683857): 1 map
+- [Tom94](https://osu.ppy.sh/users/797270): 1 map
+- [Tommy Phelps](https://osu.ppy.sh/users/26001562): 1 map
+- [tommy149](https://osu.ppy.sh/users/31271852): 1 map
+- [Tommy315](https://osu.ppy.sh/users/10748631): 1 map
+- [Tonoicutzu](https://osu.ppy.sh/users/571231): 1 map
+- [Tony](https://osu.ppy.sh/users/672972): 1 map
+- [TonyWorep](https://osu.ppy.sh/users/16204122): 1 map
+- [topXD](https://osu.ppy.sh/users/15660985): 1 map
+- [TormentVoid](https://osu.ppy.sh/users/33045001): 1 map
+- [Toruchii](https://osu.ppy.sh/users/7984965): 1 map
+- [ToshinoKyoko](https://osu.ppy.sh/users/17244513): 1 map
+- [Trynna](https://osu.ppy.sh/users/6975286): 1 map
+- [tsubaki131](https://osu.ppy.sh/users/3749666): 1 map
+- [tsubaki131](https://osu.ppy.sh/users/3912234): 1 map
+- [tsubaki131](https://osu.ppy.sh/users/4019797): 1 map
+- [Tsukani](https://osu.ppy.sh/users/8279899): 1 map
+- [Tsukani](https://osu.ppy.sh/users/13351654): 1 map
+- [Tsuki_yura](https://osu.ppy.sh/users/9262355): 1 map
+- [Tsurumaki_](https://osu.ppy.sh/users/19724595): 1 map
+- [Tucho](https://osu.ppy.sh/users/13131791): 1 map
+- [Tur00](https://osu.ppy.sh/users/1747880): 1 map
+- [turtatical](https://osu.ppy.sh/users/9721337): 1 map
+- [tutuhaha](https://osu.ppy.sh/users/8664140): 1 map
+- [Twiggykun](https://osu.ppy.sh/users/14906055): 1 map
+- [Tycani](https://osu.ppy.sh/users/6496950): 1 map
+- [Tycani](https://osu.ppy.sh/users/15949628): 1 map
+- [Typ4](https://osu.ppy.sh/users/12393198): 1 map
+- [uby](https://osu.ppy.sh/users/5215955): 1 map
+- [uby](https://osu.ppy.sh/users/9522967): 1 map
+- [Ucitysm](https://osu.ppy.sh/users/17691376): 1 map
+- [Ucitysm](https://osu.ppy.sh/users/34744443): 1 map
+- [uise](https://osu.ppy.sh/users/37116307): 1 map
+- [UjiMatcha](https://osu.ppy.sh/users/4926291): 1 map
+- [ulko](https://osu.ppy.sh/users/9057823): 1 map
+- [ulko](https://osu.ppy.sh/users/23361435): 1 map
+- [Ulqui](https://osu.ppy.sh/users/14433939): 1 map
+- [Undead Alice](https://osu.ppy.sh/users/4105747): 1 map
+- [UnLock-](https://osu.ppy.sh/users/2565819): 1 map
+- [uone](https://osu.ppy.sh/users/11680357): 1 map
+- [UrbanBeat](https://osu.ppy.sh/users/5302657): 1 map
+- [Urushi38](https://osu.ppy.sh/users/878904): 1 map
+- [Usernametwo](https://osu.ppy.sh/users/2266890): 1 map
+- [Usubiki](https://osu.ppy.sh/users/2052511): 1 map
+- [Usubiki](https://osu.ppy.sh/users/2281719): 1 map
+- [Usubiki](https://osu.ppy.sh/users/2329184): 1 map
+- [Usubiki](https://osu.ppy.sh/users/2583912): 1 map
+- [Usubiki](https://osu.ppy.sh/users/2705430): 1 map
+- [Usubiki](https://osu.ppy.sh/users/3722594): 1 map
+- [Usubiki](https://osu.ppy.sh/users/4196709): 1 map
+- [Usubiki](https://osu.ppy.sh/users/4242157): 1 map
+- [Usubiki](https://osu.ppy.sh/users/4773467): 1 map
+- [Usubiki](https://osu.ppy.sh/users/5146531): 1 map
+- [Usubiki](https://osu.ppy.sh/users/6410878): 1 map
+- [Usubiki](https://osu.ppy.sh/users/7179851): 1 map
+- [Usubiki](https://osu.ppy.sh/users/7184190): 1 map
+- [Usubiki](https://osu.ppy.sh/users/7190228): 1 map
+- [Usubiki](https://osu.ppy.sh/users/7728329): 1 map
+- [Usubiki](https://osu.ppy.sh/users/7886070): 1 map
+- [Usubiki](https://osu.ppy.sh/users/7948627): 1 map
+- [Usubiki](https://osu.ppy.sh/users/8236896): 1 map
+- [Uta](https://osu.ppy.sh/users/3793938): 1 map
+- [Uta](https://osu.ppy.sh/users/5300856): 1 map
+- [val0108](https://osu.ppy.sh/users/131657): 1 map
+- [val0108](https://osu.ppy.sh/users/682758): 1 map
+- [val0108](https://osu.ppy.sh/users/843675): 1 map
+- [Vanya](https://osu.ppy.sh/users/6569983): 1 map
+- [Vanya](https://osu.ppy.sh/users/11619569): 1 map
+- [velamy](https://osu.ppy.sh/users/3521482): 1 map
+- [velamy](https://osu.ppy.sh/users/18739204): 1 map
+- [velamy](https://osu.ppy.sh/users/22803560): 1 map
+- [Vermasium](https://osu.ppy.sh/users/8513384): 1 map
+- [Vert](https://osu.ppy.sh/users/7707188): 1 map
+- [Verti](https://osu.ppy.sh/users/9966768): 1 map
+- [Verti](https://osu.ppy.sh/users/19919247): 1 map
+- [vincerio](https://osu.ppy.sh/users/77839): 1 map
+- [Vincus](https://osu.ppy.sh/users/11625617): 1 map
+- [Vincus](https://osu.ppy.sh/users/18546367): 1 map
+- [VINXIS](https://osu.ppy.sh/users/9629356): 1 map
+- [Violet-Fox](https://osu.ppy.sh/users/5037236): 1 map
+- [virt-](https://osu.ppy.sh/users/12560019): 1 map
+- [VividCycle](https://osu.ppy.sh/users/8580156): 1 map
+- [vocaloid1anime2](https://osu.ppy.sh/users/2981441): 1 map
+- [Voiga](https://osu.ppy.sh/users/9856885): 1 map
+- [Voiga](https://osu.ppy.sh/users/11465138): 1 map
+- [Volta](https://osu.ppy.sh/users/4371628): 1 map
+- [Vortex-](https://osu.ppy.sh/users/1647546): 1 map
+- [Vovan](https://osu.ppy.sh/users/4147680): 1 map
+- [Voyen](https://osu.ppy.sh/users/2920725): 1 map
+- [VukVuj](https://osu.ppy.sh/users/13821440): 1 map
+- [Vulkin](https://osu.ppy.sh/users/136806): 1 map
+- [Wachininko](https://osu.ppy.sh/users/9091131): 1 map
+- [waidabu](https://osu.ppy.sh/users/30951432): 1 map
+- [wakaba](https://osu.ppy.sh/users/4657414): 1 map
+- [walmart5193](https://osu.ppy.sh/users/15270411): 1 map
+- [walmart5193](https://osu.ppy.sh/users/16468962): 1 map
+- [wangwangg](https://osu.ppy.sh/users/6416920): 1 map
+- [Wanijimaru](https://osu.ppy.sh/users/13613362): 1 map
+- [Wanijimaru](https://osu.ppy.sh/users/21497069): 1 map
+- [wcx19911123](https://osu.ppy.sh/users/470328): 1 map
+- [wee](https://osu.ppy.sh/users/24533726): 1 map
+- [Weegle](https://osu.ppy.sh/users/4534639): 1 map
+- [wellQX](https://osu.ppy.sh/users/33890094): 1 map
+- [wendao](https://osu.ppy.sh/users/2770422): 1 map
+- [Weoweet](https://osu.ppy.sh/users/15929508): 1 map
+- [WhiteFo](https://osu.ppy.sh/users/3933391): 1 map
+- [Whithard](https://osu.ppy.sh/users/20252460): 1 map
+- [WildCry](https://osu.ppy.sh/users/4369291): 1 map
+- [Wisoven](https://osu.ppy.sh/users/33072752): 1 map
+- [Wispy](https://osu.ppy.sh/users/13097638): 1 map
+- [wiwit](https://osu.ppy.sh/users/27250212): 1 map
+- [wmfchris](https://osu.ppy.sh/users/123184): 1 map
+- [Wolftyui](https://osu.ppy.sh/users/15051512): 1 map
+- [wowaka](https://osu.ppy.sh/users/12981253): 1 map
+- [Wreath](https://osu.ppy.sh/users/926799): 1 map
+- [X Light](https://osu.ppy.sh/users/2206453): 1 map
+- [xArief](https://osu.ppy.sh/users/12694468): 1 map
+- [Xay](https://osu.ppy.sh/users/2024727): 1 map
+- [Xearo](https://osu.ppy.sh/users/4644931): 1 map
+- [XenjeS](https://osu.ppy.sh/users/11510199): 1 map
+- [xGeno](https://osu.ppy.sh/users/8219167): 1 map
+- [xLolicore-](https://osu.ppy.sh/users/2796055): 1 map
+- [xLolicore-](https://osu.ppy.sh/users/4502797): 1 map
+- [Xnery](https://osu.ppy.sh/users/6656684): 1 map
+- [xpokn](https://osu.ppy.sh/users/6712725): 1 map
+- [xsie](https://osu.ppy.sh/users/12098479): 1 map
+- [Xytox](https://osu.ppy.sh/users/2229274): 1 map
+- [Y9shi](https://osu.ppy.sh/users/6499896): 1 map
+- [Y9shi](https://osu.ppy.sh/users/15054306): 1 map
+- [Y9shi](https://osu.ppy.sh/users/18830222): 1 map
+- [Yahuri](https://osu.ppy.sh/users/10209520): 1 map
+- [Yamicchi](https://osu.ppy.sh/users/4221806): 1 map
+- [Yasaija 714](https://osu.ppy.sh/users/1328523): 1 map
+- [Yasuho](https://osu.ppy.sh/users/10624751): 1 map
+- [YeLing](https://osu.ppy.sh/users/10040597): 1 map
+- [yellEx](https://osu.ppy.sh/users/8195584): 1 map
+- [yestalgia](https://osu.ppy.sh/users/17832706): 1 map
+- [yf_bmp](https://osu.ppy.sh/users/2555102): 1 map
+- [yf_bmp](https://osu.ppy.sh/users/6103754): 1 map
+- [yf_bmp](https://osu.ppy.sh/users/16227180): 1 map
+- [YGOkid8](https://osu.ppy.sh/users/11410604): 1 map
+- [Yoari](https://osu.ppy.sh/users/4445283): 1 map
+- [Yoges](https://osu.ppy.sh/users/924016): 1 map
+- [Yogurtt](https://osu.ppy.sh/users/4017263): 1 map
+- [Yogurtt](https://osu.ppy.sh/users/6118714): 1 map
+- [Yogurtt](https://osu.ppy.sh/users/13422725): 1 map
+- [yopohapan](https://osu.ppy.sh/users/2329572): 1 map
+- [Yorita Yoshino](https://osu.ppy.sh/users/5104320): 1 map
+- [YoungTian](https://osu.ppy.sh/users/29250968): 1 map
+- [Your Good Self](https://osu.ppy.sh/users/1653858): 1 map
+- [yShadowXOP_](https://osu.ppy.sh/users/7227109): 1 map
+- [Yue Cat](https://osu.ppy.sh/users/12936947): 1 map
+- [Yuemiao](https://osu.ppy.sh/users/10825359): 1 map
+- [Yui Funami](https://osu.ppy.sh/users/13582258): 1 map
+- [Yuiesta](https://osu.ppy.sh/users/15017771): 1 map
+- [yukikazasama](https://osu.ppy.sh/users/27401156): 1 map
+- [YunoFanatic](https://osu.ppy.sh/users/2210715): 1 map
+- [Yunomi](https://osu.ppy.sh/users/4369739): 1 map
+- [Yurizono Seia-](https://osu.ppy.sh/users/37744515): 1 map
+- [Yururu](https://osu.ppy.sh/users/4771971): 1 map
+- [Yusomi](https://osu.ppy.sh/users/5189175): 1 map
+- [Yuuma](https://osu.ppy.sh/users/8017335): 1 map
+- [Yuutosan](https://osu.ppy.sh/users/2116936): 1 map
+- [yyyyyyyyyyypetu](https://osu.ppy.sh/users/3773277): 1 map
+- [yyyyyyyyyyypetu](https://osu.ppy.sh/users/6300185): 1 map
+- [yyyyyyyyyyypetu](https://osu.ppy.sh/users/7364981): 1 map
+- [yyyyyyyyyyypetu](https://osu.ppy.sh/users/34157589): 1 map
+- [z1085684963](https://osu.ppy.sh/users/16386061): 1 map
+- [Z419](https://osu.ppy.sh/users/11293254): 1 map
+- [Zallius](https://osu.ppy.sh/users/55): 1 map
+- [Zapy](https://osu.ppy.sh/users/1961512): 1 map
+- [Zei-](https://osu.ppy.sh/users/1530308): 1 map
+- [Zentoru](https://osu.ppy.sh/users/11890089): 1 map
+- [zero2snow](https://osu.ppy.sh/users/7751516): 1 map
+- [zev](https://osu.ppy.sh/users/7089648): 1 map
+- [zhuizhui](https://osu.ppy.sh/users/8780504): 1 map
+- [Ziny](https://osu.ppy.sh/users/9824686): 1 map
+- [Zixooo](https://osu.ppy.sh/users/10192151): 1 map
+- [zkane2](https://osu.ppy.sh/users/6359835): 1 map
+- [ZLOdeuka-](https://osu.ppy.sh/users/7477246): 1 map
+- [Znow](https://osu.ppy.sh/users/27484367): 1 map
+- [Zoe](https://osu.ppy.sh/users/894101): 1 map
+- [Zweib](https://osu.ppy.sh/users/1202781): 1 map
+- [ZZHBOY](https://osu.ppy.sh/users/3725301): 1 map
+
+Counts refer to parsed beatmap difficulty files. Profile links come from the
+corresponding osu! beatmap metadata.
+

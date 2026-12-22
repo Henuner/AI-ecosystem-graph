@@ -3,7 +3,7 @@ from __future__ import annotations
 import hashlib
 import math
 import statistics
-from collections import Counter, defaultdict
+from collections import Counter, defaultdict, deque
 from datetime import datetime, timezone
 from pathlib import Path
 from sqlalchemy import delete, select
@@ -81,6 +81,44 @@ def import_snapshot(session: Session, source: Path, verify_files: bool = True):
 
 def load_data(session: Session):
     return list(session.scalars(select(Entity))), list(session.scalars(select(Relation)))
+
+
+def incident_index(relations):
+    index = defaultdict(list)
+    for r in relations:
+        index[r.source_id].append(r)
+        index[r.target_id].append(r)
+    return index
+
+
+def path_data(session, start, end, include_reference=False):
+    entities, relations = load_data(session)
+    lookup = {e.id:e for e in entities}
+    if start not in lookup or end not in lookup:
+        raise KeyError('Unknown endpoint')
+    index = incident_index(relations)
+    queue = deque([start])
+    previous = {start: None}
+    while queue and end not in previous:
+        current = queue.popleft()
+        for r in sorted(index[current], key=lambda x:(x.role=='reference', x.id)):
+            if r.review_status!='reviewed' or (r.role=='reference' and not include_reference):
+                continue
+            other = r.target_id if current == r.source_id else r.source_id
+            if other not in previous:
+                previous[other] = (current, r)
+                queue.append(other)
+    nodes, edges = [], []
+    if end in previous:
+        node = end
+        while True:
+            nodes.append(entity_dict(lookup[node],index[node]))
+            if node == start:
+                break
+            node, edge = previous[node]
+            edges.append(relation_dict(edge))
+    return dict(nodes=nodes[::-1], edges=edges[::-1], found=bool(nodes),
+                total_nodes=len(nodes), truncated=False, limit=len(nodes), center_id=start)
 
 
 def relation_dict(r: Relation):
@@ -291,7 +329,8 @@ def _stars_summary(rho: float | None, p_val: float | None, quadrant_counts: dict
         trend = 'Stars 与有效支撑规模未呈现正相关，需关注高支撑低 Star 的隐形基础设施'
     hidden = quadrant_counts.get('hidden_gem', 0)
     star_heavy = quadrant_counts.get('star_heavy', 0)
-    p_text = f'（Spearman ρ={rho:.3f}, p={p_val:.3f}）' if p_val is not None else f'（Spearman ρ={rho:.3f}）'
+    significance = '' if p_val is None else (', p < 0.001' if p_val < .001 else f', p={p_val:.3f}')
+    p_text = f'（Spearman ρ={rho:.3f}{significance}）'
     return f'{trend}{p_text}；其中识别出 {hidden} 个低 Star 高支撑仓库与 {star_heavy} 个高 Star 低支撑仓库。'
 
 
@@ -303,10 +342,11 @@ def analysis_data(session: Session, include_reference: bool = False, dedup_by_or
     active_roles = SUPPORT_ROLES | {'reference'} if include_reference else SUPPORT_ROLES
 
     rows = []
+    index = incident_index(relations)
     for e in entities:
         if e.kind != 'repository':
             continue
-        repo_rels = [r for r in relations if r.target_id == e.id and r.review_status == 'reviewed']
+        repo_rels = [r for r in index[e.id] if r.target_id == e.id and r.review_status == 'reviewed']
         sources = {r.source_id for r in repo_rels if r.role in SUPPORT_ROLES}
         active_sources = {r.source_id for r in repo_rels if r.role in active_roles}
         references = {r.source_id for r in repo_rels if r.role == 'reference'}
@@ -319,7 +359,7 @@ def analysis_data(session: Session, include_reference: bool = False, dedup_by_or
         task_counter = Counter(lookup[s].task or '未标注' for s in active_sources)
         role_counter = Counter(r.role for r in repo_rels)
         rows.append({
-            **entity_dict(e, relations),
+            **entity_dict(e, index[e.id]),
             'model_count': sum(lookup[s].kind == 'model' for s in active_sources),
             'dataset_count': sum(lookup[s].kind == 'dataset' for s in active_sources),
             'reference_count': len(references),
@@ -331,7 +371,7 @@ def analysis_data(session: Session, include_reference: bool = False, dedup_by_or
                 role: role_counter.get(role, 0)
                 for role in ('implementation', 'training_tool', 'evaluation_tool', 'reference')
             },
-            'maintenance_status': _maintenance_status(e.meta, ref_dt),
+            'maintenance_status': _maintenance_status(e.meta, _parse_iso_dt(e.meta.get('observed_at')) or ref_dt),
         })
 
     with_stars = [
@@ -344,6 +384,7 @@ def analysis_data(session: Session, include_reference: bool = False, dedup_by_or
         median_support = raw_median_support if raw_median_support > 0 else 1.0
     else:
         median_stars = 0.0
+        raw_median_support = 0.0
         median_support = 1.0
 
     quadrant_counts = Counter()
@@ -388,11 +429,13 @@ def analysis_data(session: Session, include_reference: bool = False, dedup_by_or
             'spearman_p': spearman_p,
             'log_pearson_r': log_pearson_r,
             'median_stars': median_stars,
-            'median_support': median_support,
+            'median_support': raw_median_support,
+            'support_threshold': median_support,
             'quadrant_counts': dict(quadrant_counts),
             'summary': _stars_summary(spearman_rho, spearman_p, dict(quadrant_counts), len(with_stars)),
         },
         'options': {'include_reference': include_reference, 'dedup_by_org': dedup_by_org},
-        'sample_note': '小样本分析 · 仅统计本次采集并已核验的公开关联，不能代表全站依赖或因果关系。',
-        'support_definition': '实现、训练、评估关系下的不同资源数；同一资源多个角色只计一次，一般参考单列。',
+        'sample_note': '统计限于样本内已通过的公开关联。未匹配仓库和待复核项不计入排名，结果不代表全站依赖或因果关系。',
+        'support_definition': ('实现、训练、评估' + ('及一般参考' if include_reference else '')
+                               + '关系下的不同' + ('发布者' if dedup_by_org else '资源') + '数量，同一对象只统计一次。'),
     }

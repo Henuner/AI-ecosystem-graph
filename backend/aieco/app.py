@@ -5,7 +5,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import select
 from .database import ROOT, Entity, Evidence, Relation, Snapshot, make_engine, session_factory
 from .service import (ALL_KINDS, ALL_ROLES, analysis_data, entity_dict, filtered_entities,
-                      graph_data, load_data, relation_dict, snapshot_summary)
+                      graph_data, path_data, load_data, relation_dict, snapshot_summary)
 
 
 def create_app(database_url: str | None = None):
@@ -63,6 +63,14 @@ def create_app(database_url: str | None = None):
                 neighbor = r.target_id if r.source_id == entity_id else r.source_id
                 result.append({**relation_dict(r), 'neighbor': entity_dict(lookup[neighbor], relations)})
             return {'items': result, 'total': len(result), 'review_status': review_status}
+
+    @application.get('/api/path')
+    def shortest_path(start: str, end: str, include_reference: bool = False):
+        with factory() as session:
+            try:
+                return path_data(session, start, end, include_reference)
+            except KeyError:
+                raise HTTPException(404, '未找到路径端点')
 
     @application.get('/api/graph')
     def graph(center_id: str | None = None, role: str | None = None, kind: str | None = None,

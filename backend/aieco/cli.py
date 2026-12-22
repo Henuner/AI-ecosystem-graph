@@ -9,8 +9,8 @@ def main():
     parser = argparse.ArgumentParser(description='AI 生态图谱离线数据工具')
     sub = parser.add_subparsers(dest='command', required=True)
 
-    init = sub.add_parser('init', help='验证并导入全量已核验样本（可用 --snapshot 指定其他快照）')
-    init.add_argument('--snapshot', type=Path, default=ROOT / 'data/full.reviewed.snapshot.json')
+    init = sub.add_parser('init', help='验证并导入结题快照，区分已通过与待复核（可用 --snapshot 指定其他快照）')
+    init.add_argument('--snapshot', type=Path, default=ROOT / 'data/course.snapshot.json')
 
     collect = sub.add_parser('collect', help='联网采集新候选快照；不覆盖演示数据库')
     collect.add_argument('--seeds', type=Path, default=ROOT / 'data/seeds.json')

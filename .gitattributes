@@ -1,2 +1,3 @@
 data/raw/** -text
+data/course.snapshot.json -text
 data/review/*.csv -text
