@@ -148,6 +148,25 @@ const server=spawn(path.join(root,'.venv','Scripts','python.exe'),['-m','uvicorn
   assert.equal(await p.locator('.inspector-card').count(),0);
   await p.keyboard.press('Escape');
   await p.locator('.inspector-card').waitFor();
+  await p.getByRole('link',{name:'资源对比',exact:true}).click();
+  await p.locator('.comparison-list tbody tr').first().waitFor();
+  assert.equal(await p.locator('.comparison-list tbody tr').count(),3);
+  await shot('compare');
+  await p.locator('.edge-proof').first().click();
+  await p.locator('dialog[open] .evidence-method').waitFor();await p.keyboard.press('Escape');
+  await p.locator('.proof-dialog').waitFor({state:'detached'});
+  const [file]=await Promise.all([p.waitForEvent('download'),p.getByText('导出全部对比',{exact:true}).click()]);
+  const payload=JSON.parse(require('node:fs').readFileSync(await file.path(),'utf8'));
+  assert.equal(payload.shared,3);assert.equal(payload.neighbors.length,74);
+  assert.equal(payload.jaccard,3/74);
+  await p.getByRole('button',{name:'更换右侧资源'}).click();
+  await p.getByLabel('右侧资源',{exact:true}).fill('vllm-project/vllm');
+  await p.locator('#compare-b-options button').first().click();
+  await p.locator('.comparison-list tbody tr').first().waitFor();
+  await p.getByText('包含一般参考',{exact:true}).click();
+  await p.locator('.compare-tabs button').last().click();
+  const n=await p.locator('.comparison-list tbody tr').count();
+  assert(n>=74);
   await p.getByRole('link',{name:'资源目录',exact:true}).click();
   await p.getByLabel('搜索资源目录').fill('BAAI/bge-m3');
   await p.locator('.directory[aria-busy=false]').waitFor();
@@ -156,7 +175,7 @@ const server=spawn(path.join(root,'.venv','Scripts','python.exe'),['-m','uvicorn
   assert.equal(await p.getByLabel('搜索资源目录').inputValue(),'BAAI/bge-m3');
   for(const [name,route,locator] of [
     ['catalog','/resources','.directory td'],['detail','/entities/model-bge-m3','.relations-table td'],
-    ['analysis','/analysis','.analysis-table td'],
+    ['analysis','/analysis','.analysis-table td'],['compare','/compare','.comparison-list td'],
     ['lab','/research?tab=ablation','.lab-stats'],['network','/research?tab=network','.lab-page td']
   ]){
    await p.setViewportSize({width:390,height:844});await p.goto(url+route);

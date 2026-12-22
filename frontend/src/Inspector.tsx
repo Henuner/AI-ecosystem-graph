@@ -1,6 +1,6 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {Link} from 'react-router-dom';
-import {ArrowRight,ArrowUpRight,ChevronRight,Code2,ExternalLink,FileText,Info,Network,X,Search,PanelRight,ArrowLeft} from 'lucide-react';
+import {ArrowRight,ArrowUpRight,ChevronRight,Code2,ExternalLink,FileText,Info,Network,X,Columns2,Search,PanelRight,ArrowLeft} from 'lucide-react';
 import {useApi} from './api';
 import {date,number,roleLabels,roleName} from './types';
 import type {Entity,EvidenceData,GraphData,Relation} from './types';
@@ -19,7 +19,7 @@ export function NodeInspector({entity,graph,onClose,onNode,onEvidence,onFocus,on
  </div>
  {entity.description&&<p className="entity-description">{entity.description}</p>}
  <div className="metadata-grid"><span>发布者<strong>{entity.namespace}</strong></span><span>{entity.kind==='repository'?'Stars':'任务类型'}<strong>{entity.kind==='repository'?number(entity.metadata.stars):taskName(entity.task)}</strong></span></div>
- <div className="node-actions"><Link className="button primary" to={`/entities/${entity.id}`}>完整详情<ArrowUpRight size={15}/></Link>{entity.id!==graph.center_id?<button className="button" onClick={onFocus}><Network size={15}/>设为中心</button>:null}{onExpand&&<button className={`button full-span ${isExpanded?'is-expanded':''}`} onClick={onExpand} disabled={isExpanded}>{isExpanded?'已展开此节点邻居':'展开关联邻居（二跳）'}</button>}</div>
+ <div className="node-actions"><Link className="button primary" to={`/entities/${entity.id}`}>完整详情<ArrowUpRight size={15}/></Link>{entity.id!==graph.center_id?<button className="button" onClick={onFocus}><Network size={15}/>设为中心</button>:<Link className="button" to={`/compare?a=${entity.id}`}><Columns2 size={15}/>对比资源</Link>}{onExpand&&<button className={`button full-span ${isExpanded?'is-expanded':''}`} onClick={onExpand} disabled={isExpanded}>{isExpanded?'已展开此节点邻居':'展开关联邻居（二跳）'}</button>}</div>
  <div className="panel-section-title">关联资源<span>{grouped.size} 个 · {incident.length} 条关系</span></div>
  {grouped.size>8&&<div className="inline-search compact"><Search size={14}/><input type="search" value={term} onChange={e=>setTerm(e.target.value)} placeholder="筛选关联资源" aria-label="筛选关联资源"/></div>}
  {term&&![...grouped.keys()].some(id=>lookup.get(id)!.external_id.toLowerCase().includes(term.toLowerCase()))&&<p className="no-hits">没有匹配的关联资源</p>}
