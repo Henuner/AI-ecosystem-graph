@@ -1,0 +1,2955 @@
+{
+  "protocol": "5bda5f16e6f66fed3e3332895d5bab175d51b0e3fef0d899c66cfa69e4100c83",
+  "groups": {
+    "F00": {
+      "usage": {
+        "model": "deepseek-flash",
+        "first_request": "2026-12-22T02:50:58.061936+00:00",
+        "last_request": "2026-12-22T02:51:16.310788+00:00",
+        "served_models": [
+          "deepseek-flash"
+        ],
+        "requests": 140,
+        "valid": 140,
+        "complete": true,
+        "usage": {
+          "prompt_tokens": 33042,
+          "completion_tokens": 1260,
+          "total_tokens": 34302,
+          "cached_tokens": 512
+        },
+        "missing_usage": 0,
+        "estimate": {
+          "currency": "CNY",
+          "low": 0.03758,
+          "high": 0.07516
+        },
+        "elapsed_s": 18.568,
+        "errors": {},
+        "signature": "3fbe967878dcd6048056fa89813a5e2a02bddae92381b4457461ac7937233aff"
+      },
+      "votes": {
+        "candidate-b89b4ea4756d": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-a2317da02f15": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-50cf1d8de8c5": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-106b0ffae905": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-8b3f45e08e47": {
+          "label": "reference",
+          "direct": false
+        },
+        "candidate-7c16d80ba375": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-4297657f7012": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-6eca3de90cdb": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-7e16da39222d": {
+          "label": "evaluation_tool",
+          "direct": true
+        },
+        "candidate-45da1d1e0c6c": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-1950894f1153": {
+          "label": "reference",
+          "direct": false
+        },
+        "candidate-5b8a80fe646a": {
+          "label": "evaluation_tool",
+          "direct": true
+        },
+        "candidate-14b1ec3c2dd2": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-e733571e0168": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-96dbdc024865": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-049e153905fe": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-b1b99c12e0a2": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-038535479c4e": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-b25554b5c9a1": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-d22ff6bac693": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-03c10c434f8a": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-c883e6ea8cc6": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-dc559e7acb0e": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-a37b8b1cb972": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-640eaab0b1cf": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-2a5a0ebb3d6a": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-9acb9fc67969": {
+          "label": "evaluation_tool",
+          "direct": true
+        },
+        "candidate-54014ce987aa": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-731c4514e01a": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-eb0a259ca001": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-aece157bb01e": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-ea2a387a7aff": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-28b91313ebf8": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-b4db5d7e2408": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-ba7ffdaee059": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-416954e41205": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-620a47abd48b": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-f93e7ff4eaed": {
+          "label": "reference",
+          "direct": false
+        },
+        "candidate-8e7f88e62556": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-695a708e9046": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-8966fdc493ea": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-c901cd82f49b": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-6393058a1c22": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-1f29b50d5381": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-fbf7fc9e5581": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-029dccb50797": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-5975ec6641c0": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-488d78d2ef51": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-0cfa9ec512bf": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-5a5cde46f0ce": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-80c45aeb3f76": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-415ad2fc160a": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-ca60ee905a90": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-19f9ef576078": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-5c101f477986": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-81e56293ef4f": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-4745e17fc055": {
+          "label": "reference",
+          "direct": false
+        },
+        "candidate-a5ebe9cb5f0b": {
+          "label": "evaluation_tool",
+          "direct": true
+        },
+        "candidate-51db2b910e96": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-ad5c4587292d": {
+          "label": "reference",
+          "direct": false
+        },
+        "candidate-1a5ffca1134d": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-2a99916d3399": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-921f30857a5b": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-f8075b4889fc": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-f9aec3e2b087": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-08025f198834": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-613a279b9e4d": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-270fc7b93bf7": {
+          "label": "reference",
+          "direct": false
+        },
+        "candidate-335a97e9a51e": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-8a2c2f04b861": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-d9264475131e": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-a5f9cdc72afb": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-4087ee9eb493": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-e6c30f326b95": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-20709e5a8861": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-2a63019282dd": {
+          "label": "evaluation_tool",
+          "direct": true
+        },
+        "candidate-abab2a2492ca": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-452a5d52754f": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-7b3e889b40ba": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-89c2b239feee": {
+          "label": "evaluation_tool",
+          "direct": true
+        },
+        "candidate-96d9106de18f": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-f8495bd02477": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-152c7be374ed": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-de1bb95f9ce2": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-9b47e9682f30": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-52c5f49d0021": {
+          "label": "reference",
+          "direct": false
+        },
+        "candidate-0112e1bde5b4": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-f7d4b5f4d21d": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-74bee85f1f28": {
+          "label": "reference",
+          "direct": false
+        },
+        "candidate-6a34e98a592b": {
+          "label": "evaluation_tool",
+          "direct": true
+        },
+        "candidate-20793b92eeab": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-32062dfad0ca": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-276d0537a0d0": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-a1704bb61a2c": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-7920314c9cf2": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-2f04552d7a93": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-03bd19088416": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-51a67c9a9565": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-99473541e164": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-5fb161e0f09c": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-3cf06c5df668": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-55d5da764882": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-6251c77c0fdb": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-a7cd75da111f": {
+          "label": "evaluation_tool",
+          "direct": true
+        },
+        "candidate-2b3ae1733c1e": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-664a4efd8afa": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-fbacf0885128": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-48d5e1c28c52": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-6477e6628290": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-0501ea94194e": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-37cf2eaf03b8": {
+          "label": "implementation",
+          "direct": false
+        },
+        "candidate-63247337c3e0": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-6802954b734f": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-43335ed967bc": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-a777335c8e1b": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-5b3efdfe9574": {
+          "label": "reference",
+          "direct": false
+        },
+        "candidate-0fcd829c402b": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-a42fabbfcc19": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-5489ada160d5": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-8c6ddb49e6ca": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-646acfb8b505": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-6aec1e4caff8": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-2ba1005391a1": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-d50241f00aa4": {
+          "label": "reference",
+          "direct": false
+        },
+        "candidate-ea2fa60f0336": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-0b9c288725f3": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-141dda5b3eab": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-a58c3606a4aa": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-a463970db79c": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-4f968d10ec66": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-e38b9743f11b": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-8b1e052821e2": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-907fa1fcd287": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-403310e49583": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-38b6c3c2216e": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-2d99e21ce1c7": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-6d5841065c28": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-0028146cf0e1": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-eb47a4309cb2": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-d5f3a9cf4001": {
+          "label": "reference",
+          "direct": false
+        }
+      }
+    },
+    "F01": {
+      "usage": {
+        "model": "deepseek-flash",
+        "first_request": "2026-12-22T02:50:58.061936+00:00",
+        "last_request": "2026-12-22T02:51:22.100936+00:00",
+        "served_models": [
+          "deepseek-flash"
+        ],
+        "requests": 140,
+        "valid": 140,
+        "complete": true,
+        "usage": {
+          "prompt_tokens": 72216,
+          "completion_tokens": 1260,
+          "total_tokens": 73476,
+          "cached_tokens": 22144
+        },
+        "missing_usage": 0,
+        "estimate": {
+          "currency": "CNY",
+          "low": 0.055555,
+          "high": 0.11111
+        },
+        "elapsed_s": 24.369,
+        "errors": {},
+        "signature": "0880bf888907779f4670f0f0eaf1a951cf9b522f4162e07edc6542e51156034c"
+      },
+      "votes": {
+        "candidate-b89b4ea4756d": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-a2317da02f15": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-50cf1d8de8c5": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-106b0ffae905": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-8b3f45e08e47": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-7c16d80ba375": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-4297657f7012": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-6eca3de90cdb": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-7e16da39222d": {
+          "label": "none",
+          "direct": false
+        },
+        "candidate-45da1d1e0c6c": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-1950894f1153": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-5b8a80fe646a": {
+          "label": "evaluation_tool",
+          "direct": true
+        },
+        "candidate-14b1ec3c2dd2": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-e733571e0168": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-96dbdc024865": {
+          "label": "reference",
+          "direct": false
+        },
+        "candidate-049e153905fe": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-b1b99c12e0a2": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-038535479c4e": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-b25554b5c9a1": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-d22ff6bac693": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-03c10c434f8a": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-c883e6ea8cc6": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-dc559e7acb0e": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-a37b8b1cb972": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-640eaab0b1cf": {
+          "label": "reference",
+          "direct": false
+        },
+        "candidate-2a5a0ebb3d6a": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-9acb9fc67969": {
+          "label": "evaluation_tool",
+          "direct": true
+        },
+        "candidate-54014ce987aa": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-731c4514e01a": {
+          "label": "reference",
+          "direct": false
+        },
+        "candidate-eb0a259ca001": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-aece157bb01e": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-ea2a387a7aff": {
+          "label": "reference",
+          "direct": false
+        },
+        "candidate-28b91313ebf8": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-b4db5d7e2408": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-ba7ffdaee059": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-416954e41205": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-620a47abd48b": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-f93e7ff4eaed": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-8e7f88e62556": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-695a708e9046": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-8966fdc493ea": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-c901cd82f49b": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-6393058a1c22": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-1f29b50d5381": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-fbf7fc9e5581": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-029dccb50797": {
+          "label": "reference",
+          "direct": false
+        },
+        "candidate-5975ec6641c0": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-488d78d2ef51": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-0cfa9ec512bf": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-5a5cde46f0ce": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-80c45aeb3f76": {
+          "label": "reference",
+          "direct": true
+        },
+        "candidate-415ad2fc160a": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-ca60ee905a90": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-19f9ef576078": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-5c101f477986": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-81e56293ef4f": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-4745e17fc055": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-a5ebe9cb5f0b": {
+          "label": "evaluation_tool",
+          "direct": true
+        },
+        "candidate-51db2b910e96": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-ad5c4587292d": {
+          "label": "reference",
+          "direct": true
+        },
+        "candidate-1a5ffca1134d": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-2a99916d3399": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-921f30857a5b": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-f8075b4889fc": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-f9aec3e2b087": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-08025f198834": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-613a279b9e4d": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-270fc7b93bf7": {
+          "label": "reference",
+          "direct": true
+        },
+        "candidate-335a97e9a51e": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-8a2c2f04b861": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-d9264475131e": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-a5f9cdc72afb": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-4087ee9eb493": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-e6c30f326b95": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-20709e5a8861": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-2a63019282dd": {
+          "label": "evaluation_tool",
+          "direct": true
+        },
+        "candidate-abab2a2492ca": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-452a5d52754f": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-7b3e889b40ba": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-89c2b239feee": {
+          "label": "evaluation_tool",
+          "direct": true
+        },
+        "candidate-96d9106de18f": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-f8495bd02477": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-152c7be374ed": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-de1bb95f9ce2": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-9b47e9682f30": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-52c5f49d0021": {
+          "label": "reference",
+          "direct": false
+        },
+        "candidate-0112e1bde5b4": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-f7d4b5f4d21d": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-74bee85f1f28": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-6a34e98a592b": {
+          "label": "evaluation_tool",
+          "direct": true
+        },
+        "candidate-20793b92eeab": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-32062dfad0ca": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-276d0537a0d0": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-a1704bb61a2c": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-7920314c9cf2": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-2f04552d7a93": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-03bd19088416": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-51a67c9a9565": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-99473541e164": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-5fb161e0f09c": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-3cf06c5df668": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-55d5da764882": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-6251c77c0fdb": {
+          "label": "reference",
+          "direct": false
+        },
+        "candidate-a7cd75da111f": {
+          "label": "evaluation_tool",
+          "direct": true
+        },
+        "candidate-2b3ae1733c1e": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-664a4efd8afa": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-fbacf0885128": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-48d5e1c28c52": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-6477e6628290": {
+          "label": "reference",
+          "direct": false
+        },
+        "candidate-0501ea94194e": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-37cf2eaf03b8": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-63247337c3e0": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-6802954b734f": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-43335ed967bc": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-a777335c8e1b": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-5b3efdfe9574": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-0fcd829c402b": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-a42fabbfcc19": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-5489ada160d5": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-8c6ddb49e6ca": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-646acfb8b505": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-6aec1e4caff8": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-2ba1005391a1": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-d50241f00aa4": {
+          "label": "reference",
+          "direct": false
+        },
+        "candidate-ea2fa60f0336": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-0b9c288725f3": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-141dda5b3eab": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-a58c3606a4aa": {
+          "label": "evaluation_tool",
+          "direct": true
+        },
+        "candidate-a463970db79c": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-4f968d10ec66": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-e38b9743f11b": {
+          "label": "reference",
+          "direct": false
+        },
+        "candidate-8b1e052821e2": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-907fa1fcd287": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-403310e49583": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-38b6c3c2216e": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-2d99e21ce1c7": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-6d5841065c28": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-0028146cf0e1": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-eb47a4309cb2": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-d5f3a9cf4001": {
+          "label": "implementation",
+          "direct": true
+        }
+      }
+    },
+    "F10": {
+      "usage": {
+        "model": "deepseek-flash",
+        "first_request": "2026-12-22T02:51:16.640061+00:00",
+        "last_request": "2026-12-22T02:51:40.898315+00:00",
+        "served_models": [
+          "deepseek-flash"
+        ],
+        "requests": 140,
+        "valid": 140,
+        "complete": true,
+        "usage": {
+          "prompt_tokens": 85962,
+          "completion_tokens": 1260,
+          "total_tokens": 87222,
+          "cached_tokens": 37760
+        },
+        "missing_usage": 0,
+        "estimate": {
+          "currency": "CNY",
+          "low": 0.053997,
+          "high": 0.107994
+        },
+        "elapsed_s": 24.596,
+        "errors": {},
+        "signature": "3fcb83be852dbc68d6a2b2a4ecebbcc14092b689a749e75f04a5c82b6c1bdc62"
+      },
+      "votes": {
+        "candidate-b89b4ea4756d": {
+          "label": "reference",
+          "direct": false
+        },
+        "candidate-a2317da02f15": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-50cf1d8de8c5": {
+          "label": "reference",
+          "direct": false
+        },
+        "candidate-106b0ffae905": {
+          "label": "reference",
+          "direct": false
+        },
+        "candidate-8b3f45e08e47": {
+          "label": "reference",
+          "direct": false
+        },
+        "candidate-7c16d80ba375": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-4297657f7012": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-6eca3de90cdb": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-7e16da39222d": {
+          "label": "evaluation_tool",
+          "direct": true
+        },
+        "candidate-45da1d1e0c6c": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-1950894f1153": {
+          "label": "reference",
+          "direct": false
+        },
+        "candidate-5b8a80fe646a": {
+          "label": "evaluation_tool",
+          "direct": true
+        },
+        "candidate-14b1ec3c2dd2": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-e733571e0168": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-96dbdc024865": {
+          "label": "reference",
+          "direct": false
+        },
+        "candidate-049e153905fe": {
+          "label": "reference",
+          "direct": false
+        },
+        "candidate-b1b99c12e0a2": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-038535479c4e": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-b25554b5c9a1": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-d22ff6bac693": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-03c10c434f8a": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-c883e6ea8cc6": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-dc559e7acb0e": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-a37b8b1cb972": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-640eaab0b1cf": {
+          "label": "reference",
+          "direct": false
+        },
+        "candidate-2a5a0ebb3d6a": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-9acb9fc67969": {
+          "label": "evaluation_tool",
+          "direct": true
+        },
+        "candidate-54014ce987aa": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-731c4514e01a": {
+          "label": "reference",
+          "direct": false
+        },
+        "candidate-eb0a259ca001": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-aece157bb01e": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-ea2a387a7aff": {
+          "label": "implementation",
+          "direct": false
+        },
+        "candidate-28b91313ebf8": {
+          "label": "reference",
+          "direct": true
+        },
+        "candidate-b4db5d7e2408": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-ba7ffdaee059": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-416954e41205": {
+          "label": "reference",
+          "direct": false
+        },
+        "candidate-620a47abd48b": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-f93e7ff4eaed": {
+          "label": "reference",
+          "direct": true
+        },
+        "candidate-8e7f88e62556": {
+          "label": "reference",
+          "direct": false
+        },
+        "candidate-695a708e9046": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-8966fdc493ea": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-c901cd82f49b": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-6393058a1c22": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-1f29b50d5381": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-fbf7fc9e5581": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-029dccb50797": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-5975ec6641c0": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-488d78d2ef51": {
+          "label": "reference",
+          "direct": false
+        },
+        "candidate-0cfa9ec512bf": {
+          "label": "reference",
+          "direct": false
+        },
+        "candidate-5a5cde46f0ce": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-80c45aeb3f76": {
+          "label": "reference",
+          "direct": false
+        },
+        "candidate-415ad2fc160a": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-ca60ee905a90": {
+          "label": "reference",
+          "direct": false
+        },
+        "candidate-19f9ef576078": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-5c101f477986": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-81e56293ef4f": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-4745e17fc055": {
+          "label": "reference",
+          "direct": false
+        },
+        "candidate-a5ebe9cb5f0b": {
+          "label": "evaluation_tool",
+          "direct": true
+        },
+        "candidate-51db2b910e96": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-ad5c4587292d": {
+          "label": "reference",
+          "direct": false
+        },
+        "candidate-1a5ffca1134d": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-2a99916d3399": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-921f30857a5b": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-f8075b4889fc": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-f9aec3e2b087": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-08025f198834": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-613a279b9e4d": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-270fc7b93bf7": {
+          "label": "reference",
+          "direct": false
+        },
+        "candidate-335a97e9a51e": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-8a2c2f04b861": {
+          "label": "reference",
+          "direct": true
+        },
+        "candidate-d9264475131e": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-a5f9cdc72afb": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-4087ee9eb493": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-e6c30f326b95": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-20709e5a8861": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-2a63019282dd": {
+          "label": "evaluation_tool",
+          "direct": true
+        },
+        "candidate-abab2a2492ca": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-452a5d52754f": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-7b3e889b40ba": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-89c2b239feee": {
+          "label": "reference",
+          "direct": false
+        },
+        "candidate-96d9106de18f": {
+          "label": "reference",
+          "direct": true
+        },
+        "candidate-f8495bd02477": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-152c7be374ed": {
+          "label": "reference",
+          "direct": false
+        },
+        "candidate-de1bb95f9ce2": {
+          "label": "reference",
+          "direct": true
+        },
+        "candidate-9b47e9682f30": {
+          "label": "reference",
+          "direct": true
+        },
+        "candidate-52c5f49d0021": {
+          "label": "reference",
+          "direct": false
+        },
+        "candidate-0112e1bde5b4": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-f7d4b5f4d21d": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-74bee85f1f28": {
+          "label": "reference",
+          "direct": true
+        },
+        "candidate-6a34e98a592b": {
+          "label": "evaluation_tool",
+          "direct": true
+        },
+        "candidate-20793b92eeab": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-32062dfad0ca": {
+          "label": "none",
+          "direct": true
+        },
+        "candidate-276d0537a0d0": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-a1704bb61a2c": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-7920314c9cf2": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-2f04552d7a93": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-03bd19088416": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-51a67c9a9565": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-99473541e164": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-5fb161e0f09c": {
+          "label": "reference",
+          "direct": true
+        },
+        "candidate-3cf06c5df668": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-55d5da764882": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-6251c77c0fdb": {
+          "label": "reference",
+          "direct": false
+        },
+        "candidate-a7cd75da111f": {
+          "label": "reference",
+          "direct": false
+        },
+        "candidate-2b3ae1733c1e": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-664a4efd8afa": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-fbacf0885128": {
+          "label": "reference",
+          "direct": false
+        },
+        "candidate-48d5e1c28c52": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-6477e6628290": {
+          "label": "reference",
+          "direct": false
+        },
+        "candidate-0501ea94194e": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-37cf2eaf03b8": {
+          "label": "none",
+          "direct": true
+        },
+        "candidate-63247337c3e0": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-6802954b734f": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-43335ed967bc": {
+          "label": "reference",
+          "direct": false
+        },
+        "candidate-a777335c8e1b": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-5b3efdfe9574": {
+          "label": "reference",
+          "direct": false
+        },
+        "candidate-0fcd829c402b": {
+          "label": "reference",
+          "direct": false
+        },
+        "candidate-a42fabbfcc19": {
+          "label": "reference",
+          "direct": false
+        },
+        "candidate-5489ada160d5": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-8c6ddb49e6ca": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-646acfb8b505": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-6aec1e4caff8": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-2ba1005391a1": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-d50241f00aa4": {
+          "label": "reference",
+          "direct": false
+        },
+        "candidate-ea2fa60f0336": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-0b9c288725f3": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-141dda5b3eab": {
+          "label": "reference",
+          "direct": false
+        },
+        "candidate-a58c3606a4aa": {
+          "label": "evaluation_tool",
+          "direct": true
+        },
+        "candidate-a463970db79c": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-4f968d10ec66": {
+          "label": "reference",
+          "direct": true
+        },
+        "candidate-e38b9743f11b": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-8b1e052821e2": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-907fa1fcd287": {
+          "label": "reference",
+          "direct": false
+        },
+        "candidate-403310e49583": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-38b6c3c2216e": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-2d99e21ce1c7": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-6d5841065c28": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-0028146cf0e1": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-eb47a4309cb2": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-d5f3a9cf4001": {
+          "label": "reference",
+          "direct": false
+        }
+      }
+    },
+    "F11": {
+      "usage": {
+        "model": "deepseek-flash",
+        "first_request": "2026-12-22T02:51:22.470005+00:00",
+        "last_request": "2026-12-22T02:51:43.646495+00:00",
+        "served_models": [
+          "deepseek-flash"
+        ],
+        "requests": 140,
+        "valid": 140,
+        "complete": true,
+        "usage": {
+          "prompt_tokens": 125136,
+          "completion_tokens": 1260,
+          "total_tokens": 126396,
+          "cached_tokens": 76928
+        },
+        "missing_usage": 0,
+        "estimate": {
+          "currency": "CNY",
+          "low": 0.054787,
+          "high": 0.109573
+        },
+        "elapsed_s": 21.582,
+        "errors": {},
+        "signature": "628569f51d74a34306d91971833ae8cc86986b29353e79ef063befd0be39f705"
+      },
+      "votes": {
+        "candidate-b89b4ea4756d": {
+          "label": "reference",
+          "direct": true
+        },
+        "candidate-a2317da02f15": {
+          "label": "reference",
+          "direct": true
+        },
+        "candidate-50cf1d8de8c5": {
+          "label": "reference",
+          "direct": false
+        },
+        "candidate-106b0ffae905": {
+          "label": "reference",
+          "direct": false
+        },
+        "candidate-8b3f45e08e47": {
+          "label": "reference",
+          "direct": false
+        },
+        "candidate-7c16d80ba375": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-4297657f7012": {
+          "label": "reference",
+          "direct": false
+        },
+        "candidate-6eca3de90cdb": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-7e16da39222d": {
+          "label": "none",
+          "direct": true
+        },
+        "candidate-45da1d1e0c6c": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-1950894f1153": {
+          "label": "reference",
+          "direct": false
+        },
+        "candidate-5b8a80fe646a": {
+          "label": "evaluation_tool",
+          "direct": true
+        },
+        "candidate-14b1ec3c2dd2": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-e733571e0168": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-96dbdc024865": {
+          "label": "reference",
+          "direct": false
+        },
+        "candidate-049e153905fe": {
+          "label": "reference",
+          "direct": true
+        },
+        "candidate-b1b99c12e0a2": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-038535479c4e": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-b25554b5c9a1": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-d22ff6bac693": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-03c10c434f8a": {
+          "label": "reference",
+          "direct": true
+        },
+        "candidate-c883e6ea8cc6": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-dc559e7acb0e": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-a37b8b1cb972": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-640eaab0b1cf": {
+          "label": "reference",
+          "direct": true
+        },
+        "candidate-2a5a0ebb3d6a": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-9acb9fc67969": {
+          "label": "evaluation_tool",
+          "direct": true
+        },
+        "candidate-54014ce987aa": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-731c4514e01a": {
+          "label": "reference",
+          "direct": false
+        },
+        "candidate-eb0a259ca001": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-aece157bb01e": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-ea2a387a7aff": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-28b91313ebf8": {
+          "label": "reference",
+          "direct": true
+        },
+        "candidate-b4db5d7e2408": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-ba7ffdaee059": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-416954e41205": {
+          "label": "reference",
+          "direct": false
+        },
+        "candidate-620a47abd48b": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-f93e7ff4eaed": {
+          "label": "reference",
+          "direct": true
+        },
+        "candidate-8e7f88e62556": {
+          "label": "reference",
+          "direct": true
+        },
+        "candidate-695a708e9046": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-8966fdc493ea": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-c901cd82f49b": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-6393058a1c22": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-1f29b50d5381": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-fbf7fc9e5581": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-029dccb50797": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-5975ec6641c0": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-488d78d2ef51": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-0cfa9ec512bf": {
+          "label": "reference",
+          "direct": true
+        },
+        "candidate-5a5cde46f0ce": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-80c45aeb3f76": {
+          "label": "reference",
+          "direct": true
+        },
+        "candidate-415ad2fc160a": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-ca60ee905a90": {
+          "label": "reference",
+          "direct": false
+        },
+        "candidate-19f9ef576078": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-5c101f477986": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-81e56293ef4f": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-4745e17fc055": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-a5ebe9cb5f0b": {
+          "label": "evaluation_tool",
+          "direct": true
+        },
+        "candidate-51db2b910e96": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-ad5c4587292d": {
+          "label": "reference",
+          "direct": false
+        },
+        "candidate-1a5ffca1134d": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-2a99916d3399": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-921f30857a5b": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-f8075b4889fc": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-f9aec3e2b087": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-08025f198834": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-613a279b9e4d": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-270fc7b93bf7": {
+          "label": "reference",
+          "direct": true
+        },
+        "candidate-335a97e9a51e": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-8a2c2f04b861": {
+          "label": "reference",
+          "direct": true
+        },
+        "candidate-d9264475131e": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-a5f9cdc72afb": {
+          "label": "reference",
+          "direct": false
+        },
+        "candidate-4087ee9eb493": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-e6c30f326b95": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-20709e5a8861": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-2a63019282dd": {
+          "label": "evaluation_tool",
+          "direct": true
+        },
+        "candidate-abab2a2492ca": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-452a5d52754f": {
+          "label": "reference",
+          "direct": true
+        },
+        "candidate-7b3e889b40ba": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-89c2b239feee": {
+          "label": "reference",
+          "direct": false
+        },
+        "candidate-96d9106de18f": {
+          "label": "reference",
+          "direct": true
+        },
+        "candidate-f8495bd02477": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-152c7be374ed": {
+          "label": "reference",
+          "direct": false
+        },
+        "candidate-de1bb95f9ce2": {
+          "label": "reference",
+          "direct": true
+        },
+        "candidate-9b47e9682f30": {
+          "label": "reference",
+          "direct": true
+        },
+        "candidate-52c5f49d0021": {
+          "label": "reference",
+          "direct": false
+        },
+        "candidate-0112e1bde5b4": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-f7d4b5f4d21d": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-74bee85f1f28": {
+          "label": "reference",
+          "direct": false
+        },
+        "candidate-6a34e98a592b": {
+          "label": "evaluation_tool",
+          "direct": true
+        },
+        "candidate-20793b92eeab": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-32062dfad0ca": {
+          "label": "none",
+          "direct": true
+        },
+        "candidate-276d0537a0d0": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-a1704bb61a2c": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-7920314c9cf2": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-2f04552d7a93": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-03bd19088416": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-51a67c9a9565": {
+          "label": "reference",
+          "direct": true
+        },
+        "candidate-99473541e164": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-5fb161e0f09c": {
+          "label": "reference",
+          "direct": true
+        },
+        "candidate-3cf06c5df668": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-55d5da764882": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-6251c77c0fdb": {
+          "label": "reference",
+          "direct": false
+        },
+        "candidate-a7cd75da111f": {
+          "label": "reference",
+          "direct": false
+        },
+        "candidate-2b3ae1733c1e": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-664a4efd8afa": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-fbacf0885128": {
+          "label": "reference",
+          "direct": false
+        },
+        "candidate-48d5e1c28c52": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-6477e6628290": {
+          "label": "reference",
+          "direct": false
+        },
+        "candidate-0501ea94194e": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-37cf2eaf03b8": {
+          "label": "reference",
+          "direct": false
+        },
+        "candidate-63247337c3e0": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-6802954b734f": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-43335ed967bc": {
+          "label": "reference",
+          "direct": true
+        },
+        "candidate-a777335c8e1b": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-5b3efdfe9574": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-0fcd829c402b": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-a42fabbfcc19": {
+          "label": "reference",
+          "direct": true
+        },
+        "candidate-5489ada160d5": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-8c6ddb49e6ca": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-646acfb8b505": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-6aec1e4caff8": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-2ba1005391a1": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-d50241f00aa4": {
+          "label": "reference",
+          "direct": false
+        },
+        "candidate-ea2fa60f0336": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-0b9c288725f3": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-141dda5b3eab": {
+          "label": "reference",
+          "direct": true
+        },
+        "candidate-a58c3606a4aa": {
+          "label": "evaluation_tool",
+          "direct": true
+        },
+        "candidate-a463970db79c": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-4f968d10ec66": {
+          "label": "reference",
+          "direct": true
+        },
+        "candidate-e38b9743f11b": {
+          "label": "reference",
+          "direct": false
+        },
+        "candidate-8b1e052821e2": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-907fa1fcd287": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-403310e49583": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-38b6c3c2216e": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-2d99e21ce1c7": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-6d5841065c28": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-0028146cf0e1": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-eb47a4309cb2": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-d5f3a9cf4001": {
+          "label": "reference",
+          "direct": false
+        }
+      }
+    },
+    "P11": {
+      "usage": {
+        "model": "deepseek-v4-pro",
+        "first_request": "2026-12-22T02:51:41.265830+00:00",
+        "last_request": "2026-12-22T02:52:40.618988+00:00",
+        "served_models": [
+          "deepseek-v4-pro"
+        ],
+        "requests": 140,
+        "valid": 140,
+        "complete": true,
+        "usage": {
+          "prompt_tokens": 124716,
+          "completion_tokens": 1260,
+          "total_tokens": 125976,
+          "cached_tokens": 52992
+        },
+        "missing_usage": 0,
+        "estimate": {
+          "currency": "CNY",
+          "low": 0.347717,
+          "high": 0.695434
+        },
+        "elapsed_s": 59.958,
+        "errors": {},
+        "signature": "d9919a694ac606530f29a43a8e49e42c1f0a59b5ae7c180344c057b28fee205e"
+      },
+      "votes": {
+        "candidate-b89b4ea4756d": {
+          "label": "reference",
+          "direct": true
+        },
+        "candidate-a2317da02f15": {
+          "label": "reference",
+          "direct": true
+        },
+        "candidate-50cf1d8de8c5": {
+          "label": "reference",
+          "direct": true
+        },
+        "candidate-106b0ffae905": {
+          "label": "reference",
+          "direct": true
+        },
+        "candidate-8b3f45e08e47": {
+          "label": "reference",
+          "direct": true
+        },
+        "candidate-7c16d80ba375": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-4297657f7012": {
+          "label": "reference",
+          "direct": true
+        },
+        "candidate-6eca3de90cdb": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-7e16da39222d": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-45da1d1e0c6c": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-1950894f1153": {
+          "label": "reference",
+          "direct": true
+        },
+        "candidate-5b8a80fe646a": {
+          "label": "evaluation_tool",
+          "direct": true
+        },
+        "candidate-14b1ec3c2dd2": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-e733571e0168": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-96dbdc024865": {
+          "label": "reference",
+          "direct": true
+        },
+        "candidate-049e153905fe": {
+          "label": "reference",
+          "direct": true
+        },
+        "candidate-b1b99c12e0a2": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-038535479c4e": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-b25554b5c9a1": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-d22ff6bac693": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-03c10c434f8a": {
+          "label": "reference",
+          "direct": true
+        },
+        "candidate-c883e6ea8cc6": {
+          "label": "reference",
+          "direct": true
+        },
+        "candidate-dc559e7acb0e": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-a37b8b1cb972": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-640eaab0b1cf": {
+          "label": "reference",
+          "direct": true
+        },
+        "candidate-2a5a0ebb3d6a": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-9acb9fc67969": {
+          "label": "evaluation_tool",
+          "direct": true
+        },
+        "candidate-54014ce987aa": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-731c4514e01a": {
+          "label": "reference",
+          "direct": true
+        },
+        "candidate-eb0a259ca001": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-aece157bb01e": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-ea2a387a7aff": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-28b91313ebf8": {
+          "label": "reference",
+          "direct": true
+        },
+        "candidate-b4db5d7e2408": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-ba7ffdaee059": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-416954e41205": {
+          "label": "reference",
+          "direct": true
+        },
+        "candidate-620a47abd48b": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-f93e7ff4eaed": {
+          "label": "reference",
+          "direct": true
+        },
+        "candidate-8e7f88e62556": {
+          "label": "reference",
+          "direct": true
+        },
+        "candidate-695a708e9046": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-8966fdc493ea": {
+          "label": "reference",
+          "direct": true
+        },
+        "candidate-c901cd82f49b": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-6393058a1c22": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-1f29b50d5381": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-fbf7fc9e5581": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-029dccb50797": {
+          "label": "reference",
+          "direct": true
+        },
+        "candidate-5975ec6641c0": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-488d78d2ef51": {
+          "label": "reference",
+          "direct": true
+        },
+        "candidate-0cfa9ec512bf": {
+          "label": "reference",
+          "direct": true
+        },
+        "candidate-5a5cde46f0ce": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-80c45aeb3f76": {
+          "label": "reference",
+          "direct": true
+        },
+        "candidate-415ad2fc160a": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-ca60ee905a90": {
+          "label": "reference",
+          "direct": true
+        },
+        "candidate-19f9ef576078": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-5c101f477986": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-81e56293ef4f": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-4745e17fc055": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-a5ebe9cb5f0b": {
+          "label": "evaluation_tool",
+          "direct": true
+        },
+        "candidate-51db2b910e96": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-ad5c4587292d": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-1a5ffca1134d": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-2a99916d3399": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-921f30857a5b": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-f8075b4889fc": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-f9aec3e2b087": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-08025f198834": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-613a279b9e4d": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-270fc7b93bf7": {
+          "label": "reference",
+          "direct": true
+        },
+        "candidate-335a97e9a51e": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-8a2c2f04b861": {
+          "label": "reference",
+          "direct": true
+        },
+        "candidate-d9264475131e": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-a5f9cdc72afb": {
+          "label": "reference",
+          "direct": true
+        },
+        "candidate-4087ee9eb493": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-e6c30f326b95": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-20709e5a8861": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-2a63019282dd": {
+          "label": "evaluation_tool",
+          "direct": true
+        },
+        "candidate-abab2a2492ca": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-452a5d52754f": {
+          "label": "reference",
+          "direct": true
+        },
+        "candidate-7b3e889b40ba": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-89c2b239feee": {
+          "label": "reference",
+          "direct": true
+        },
+        "candidate-96d9106de18f": {
+          "label": "reference",
+          "direct": true
+        },
+        "candidate-f8495bd02477": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-152c7be374ed": {
+          "label": "reference",
+          "direct": true
+        },
+        "candidate-de1bb95f9ce2": {
+          "label": "reference",
+          "direct": true
+        },
+        "candidate-9b47e9682f30": {
+          "label": "reference",
+          "direct": true
+        },
+        "candidate-52c5f49d0021": {
+          "label": "reference",
+          "direct": true
+        },
+        "candidate-0112e1bde5b4": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-f7d4b5f4d21d": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-74bee85f1f28": {
+          "label": "reference",
+          "direct": true
+        },
+        "candidate-6a34e98a592b": {
+          "label": "evaluation_tool",
+          "direct": true
+        },
+        "candidate-20793b92eeab": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-32062dfad0ca": {
+          "label": "none",
+          "direct": true
+        },
+        "candidate-276d0537a0d0": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-a1704bb61a2c": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-7920314c9cf2": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-2f04552d7a93": {
+          "label": "reference",
+          "direct": true
+        },
+        "candidate-03bd19088416": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-51a67c9a9565": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-99473541e164": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-5fb161e0f09c": {
+          "label": "reference",
+          "direct": true
+        },
+        "candidate-3cf06c5df668": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-55d5da764882": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-6251c77c0fdb": {
+          "label": "reference",
+          "direct": true
+        },
+        "candidate-a7cd75da111f": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-2b3ae1733c1e": {
+          "label": "reference",
+          "direct": true
+        },
+        "candidate-664a4efd8afa": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-fbacf0885128": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-48d5e1c28c52": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-6477e6628290": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-0501ea94194e": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-37cf2eaf03b8": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-63247337c3e0": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-6802954b734f": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-43335ed967bc": {
+          "label": "reference",
+          "direct": true
+        },
+        "candidate-a777335c8e1b": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-5b3efdfe9574": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-0fcd829c402b": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-a42fabbfcc19": {
+          "label": "reference",
+          "direct": true
+        },
+        "candidate-5489ada160d5": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-8c6ddb49e6ca": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-646acfb8b505": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-6aec1e4caff8": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-2ba1005391a1": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-d50241f00aa4": {
+          "label": "reference",
+          "direct": true
+        },
+        "candidate-ea2fa60f0336": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-0b9c288725f3": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-141dda5b3eab": {
+          "label": "reference",
+          "direct": true
+        },
+        "candidate-a58c3606a4aa": {
+          "label": "evaluation_tool",
+          "direct": true
+        },
+        "candidate-a463970db79c": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-4f968d10ec66": {
+          "label": "reference",
+          "direct": true
+        },
+        "candidate-e38b9743f11b": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-8b1e052821e2": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-907fa1fcd287": {
+          "label": "reference",
+          "direct": true
+        },
+        "candidate-403310e49583": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-38b6c3c2216e": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-2d99e21ce1c7": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-6d5841065c28": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-0028146cf0e1": {
+          "label": "implementation",
+          "direct": true
+        },
+        "candidate-eb47a4309cb2": {
+          "label": "training_tool",
+          "direct": true
+        },
+        "candidate-d5f3a9cf4001": {
+          "label": "reference",
+          "direct": true
+        }
+      }
+    }
+  }
+}

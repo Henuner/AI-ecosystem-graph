@@ -120,6 +120,15 @@ def create_app(database_url: str | None = None):
                 if experiment.get('snapshot_id') == batch.id:
                     experiment.pop('records', None)
                     report['comparison'] = experiment
+            report['ablation'] = None
+            for filename in ['reviewed.json', 'preliminary.json']:
+                path = ROOT/'data'/'ablation'/filename
+                if path.is_file():
+                    study = json.loads(path.read_bytes())
+                    if study.get('snapshot_id') == batch.id:
+                        study.pop('records', None)
+                        report['ablation'] = study
+                        break
             return report
 
     dist = ROOT / 'frontend/dist'

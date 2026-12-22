@@ -1,0 +1,141 @@
+﻿number,relation_id,initial_role,queue,rationale
+1,candidate-b89b4ea4756d,reference,spot,该处仅感谢 Apple 团队创建 MLX，未说明本链接的运行用法。
+2,candidate-a2317da02f15,reference,hard,致谢说明借用 FunASR 代码，未指示在此调用该仓库。需区分代码来源和实际依赖。
+3,candidate-50cf1d8de8c5,training_tool,other,许可段明确写明检测器使用 Ultralytics 训练，训练动作可直接定位。
+4,candidate-106b0ffae905,reference,hard,链接落在 COMPATIBILITY.md，正文让自有运行时用户先阅读兼容性说明。需区分文档和运行入口。
+5,candidate-8b3f45e08e47,reference,other,链接到 BERT 问题讨论，解释与原始指标的差异。
+6,candidate-7c16d80ba375,implementation,other,数据集明确为 FiftyOne 格式，紧接着给出安装 FiftyOne 和加载步骤。
+7,candidate-4297657f7012,reference,hard,致谢提到 Qwen4 和参数支持，当前链接没有运行步骤。需判断支持说明是否足以证明使用。
+8,candidate-6eca3de90cdb,implementation,other,部署章节给出克隆 vllm-omni 并进入目录的命令。
+9,candidate-7e16da39222d,none,hard,该 Benchmark code 位于 HTML 注释内，指向与路面感知项目无关的模板仓库。请核对注释范围。
+10,candidate-45da1d1e0c6c,implementation,other,同组证据指定 llama.cpp 的 b7610 版本用于量化，还给出运行版本要求。
+11,candidate-1950894f1153,reference,other,链接指向 ExecuTorch 的兼容性说明文件，用于阅读版本说明。
+12,candidate-5b8a80fe646a,evaluation_tool,spot,明确提供脚本测试稠密、稀疏与 ColBERT 检索性能。
+13,candidate-14b1ec3c2dd2,implementation,other,直接通过 pip 从 Diffusers 仓库安装实现。
+14,candidate-e733571e0168,implementation,other,部署说明要求克隆 llama.cpp 并切换到指定修订版。
+15,candidate-96dbdc024865,reference,hard,俄译版的仓库字段指向原始 GSM8K 项目，未说明提供俄译代码。需核对上游仓库与本项目入口的边界。
+16,candidate-049e153905fe,reference,other,该处感谢 Apple 团队创建 MLX，只有致谢语义。
+17,candidate-b1b99c12e0a2,implementation,other,运行步骤明确克隆 audio.cpp。
+18,candidate-038535479c4e,training_tool,hard,数据生产阶段用 GigaAM 转写音频分段，按数据预处理工具标注。需核对数据构建与推理的边界。
+19,candidate-b25554b5c9a1,implementation,spot,去除排版标签后可见 Strata 是创建和验证此构建的运行引擎。
+20,candidate-d22ff6bac693,implementation,spot,文中明确说明用 Haystack 加载和运行该模型。
+21,candidate-03c10c434f8a,reference,other,致谢中列出 Distil-Whisper 代码库，未给出具体执行动作。
+22,candidate-c883e6ea8cc6,reference,spot,指向原始英文 TrOCR 首发仓库，用于介绍法语版的来源。
+23,candidate-dc559e7acb0e,implementation,spot,运行说明要求克隆 llama.cpp。
+24,candidate-a37b8b1cb972,implementation,other,说明用 llama.cpp 部署并给出克隆、命令行和服务程序。
+25,candidate-640eaab0b1cf,reference,spot,表格列出 WikiAnswers 数据来源和样本数，链接未指向训练脚本。
+26,candidate-2a5a0ebb3d6a,training_tool,hard,链接指向 FunASR 的 finetune 指南，要求准备有标注的 ChatML 示例并做数据校验。需区分训练准备与 CPU 演示。
+27,candidate-9acb9fc67969,evaluation_tool,other,内部评测明确指定 LightEval 作为评测框架。
+28,candidate-54014ce987aa,implementation,other,在使用章节提供 TEI 文本嵌入推理方案。
+29,candidate-731c4514e01a,reference,other,链接为 GGUF 文件格式规范，解释量化和存储。
+30,candidate-eb0a259ca001,implementation,hard,介绍 YOLO11 底座，卡片还明确推荐通过 ultralytics 包加载。请核对本处是否仅介绍底座。
+31,candidate-aece157bb01e,training_tool,other,同一证据组明确用 Unsloth 微调并转换模型，训练描述比徽章更具体。
+32,candidate-ea2a387a7aff,implementation,hard,原始模型卡的 GitHub 链接进入项目仓库，和博客并列。请判断是否仅用作背景资料。
+33,candidate-28b91313ebf8,reference,other,FEVER-NLI 是训练语料清单中的数据来源，链接为数据说明页。
+34,candidate-b4db5d7e2408,implementation,other,明确由 vLLM-Omni 支持该模型，并指向安装与部署示例。
+35,candidate-ba7ffdaee059,implementation,other,部署小节明确介绍 vLLM 推理与服务引擎。
+36,candidate-416954e41205,reference,other,仅用 WebDataset 说明打包格式和分片规模，没有调用库的说明。
+37,candidate-620a47abd48b,implementation,spot,运行需求明确限定 llama.cpp 的最低构建版本并提供升级入口。
+38,candidate-f93e7ff4eaed,reference,other,只感谢 DocLayNet 提供数据集。
+39,candidate-8e7f88e62556,reference,other,致谢列表仅列出 Transformers 项目名。
+40,candidate-695a708e9046,implementation,spot,从源码安装的步骤明确要求克隆 vLLM。
+41,candidate-8966fdc493ea,reference,hard,PR 用于解释权重自动重排原理，未要求安装此补丁。请区分技术说明与实际运行入口。
+42,candidate-c901cd82f49b,reference,hard,首次发布的 Donut 项目用于交代源模型出处。需判断它是否也直接提供这个微调版本。
+43,candidate-6393058a1c22,implementation,hard,说明数据可由 WebDataset 库衍生实现读取，存在格式与加载工具两种理解。
+44,candidate-1f29b50d5381,implementation,other,给出用 vLLM-Omni 提供语音服务的接口和运行配置。
+45,candidate-fbf7fc9e5581,implementation,hard,链接指向可加载的 ComfyUI 工作流 JSON，按可运行部署配置处理。请确认模板是否算实现。
+46,candidate-029dccb50797,implementation,other,数据集的 Repository 字段明确指向 KOSMOS-2 项目代码目录。
+47,candidate-5975ec6641c0,training_tool,hard,兼容性说明后给出 run_glue.py 命令，同时包含训练和评测开关，以训练为主。
+48,candidate-488d78d2ef51,reference,hard,备注链接仅指向多模态 TTS 文档的小节。请核对是否应作为部署指南处理。
+49,candidate-0cfa9ec512bf,reference,other,此处仅对 MLX 的创建者致谢。
+50,candidate-5a5cde46f0ce,training_tool,other,两个预训练阶段分别给出了实际采用的 Transformers 脚本。
+51,candidate-80c45aeb3f76,reference,other,说明重新发布 S2ORC 语料，链接指向原始数据来源。
+52,candidate-415ad2fc160a,training_tool,other,目标锚文本明确为 FunASR 训练脚本，与旁边的调用示例分开。
+53,candidate-ca60ee905a90,implementation,hard,GitHub 指向 Qwen3-Embedding 官方项目入口，和介绍性能的博客并列。需区分上游参考与实现。
+54,candidate-19f9ef576078,training_tool,spot,明确用 NeMo 数据处理工具完成语料整理，属于数据预处理。
+55,candidate-5c101f477986,implementation,other,实际运行要求使用包含指定 PR 的 llama.cpp 构建版本。
+56,candidate-81e56293ef4f,training_tool,other,明确使用 FunASR 训练脚本微调并选取检查点。
+57,candidate-4745e17fc055,training_tool,hard,文末是引用式链接定义，向上追溯 JAX 标记后可见模型训练使用 JAX。请确认上游卡片作用域。
+58,candidate-a5ebe9cb5f0b,evaluation_tool,other,上一行说明整批逐样本预测由 lm-evaluation-harness 生成。
+59,candidate-51db2b910e96,implementation,other,使用 pip 从 Diffusers 仓库安装运行依赖。
+60,candidate-ad5c4587292d,implementation,spot,数据集卡的 Repository 字段指定 FairFace 官方项目。
+61,candidate-1a5ffca1134d,implementation,hard,链接直接指向目标平台的构建和运行指南。请区分可操作的安装指南和普通文档。
+62,candidate-2a99916d3399,implementation,other,量化版本明确通过 MLX 在 Apple Silicon 上推理。
+63,candidate-921f30857a5b,implementation,other,说明由 FunASR 驱动，且独立列出项目 GitHub 入口。
+64,candidate-f8075b4889fc,training_tool,other,训练章节明确指向所使用的 ControlNet 训练脚本说明。
+65,candidate-f9aec3e2b087,implementation,other,Repository 字段明确给出 LLM2Vec 项目地址。
+66,candidate-08025f198834,implementation,other,资源表直接将 LightX2V 标为推理与部署框架。
+67,candidate-613a279b9e4d,training_tool,other,在训练流程中被标为微调框架。
+68,candidate-270fc7b93bf7,reference,other,引用原项目 README 说明语言数量与编码方式。
+69,candidate-335a97e9a51e,implementation,other,需要 ComfyUI-GGUF 节点来加载匹配的工作流。
+70,candidate-8a2c2f04b861,reference,other,链接用于解释上游音频数据集组成和文件夹格式。
+71,candidate-d9264475131e,training_tool,hard,链接指向摘要任务脚本并给出字段映射修改。请判断仅有适配说明是否足以记作训练工具。
+72,candidate-a5f9cdc72afb,implementation,hard,致谢项明确称 ggml 为张量与量化运行时。请核对是否仅表示鸣谢。
+73,candidate-4087ee9eb493,implementation,other,明确说明当前文件也可在 Transformers 中加载。
+74,candidate-e6c30f326b95,implementation,other,转为 CTranslate2 格式，下一段明确可在该运行时或其衍生项目使用。
+75,candidate-20709e5a8861,reference,spot,目标链接是 InternVL-SFT 训练数据出处，同句另列 XTuner 执行微调。
+76,candidate-2a63019282dd,evaluation_tool,other,给出使用 lm-evaluation-harness 评估新模型的要求和最低版本。
+77,candidate-abab2a2492ca,training_tool,hard,训练和评测代码都改自该示例，主类暂按训练。需裁决混合用途与源码来源的边界。
+78,candidate-452a5d52754f,reference,other,该处感谢 Ultralytics 提供模型和库，未写明具体训练或部署步骤。
+79,candidate-7b3e889b40ba,implementation,other,明确提供针对 llama.cpp 使用的 GGUF 模型版本。
+80,candidate-89c2b239feee,reference,spot,报告在 OmniDocBench 上的性能和结果，未提供执行评测步骤。
+81,candidate-96d9106de18f,reference,other,指向训练数据的概览资料。
+82,candidate-f8495bd02477,implementation,other,制作说明给出 llama.cpp 提交版本和量化转换程序。
+83,candidate-152c7be374ed,reference,other,MEDI 在句中是用于微调的数据集，链接未说明调用训练代码。
+84,candidate-de1bb95f9ce2,reference,other,链接只指向 ExecuTorch 兼容性说明文件。
+85,candidate-9b47e9682f30,reference,spot,表格列举 S2ORC 各种训练样本来源和数量。
+86,candidate-52c5f49d0021,reference,other,致谢列表仅列出 Whisper。
+87,candidate-0112e1bde5b4,implementation,other,安装说明通过 uv pip 安装 Transformers 仓库。
+88,candidate-f7d4b5f4d21d,training_tool,spot,法语正文明确说明用 Unsloth 微调并转为 GGUF。
+89,candidate-74bee85f1f28,reference,other,指向讨论复现 BERT 原始指标差异的 issue。
+90,candidate-6a34e98a592b,evaluation_tool,spot,虽在致谢中，明确感谢 OmniDocBench 提供评测流水线。
+91,candidate-20793b92eeab,implementation,other,明确合并权重后用 llama.cpp 转换供本地推理。
+92,candidate-32062dfad0ca,none,spot,链接只用于提交问题或意见，没有资源用途。
+93,candidate-276d0537a0d0,implementation,hard,指定兼容的 llama.cpp 提交版本。请判断精确版本兼容性是否足以表明运行依赖。
+94,candidate-a1704bb61a2c,training_tool,other,致谢明确说明 Unsloth 提供训练工具栈。
+95,candidate-7920314c9cf2,training_tool,spot,正文明确用 Unsloth 和 TRL 训练，优先采用具体训练描述。
+96,candidate-2f04552d7a93,reference,hard,目标同时指向 ANLI 数据出处、原始代码和交互评测脚本。主句介绍语料，请核对具体评测链接的优先级。
+97,candidate-03bd19088416,implementation,other,使用章节明确用 Candle 运行该模型。
+98,candidate-51a67c9a9565,implementation,hard,致谢明确写了 Transformers 提供模型集成。请判断集成说明与普通致谢的边界。
+99,candidate-99473541e164,implementation,other,位于 llama.cpp 使用小节，明确用途为 C/C++ 推理。
+100,candidate-5fb161e0f09c,reference,other,训练语料表列出 S2ORC 引文对及数量。
+101,candidate-3cf06c5df668,training_tool,other,正文说明模型通过 Unsloth 和 TRL 训练，另有推广图片。
+102,candidate-55d5da764882,implementation,other,给出克隆和构建 audio.cpp 的步骤，明确原生支持该模型。
+103,candidate-6251c77c0fdb,implementation,other,数据集卡指定 Conceptual Captions 项目仓库。
+104,candidate-a7cd75da111f,implementation,other,CLINC150 数据集卡把 clinc/oos-eval 指定为项目仓库，没有专门评测动作。
+105,candidate-2b3ae1733c1e,training_tool,hard,致谢前文写明示例用于搭建训练环境和训练模型。需判断参考示例与实际采用的边界。
+106,candidate-664a4efd8afa,training_tool,other,训练说明明确采用 Unsloth 与 TRL。
+107,candidate-fbacf0885128,training_tool,other,明确指出训练使用 JAX 和 ML Pathways。
+108,candidate-48d5e1c28c52,training_tool,other,即使在致谢章节，也明确写明用 ms-swift 训练改进模型。
+109,candidate-6477e6628290,implementation,other,Repository 字段直接给出 DocLayNet 官方仓库。
+110,candidate-0501ea94194e,evaluation_tool,hard,Pyserini 用于检索、融合及 trec_eval 评测，链接是必需修改的 PR。请核对主要用途为评测还是检索实现。
+111,candidate-37cf2eaf03b8,none,spot,元数据 license_link 仅用于许可说明。
+112,candidate-63247337c3e0,implementation,other,明确权重通过扩展在 ComfyUI 中运行。
+113,candidate-6802954b734f,implementation,other,使用章节直接要求安装 llama.cpp。
+114,candidate-43335ed967bc,reference,other,说明重新上传数据与 LAION 原始数据集的来源关系。
+115,candidate-a777335c8e1b,training_tool,other,明确使用 TRL 的 DPOTrainer 执行对齐训练。
+116,candidate-5b3efdfe9574,reference,other,指向作为微调起点的 BERT 基座，未指明以该仓库程序执行训练。
+117,candidate-0fcd829c402b,implementation,hard,正文说明 DartLab 将披露数据加工成表格，同时给出项目入口。请在项目实现和预处理工具之间裁决。
+118,candidate-a42fabbfcc19,reference,other,PAQ 问答对在训练数据表中作为语料来源出现。
+119,candidate-5489ada160d5,implementation,hard,卡片明确可用 WebDataset 库加载，链接本身指向 commits。请区分格式说明与实际加载。
+120,candidate-8c6ddb49e6ca,implementation,spot,当前权重对应 audio.cpp 中的 gradium_phonon 实现系列。
+121,candidate-646acfb8b505,implementation,hard,卡片几乎只有与资源同名的仓库链接，缺乏用途描述。请确认是否为该资源的配套实现。
+122,candidate-6aec1e4caff8,implementation,other,安装和使用章节明确指向 GitHub README 的安装锚点。
+123,candidate-2ba1005391a1,implementation,other,列出 Strata 客户端下载和安装命令。
+124,candidate-d50241f00aa4,implementation,hard,OpenCLIP 编码器是模型实际使用的组件。请区分组件实现与模型结构介绍。
+125,candidate-ea2fa60f0336,implementation,other,为启用推理加速，明确要求安装 Flash Attention。
+126,candidate-0b9c288725f3,implementation,other,框架版本表限定 Ultralytics 版本，表明是具体运行框架。
+127,candidate-141dda5b3eab,reference,other,底座模型的 BibTeX 引用网址，没有执行动作。
+128,candidate-a58c3606a4aa,evaluation_tool,other,明确用仓库提供的官方代码完成评测。
+129,candidate-a463970db79c,implementation,other,要求安装 llama.cpp。
+130,candidate-4f968d10ec66,reference,other,仅感谢 MLX 创建者。
+131,candidate-e38b9743f11b,reference,other,介绍英文手写体 TrOCR 的原始发布仓库，用于说明法语版本的来源。
+132,candidate-8b1e052821e2,implementation,other,快速上手给出从 Transformers 仓库安装的命令。
+133,candidate-907fa1fcd287,reference,other,指向尚未合并的上游 PR，正文明确要求使用另一个 fork。
+134,candidate-403310e49583,implementation,hard,致谢明确标为 GGUF 运行时。请核对是否足以判为部署实现。
+135,candidate-38b6c3c2216e,implementation,other,要求克隆带原生支持的 ComfyUI-GGUF 分支，并作为自定义节点安装。
+136,candidate-2d99e21ce1c7,training_tool,other,快速链接明确标注 Unsloth 为训练框架。
+137,candidate-6d5841065c28,training_tool,hard,本处蒸馏方法通过 Haystack 实现，按训练阶段工具处理。另一个章节还将同仓库用于推理，请按本处判断。
+138,candidate-0028146cf0e1,implementation,other,数据集按 FiftyOne 格式发布，随后给出安装与使用方法。
+139,candidate-eb47a4309cb2,training_tool,other,训练流程明确指定 Unsloth 为微调框架。
+140,candidate-d5f3a9cf4001,reference,other,在数据集清单中列出 FeverNLI，指向数据资源说明。
