@@ -129,7 +129,25 @@ def create_app(database_url: str | None = None):
                         study.pop('records', None)
                         report['ablation'] = study
                         break
+            # Keep the original baseline and actual human reviews separate from AI.
+            report['ai_review'] = None
+            ai_path = ROOT/'data'/'ablation'/'ai_reviewed.json'
+            if ai_path.is_file() and report['ablation']:
+                from .ablation import AI_SHA
+                ai = json.loads(ai_path.read_bytes())
+                if (ai.get('status')=='ai_reviewed' and ai.get('ai_review_sha256')==AI_SHA
+                        and not ai.get('reviewed') and all(ai.get(k)==report['ablation'].get(k)
+                        for k in ('snapshot_id','protocol','initial_sha256','predictions_sha256'))):
+                    ai.pop('records',None)
+                    report['ai_review'] = ai
             return report
+
+    @application.get('/api/review140')
+    def independent_review():
+        path = ROOT/'data'/'review'/'独立样本复核.html'
+        if not path.is_file():
+            raise HTTPException(404, '请先生成复核页面')
+        return FileResponse(path, media_type='text/html',headers={'Cache-Control':'no-store'})
 
     dist = ROOT / 'frontend/dist'
     if (dist / 'assets').is_dir():

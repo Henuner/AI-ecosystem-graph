@@ -1,0 +1,989 @@
+{
+  "source": "ai",
+  "version": "ds140-ai-v1",
+  "snapshot_id": "expansion-20261221",
+  "blind_sha256": "f73b60e9cace205ed0b01c6fcf2f08f78170238f8ce5e05bedca4c9ec7da8228",
+  "initial_sha256": "1e2a0ddc0b459d619b536508922437b09b8fba4257038e3fcf4d3114662ae2f2",
+  "items": [
+    {
+      "number": 1,
+      "role": "implementation",
+      "uncertain": false,
+      "reason": "技术细节明确用 MLX 做 6 位量化，致谢对象对应实际实现。",
+      "relation_id": "candidate-b89b4ea4756d"
+    },
+    {
+      "number": 2,
+      "role": "implementation",
+      "uncertain": false,
+      "reason": "明说借用 FunASR 大量代码，指向代码来源。",
+      "relation_id": "candidate-a2317da02f15"
+    },
+    {
+      "number": 3,
+      "role": "training_tool",
+      "uncertain": false,
+      "reason": "说明检测器用 Ultralytics 训练，许可标题不改变动作。",
+      "relation_id": "candidate-50cf1d8de8c5"
+    },
+    {
+      "number": 4,
+      "role": "reference",
+      "uncertain": true,
+      "reason": "目标是 COMPATIBILITY.md，要求加载前阅读版本说明。",
+      "relation_id": "candidate-106b0ffae905"
+    },
+    {
+      "number": 5,
+      "role": "reference",
+      "uncertain": false,
+      "reason": "指向复现实验结果的讨论帖，不提供计分程序。",
+      "relation_id": "candidate-8b3f45e08e47"
+    },
+    {
+      "number": 6,
+      "role": "implementation",
+      "uncertain": false,
+      "reason": "FiftyOne 安装后用 load_from_hub 加载此数据集。",
+      "relation_id": "candidate-7c16d80ba375"
+    },
+    {
+      "number": 7,
+      "role": "implementation",
+      "uncertain": false,
+      "reason": "Qwen4 运行需要支持 --ple 的 llama.cpp，正文给出 llama-server。",
+      "relation_id": "candidate-4297657f7012"
+    },
+    {
+      "number": 8,
+      "role": "implementation",
+      "uncertain": false,
+      "reason": "启动章节克隆 vLLM-Omni 作为服务端。",
+      "relation_id": "candidate-6eca3de90cdb"
+    },
+    {
+      "number": 9,
+      "role": "none",
+      "uncertain": false,
+      "reason": "链接在注释中，模板属于另一项基准，与路面感知任务无关。",
+      "relation_id": "candidate-7e16da39222d"
+    },
+    {
+      "number": 10,
+      "role": "implementation",
+      "uncertain": false,
+      "reason": "指定量化版本并说明加载时重排权重。",
+      "relation_id": "candidate-45da1d1e0c6c"
+    },
+    {
+      "number": 11,
+      "role": "reference",
+      "uncertain": false,
+      "reason": "与第 4 条同为兼容性说明文件，未链接运行程序。",
+      "relation_id": "candidate-1950894f1153"
+    },
+    {
+      "number": 12,
+      "role": "evaluation_tool",
+      "uncertain": false,
+      "reason": "明说用脚本测试三类检索。",
+      "relation_id": "candidate-5b8a80fe646a"
+    },
+    {
+      "number": 13,
+      "role": "implementation",
+      "uncertain": false,
+      "reason": "安装 Git 版 Diffusers 供模型调用。",
+      "relation_id": "candidate-14b1ec3c2dd2"
+    },
+    {
+      "number": 14,
+      "role": "implementation",
+      "uncertain": false,
+      "reason": "部署命令指定克隆及检出的 llama.cpp 版本。",
+      "relation_id": "candidate-e733571e0168"
+    },
+    {
+      "number": 15,
+      "role": "reference",
+      "uncertain": false,
+      "reason": "俄语翻译数据说明中的英文原始数据来源。",
+      "relation_id": "candidate-96dbdc024865"
+    },
+    {
+      "number": 16,
+      "role": "implementation",
+      "uncertain": false,
+      "reason": "与同系列 6 位版相同，用 MLX 生成量化权重。",
+      "relation_id": "candidate-049e153905fe"
+    },
+    {
+      "number": 17,
+      "role": "implementation",
+      "uncertain": false,
+      "reason": "运行步骤要求克隆 audio.cpp。",
+      "relation_id": "candidate-b1b99c12e0a2"
+    },
+    {
+      "number": 18,
+      "role": "training_tool",
+      "uncertain": false,
+      "reason": "转录语音块并筛选语料，是制作训练数据的预处理步骤。",
+      "relation_id": "candidate-038535479c4e"
+    },
+    {
+      "number": 19,
+      "role": "implementation",
+      "uncertain": false,
+      "reason": "明确称 Strata 为运行该 GGUF 的引擎，已验证。",
+      "relation_id": "candidate-b25554b5c9a1"
+    },
+    {
+      "number": 20,
+      "role": "implementation",
+      "uncertain": false,
+      "reason": "指示用 Haystack 加载并运行模型。",
+      "relation_id": "candidate-d22ff6bac693"
+    },
+    {
+      "number": 21,
+      "role": "implementation",
+      "uncertain": true,
+      "reason": "致谢明确指向 Distil-Whisper 代码库，但未指明训练脚本。",
+      "relation_id": "candidate-03c10c434f8a"
+    },
+    {
+      "number": 22,
+      "role": "reference",
+      "uncertain": false,
+      "reason": "介绍英语原模型首发出处，未说明用其实现法语训练。",
+      "relation_id": "candidate-c883e6ea8cc6"
+    },
+    {
+      "number": 23,
+      "role": "implementation",
+      "uncertain": false,
+      "reason": "在运行步骤中获取 llama.cpp 源码。",
+      "relation_id": "candidate-dc559e7acb0e"
+    },
+    {
+      "number": 24,
+      "role": "implementation",
+      "uncertain": false,
+      "reason": "部署说明明确使用 llama-server 或 llama-cli。",
+      "relation_id": "candidate-a37b8b1cb972"
+    },
+    {
+      "number": 25,
+      "role": "reference",
+      "uncertain": false,
+      "reason": "训练数据清单中的 WikiAnswers 语料来源。",
+      "relation_id": "candidate-640eaab0b1cf"
+    },
+    {
+      "number": 26,
+      "role": "training_tool",
+      "uncertain": true,
+      "reason": "链到 finetune 目录，要求把标注放入工程并做数据检查。",
+      "relation_id": "candidate-2a5a0ebb3d6a"
+    },
+    {
+      "number": 27,
+      "role": "evaluation_tool",
+      "uncertain": false,
+      "reason": "内部评估明确列 LightEval 为评测框架。",
+      "relation_id": "candidate-9acb9fc67969"
+    },
+    {
+      "number": 28,
+      "role": "implementation",
+      "uncertain": false,
+      "reason": "TEI 用于提供向量推理。",
+      "relation_id": "candidate-54014ce987aa"
+    },
+    {
+      "number": 29,
+      "role": "reference",
+      "uncertain": false,
+      "reason": "指向 gguf.md 解释文件格式，运行工具另列。",
+      "relation_id": "candidate-731c4514e01a"
+    },
+    {
+      "number": 30,
+      "role": "implementation",
+      "uncertain": true,
+      "reason": "链接说明 YOLO11 基础检测器，正文用 YOLO 加载权重，亦涉及微调。",
+      "relation_id": "candidate-eb0a259ca001"
+    },
+    {
+      "number": 31,
+      "role": "training_tool",
+      "uncertain": false,
+      "reason": "直接说明微调和训练都使用 Unsloth。",
+      "relation_id": "candidate-aece157bb01e"
+    },
+    {
+      "number": 32,
+      "role": "reference",
+      "uncertain": false,
+      "reason": "邀请读者查阅指标和硬件要求，无执行评测的动作。",
+      "relation_id": "candidate-ea2a387a7aff"
+    },
+    {
+      "number": 33,
+      "role": "reference",
+      "uncertain": false,
+      "reason": "目标为训练数据列表中 FEVER-NLI 的说明文档。",
+      "relation_id": "candidate-28b91313ebf8"
+    },
+    {
+      "number": 34,
+      "role": "implementation",
+      "uncertain": false,
+      "reason": "说明服务端支持该模型，另给出部署方法。",
+      "relation_id": "candidate-b4db5d7e2408"
+    },
+    {
+      "number": 35,
+      "role": "implementation",
+      "uncertain": false,
+      "reason": "部署章节介绍 vLLM 推理服务。",
+      "relation_id": "candidate-ba7ffdaee059"
+    },
+    {
+      "number": 36,
+      "role": "reference",
+      "uncertain": false,
+      "reason": "描述候选池的分片格式，未指明使用该库处理数据。",
+      "relation_id": "candidate-416954e41205"
+    },
+    {
+      "number": 37,
+      "role": "implementation",
+      "uncertain": false,
+      "reason": "要求更新到支持 DFlash 的特定运行版本。",
+      "relation_id": "candidate-620a47abd48b"
+    },
+    {
+      "number": 38,
+      "role": "reference",
+      "uncertain": false,
+      "reason": "致谢明确指向数据提供者。",
+      "relation_id": "candidate-f93e7ff4eaed"
+    },
+    {
+      "number": 39,
+      "role": "implementation",
+      "uncertain": true,
+      "reason": "致谢仅列库名，同卡有该库的推理与服务命令。",
+      "relation_id": "candidate-8e7f88e62556"
+    },
+    {
+      "number": 40,
+      "role": "implementation",
+      "uncertain": false,
+      "reason": "从源码安装 vLLM 以启用受支持框架。",
+      "relation_id": "candidate-695a708e9046"
+    },
+    {
+      "number": 41,
+      "role": "implementation",
+      "uncertain": true,
+      "reason": "PR 介绍加载时自动重排权重的实现，直接影响 CPU 推理。",
+      "relation_id": "candidate-8966fdc493ea"
+    },
+    {
+      "number": 42,
+      "role": "reference",
+      "uncertain": true,
+      "reason": "描述 Donut 最初发布位置，未指出在此处如何运行。",
+      "relation_id": "candidate-c901cd82f49b"
+    },
+    {
+      "number": 43,
+      "role": "reference",
+      "uncertain": false,
+      "reason": "格式说明提及派生库，后文实际加载示例使用 chug。",
+      "relation_id": "candidate-6393058a1c22"
+    },
+    {
+      "number": 44,
+      "role": "implementation",
+      "uncertain": false,
+      "reason": "明确可用此仓库部署语音服务。",
+      "relation_id": "candidate-1f29b50d5381"
+    },
+    {
+      "number": 45,
+      "role": "implementation",
+      "uncertain": false,
+      "reason": "链接为可导入的文生图和编辑工作流 JSON。",
+      "relation_id": "candidate-fbf7fc9e5581"
+    },
+    {
+      "number": 46,
+      "role": "reference",
+      "uncertain": false,
+      "reason": "数据说明并列列出项目和论文，未指定运行步骤。",
+      "relation_id": "candidate-029dccb50797"
+    },
+    {
+      "number": 47,
+      "role": "training_tool",
+      "uncertain": false,
+      "reason": "run_glue.py 同时开启训练和评测，包含训练超参数。",
+      "relation_id": "candidate-5975ec6641c0"
+    },
+    {
+      "number": 48,
+      "role": "reference",
+      "uncertain": true,
+      "reason": "链接本身是 Notes 中的 TTS 说明，运行命令在其他段落。",
+      "relation_id": "candidate-488d78d2ef51"
+    },
+    {
+      "number": 49,
+      "role": "implementation",
+      "uncertain": false,
+      "reason": "同系列 5 位量化基于 MLX。",
+      "relation_id": "candidate-0cfa9ec512bf"
+    },
+    {
+      "number": 50,
+      "role": "training_tool",
+      "uncertain": false,
+      "reason": "两处脚本分别用于预训练的去噪和翻译阶段。",
+      "relation_id": "candidate-5a5cde46f0ce"
+    },
+    {
+      "number": 51,
+      "role": "reference",
+      "uncertain": false,
+      "reason": "说明 Parquet 重分发所依据的原始语料库。",
+      "relation_id": "candidate-80c45aeb3f76"
+    },
+    {
+      "number": 52,
+      "role": "training_tool",
+      "uncertain": false,
+      "reason": "目标直接标为 FunASR 训练脚本。",
+      "relation_id": "candidate-415ad2fc160a"
+    },
+    {
+      "number": 53,
+      "role": "reference",
+      "uncertain": false,
+      "reason": "提供指标及硬件等补充信息，与第 32 条相同。",
+      "relation_id": "candidate-ca60ee905a90"
+    },
+    {
+      "number": 54,
+      "role": "training_tool",
+      "uncertain": false,
+      "reason": "明说使用该工具整理新版语料。",
+      "relation_id": "candidate-19f9ef576078"
+    },
+    {
+      "number": 55,
+      "role": "implementation",
+      "uncertain": false,
+      "reason": "要求运行版本包含特定补丁以处理转录输出。",
+      "relation_id": "candidate-5c101f477986"
+    },
+    {
+      "number": 56,
+      "role": "training_tool",
+      "uncertain": false,
+      "reason": "通过所链训练脚本微调 Tiny，随后才是检查点评测。",
+      "relation_id": "candidate-81e56293ef4f"
+    },
+    {
+      "number": 57,
+      "role": "training_tool",
+      "uncertain": false,
+      "reason": "回溯 jax 引用，正文明确写用 JAX 训练。",
+      "relation_id": "candidate-4745e17fc055"
+    },
+    {
+      "number": 58,
+      "role": "evaluation_tool",
+      "uncertain": false,
+      "reason": "上句 produced with 说明多语言基准预测由该框架生成。",
+      "relation_id": "candidate-a5ebe9cb5f0b"
+    },
+    {
+      "number": 59,
+      "role": "implementation",
+      "uncertain": false,
+      "reason": "使用说明要求从 Git 安装 Diffusers。",
+      "relation_id": "candidate-51db2b910e96"
+    },
+    {
+      "number": 60,
+      "role": "reference",
+      "uncertain": false,
+      "reason": "数据卡中的项目主页和仓库地址。",
+      "relation_id": "candidate-ad5c4587292d"
+    },
+    {
+      "number": 61,
+      "role": "implementation",
+      "uncertain": true,
+      "reason": "链接提供平台构建和运行步骤，卡片给出 llama-server 命令。",
+      "relation_id": "candidate-1a5ffca1134d"
+    },
+    {
+      "number": 62,
+      "role": "implementation",
+      "uncertain": false,
+      "reason": "明确用于 Apple Silicon 推理。",
+      "relation_id": "candidate-2a99916d3399"
+    },
+    {
+      "number": 63,
+      "role": "implementation",
+      "uncertain": false,
+      "reason": "Powered by 与正文导入 AutoModel 共同表明实现框架。",
+      "relation_id": "candidate-921f30857a5b"
+    },
+    {
+      "number": 64,
+      "role": "training_tool",
+      "uncertain": false,
+      "reason": "明说使用链接中的训练脚本，虽目标为 README。",
+      "relation_id": "candidate-f8075b4889fc"
+    },
+    {
+      "number": 65,
+      "role": "reference",
+      "uncertain": true,
+      "reason": "此处引用原版方法，卡片同时存在同名包和另一个 fork 的操作。",
+      "relation_id": "candidate-f9aec3e2b087"
+    },
+    {
+      "number": 66,
+      "role": "implementation",
+      "uncertain": false,
+      "reason": "资源表明确说明开源推理框架和部署。",
+      "relation_id": "candidate-08025f198834"
+    },
+    {
+      "number": 67,
+      "role": "training_tool",
+      "uncertain": false,
+      "reason": "微调框架字段直接标明 Unsloth。",
+      "relation_id": "candidate-613a279b9e4d"
+    },
+    {
+      "number": 68,
+      "role": "reference",
+      "uncertain": false,
+      "reason": "引用原项目说明核对语言范围。",
+      "relation_id": "candidate-270fc7b93bf7"
+    },
+    {
+      "number": 69,
+      "role": "implementation",
+      "uncertain": false,
+      "reason": "安装 GGUF 节点以打开对应 ComfyUI 工作流。",
+      "relation_id": "candidate-335a97e9a51e"
+    },
+    {
+      "number": 70,
+      "role": "reference",
+      "uncertain": false,
+      "reason": "两个 README 用来介绍语料来源和目录结构。",
+      "relation_id": "candidate-8a2c2f04b861"
+    },
+    {
+      "number": 71,
+      "role": "training_tool",
+      "uncertain": true,
+      "reason": "指向摘要任务脚本并给出输入字段适配，未明示实际训练。",
+      "relation_id": "candidate-d9264475131e"
+    },
+    {
+      "number": 72,
+      "role": "implementation",
+      "uncertain": false,
+      "reason": "明示为张量和量化运行时。",
+      "relation_id": "candidate-a5f9cdc72afb"
+    },
+    {
+      "number": 73,
+      "role": "implementation",
+      "uncertain": false,
+      "reason": "直接说明 Transformers 可加载这些文件。",
+      "relation_id": "candidate-4087ee9eb493"
+    },
+    {
+      "number": 74,
+      "role": "implementation",
+      "uncertain": false,
+      "reason": "链接指向转换目标，紧接着说明可在该运行时使用。",
+      "relation_id": "candidate-e6c30f326b95"
+    },
+    {
+      "number": 75,
+      "role": "reference",
+      "uncertain": false,
+      "reason": "目标是 InternVL-SFT 训练数据来源，实际训练工具为 XTuner。",
+      "relation_id": "candidate-20709e5a8861"
+    },
+    {
+      "number": 76,
+      "role": "evaluation_tool",
+      "uncertain": false,
+      "reason": "明确用该工具评测新模型并计算分数。",
+      "relation_id": "candidate-2a63019282dd"
+    },
+    {
+      "number": 77,
+      "role": "training_tool",
+      "uncertain": true,
+      "reason": "训练和评测共用改写代码，此处按覆盖训练的脚本归类。",
+      "relation_id": "candidate-abab2a2492ca"
+    },
+    {
+      "number": 78,
+      "role": "implementation",
+      "uncertain": true,
+      "reason": "致谢指向检测器和库，正文有 YOLO 加载例子且亦提到训练。",
+      "relation_id": "candidate-452a5d52754f"
+    },
+    {
+      "number": 79,
+      "role": "implementation",
+      "uncertain": false,
+      "reason": "llama.cpp 是所列 GGUF 版本适配的运行端。",
+      "relation_id": "candidate-7b3e889b40ba"
+    },
+    {
+      "number": 80,
+      "role": "reference",
+      "uncertain": true,
+      "reason": "当前摘录仅引用榜单成绩，同卡别处明确使用计分流程，需按摘录区分。",
+      "relation_id": "candidate-89c2b239feee"
+    },
+    {
+      "number": 81,
+      "role": "reference",
+      "uncertain": false,
+      "reason": "只指向训练数据概览。",
+      "relation_id": "candidate-96d9106de18f"
+    },
+    {
+      "number": 82,
+      "role": "implementation",
+      "uncertain": false,
+      "reason": "指定提交版本并列出转换、量化和启动服务的工具。",
+      "relation_id": "candidate-f8495bd02477"
+    },
+    {
+      "number": 83,
+      "role": "reference",
+      "uncertain": false,
+      "reason": "此处下载的是 MEDI 数据集，并非训练程序。",
+      "relation_id": "candidate-152c7be374ed"
+    },
+    {
+      "number": 84,
+      "role": "reference",
+      "uncertain": false,
+      "reason": "与第 4 条同为兼容性说明。",
+      "relation_id": "candidate-de1bb95f9ce2"
+    },
+    {
+      "number": 85,
+      "role": "reference",
+      "uncertain": false,
+      "reason": "数据清单列出来自 S2ORC 的三种配对。",
+      "relation_id": "candidate-9b47e9682f30"
+    },
+    {
+      "number": 86,
+      "role": "reference",
+      "uncertain": false,
+      "reason": "致谢名单只出现 Whisper 名称，未描述执行动作。",
+      "relation_id": "candidate-52c5f49d0021"
+    },
+    {
+      "number": 87,
+      "role": "implementation",
+      "uncertain": false,
+      "reason": "安装命令从 Git 获取 Transformers。",
+      "relation_id": "candidate-0112e1bde5b4"
+    },
+    {
+      "number": 88,
+      "role": "training_tool",
+      "uncertain": false,
+      "reason": "法语说明明确使用 Unsloth 加速微调。",
+      "relation_id": "candidate-f7d4b5f4d21d"
+    },
+    {
+      "number": 89,
+      "role": "reference",
+      "uncertain": false,
+      "reason": "和第 5 条一样指向原实验讨论。",
+      "relation_id": "candidate-74bee85f1f28"
+    },
+    {
+      "number": 90,
+      "role": "evaluation_tool",
+      "uncertain": false,
+      "reason": "明示借用其评测流水线。",
+      "relation_id": "candidate-6a34e98a592b"
+    },
+    {
+      "number": 91,
+      "role": "implementation",
+      "uncertain": false,
+      "reason": "用 llama.cpp 转换权重以供本地推理。",
+      "relation_id": "candidate-20793b92eeab"
+    },
+    {
+      "number": 92,
+      "role": "none",
+      "uncertain": false,
+      "reason": "仅用于接收问题和反馈。",
+      "relation_id": "candidate-32062dfad0ca"
+    },
+    {
+      "number": 93,
+      "role": "implementation",
+      "uncertain": false,
+      "reason": "通过具体提交标识适用的推理运行时。",
+      "relation_id": "candidate-276d0537a0d0"
+    },
+    {
+      "number": 94,
+      "role": "training_tool",
+      "uncertain": false,
+      "reason": "明确致谢提供训练工具栈。",
+      "relation_id": "candidate-a1704bb61a2c"
+    },
+    {
+      "number": 95,
+      "role": "training_tool",
+      "uncertain": false,
+      "reason": "徽章外另有使用该库加速训练的文字。",
+      "relation_id": "candidate-7920314c9cf2"
+    },
+    {
+      "number": 96,
+      "role": "implementation",
+      "uncertain": true,
+      "reason": "同组有数据来源和演示脚本，后者输出单样本概率，没有计算基准分数。",
+      "relation_id": "candidate-2f04552d7a93"
+    },
+    {
+      "number": 97,
+      "role": "implementation",
+      "uncertain": false,
+      "reason": "直接介绍用 Candle 运行模型。",
+      "relation_id": "candidate-03bd19088416"
+    },
+    {
+      "number": 98,
+      "role": "implementation",
+      "uncertain": false,
+      "reason": "明确用于模型集成。",
+      "relation_id": "candidate-51a67c9a9565"
+    },
+    {
+      "number": 99,
+      "role": "implementation",
+      "uncertain": false,
+      "reason": "在 llama.cpp 专节明示其为 C/C++ 推理实现。",
+      "relation_id": "candidate-99473541e164"
+    },
+    {
+      "number": 100,
+      "role": "reference",
+      "uncertain": false,
+      "reason": "同第 85 条，为训练数据的来源清单。",
+      "relation_id": "candidate-5fb161e0f09c"
+    },
+    {
+      "number": 101,
+      "role": "training_tool",
+      "uncertain": false,
+      "reason": "虽在推理小节，原文明确训练使用 Unsloth。",
+      "relation_id": "candidate-3cf06c5df668"
+    },
+    {
+      "number": 102,
+      "role": "implementation",
+      "uncertain": false,
+      "reason": "克隆 audio.cpp 构建本地运行程序。",
+      "relation_id": "candidate-55d5da764882"
+    },
+    {
+      "number": 103,
+      "role": "reference",
+      "uncertain": false,
+      "reason": "数据描述中列原始仓库。",
+      "relation_id": "candidate-6251c77c0fdb"
+    },
+    {
+      "number": 104,
+      "role": "reference",
+      "uncertain": false,
+      "reason": "目标是数据主页，名称含 eval 不能证明调用评测。",
+      "relation_id": "candidate-a7cd75da111f"
+    },
+    {
+      "number": 105,
+      "role": "training_tool",
+      "uncertain": false,
+      "reason": "上文明示用这些 Flax 示例配置环境、训练模型。",
+      "relation_id": "candidate-2b3ae1733c1e"
+    },
+    {
+      "number": 106,
+      "role": "training_tool",
+      "uncertain": false,
+      "reason": "正文明说借助 Unsloth 训练。",
+      "relation_id": "candidate-664a4efd8afa"
+    },
+    {
+      "number": 107,
+      "role": "training_tool",
+      "uncertain": false,
+      "reason": "明说使用 JAX 训练。",
+      "relation_id": "candidate-fbacf0885128"
+    },
+    {
+      "number": 108,
+      "role": "training_tool",
+      "uncertain": false,
+      "reason": "精炼模型使用 ms-swift 训练。",
+      "relation_id": "candidate-48d5e1c28c52"
+    },
+    {
+      "number": 109,
+      "role": "reference",
+      "uncertain": false,
+      "reason": "数据卡仅给出原始数据仓库。",
+      "relation_id": "candidate-6477e6628290"
+    },
+    {
+      "number": 110,
+      "role": "evaluation_tool",
+      "uncertain": true,
+      "reason": "该补丁支持多参数融合，整卡复现实验通过 pyserini.eval.trec_eval 计分。",
+      "relation_id": "candidate-0501ea94194e"
+    },
+    {
+      "number": 111,
+      "role": "none",
+      "uncertain": false,
+      "reason": "仅作为许可链接，无实现关系。",
+      "relation_id": "candidate-37cf2eaf03b8"
+    },
+    {
+      "number": 112,
+      "role": "implementation",
+      "uncertain": false,
+      "reason": "GGUF 文件通过扩展在 ComfyUI 运行。",
+      "relation_id": "candidate-63247337c3e0"
+    },
+    {
+      "number": 113,
+      "role": "implementation",
+      "uncertain": false,
+      "reason": "使用章节要求安装 llama.cpp。",
+      "relation_id": "candidate-6802954b734f"
+    },
+    {
+      "number": 114,
+      "role": "reference",
+      "uncertain": false,
+      "reason": "交代重新上传前的数据来源。",
+      "relation_id": "candidate-43335ed967bc"
+    },
+    {
+      "number": 115,
+      "role": "training_tool",
+      "uncertain": false,
+      "reason": "通过 TRL 的 DPOTrainer 完成对齐训练。",
+      "relation_id": "candidate-a777335c8e1b"
+    },
+    {
+      "number": 116,
+      "role": "reference",
+      "uncertain": true,
+      "reason": "被链接对象是微调前的基座模型，未交代训练工具。",
+      "relation_id": "candidate-5b3efdfe9574"
+    },
+    {
+      "number": 117,
+      "role": "training_tool",
+      "uncertain": false,
+      "reason": "明说 DartLab 将两国公告加工为可比表格并存成 Parquet。",
+      "relation_id": "candidate-0fcd829c402b"
+    },
+    {
+      "number": 118,
+      "role": "reference",
+      "uncertain": false,
+      "reason": "PAQ 标识训练数据中的问答对来源。",
+      "relation_id": "candidate-a42fabbfcc19"
+    },
+    {
+      "number": 119,
+      "role": "reference",
+      "uncertain": true,
+      "reason": "链接解释 tar 分片格式，另提可用的加载库，无具体调用步骤。",
+      "relation_id": "candidate-5489ada160d5"
+    },
+    {
+      "number": 120,
+      "role": "implementation",
+      "uncertain": false,
+      "reason": "明示 audio.cpp 的加载依赖，需包含尚未合入的功能。",
+      "relation_id": "candidate-8c6ddb49e6ca"
+    },
+    {
+      "number": 121,
+      "role": "reference",
+      "uncertain": true,
+      "reason": "只有同名项目裸链接，缺乏数据如何被应用使用的说明。",
+      "relation_id": "candidate-646acfb8b505"
+    },
+    {
+      "number": 122,
+      "role": "implementation",
+      "uncertain": false,
+      "reason": "安装使用章节直接引向安装步骤。",
+      "relation_id": "candidate-6aec1e4caff8"
+    },
+    {
+      "number": 123,
+      "role": "implementation",
+      "uncertain": false,
+      "reason": "多个链接中有明确的程序下载与安装入口。",
+      "relation_id": "candidate-2ba1005391a1"
+    },
+    {
+      "number": 124,
+      "role": "implementation",
+      "uncertain": false,
+      "reason": "模型实际使用 OpenCLIP 作为冻结的文本编码组件。",
+      "relation_id": "candidate-d50241f00aa4"
+    },
+    {
+      "number": 125,
+      "role": "implementation",
+      "uncertain": false,
+      "reason": "安装注意力实现，用于优化运行速度和显存。",
+      "relation_id": "candidate-ea2fa60f0336"
+    },
+    {
+      "number": 126,
+      "role": "implementation",
+      "uncertain": false,
+      "reason": "表格明确框架和运行所需版本。",
+      "relation_id": "candidate-0b9c288725f3"
+    },
+    {
+      "number": 127,
+      "role": "reference",
+      "uncertain": false,
+      "reason": "基座软件的文献引用字段。",
+      "relation_id": "candidate-141dda5b3eab"
+    },
+    {
+      "number": 128,
+      "role": "evaluation_tool",
+      "uncertain": false,
+      "reason": "明说使用官方代码完成评测。",
+      "relation_id": "candidate-a58c3606a4aa"
+    },
+    {
+      "number": 129,
+      "role": "implementation",
+      "uncertain": false,
+      "reason": "指示用户安装推理工具。",
+      "relation_id": "candidate-a463970db79c"
+    },
+    {
+      "number": 130,
+      "role": "implementation",
+      "uncertain": false,
+      "reason": "技术说明明确使用 MLX 完成 8 位量化。",
+      "relation_id": "candidate-4f968d10ec66"
+    },
+    {
+      "number": 131,
+      "role": "reference",
+      "uncertain": false,
+      "reason": "交代原始英语模型的发布和训练出处。",
+      "relation_id": "candidate-e38b9743f11b"
+    },
+    {
+      "number": 132,
+      "role": "implementation",
+      "uncertain": false,
+      "reason": "快速开始要求从 Git 安装推理库。",
+      "relation_id": "candidate-8b1e052821e2"
+    },
+    {
+      "number": 133,
+      "role": "reference",
+      "uncertain": false,
+      "reason": "上游补丁尚未合并，原文要求使用另一个 fork。",
+      "relation_id": "candidate-907fa1fcd287"
+    },
+    {
+      "number": 134,
+      "role": "implementation",
+      "uncertain": false,
+      "reason": "明确标为 GGUF 运行时。",
+      "relation_id": "candidate-403310e49583"
+    },
+    {
+      "number": 135,
+      "role": "implementation",
+      "uncertain": false,
+      "reason": "克隆支持该模型的自定义节点实现。",
+      "relation_id": "candidate-38b6c3c2216e"
+    },
+    {
+      "number": 136,
+      "role": "training_tool",
+      "uncertain": false,
+      "reason": "明确列出训练框架。",
+      "relation_id": "candidate-2d99e21ce1c7"
+    },
+    {
+      "number": 137,
+      "role": "training_tool",
+      "uncertain": false,
+      "reason": "指出蒸馏方法由 Haystack 实现，区别于第 20 条的加载。",
+      "relation_id": "candidate-6d5841065c28"
+    },
+    {
+      "number": 138,
+      "role": "implementation",
+      "uncertain": false,
+      "reason": "安装并导入 FiftyOne 读取此数据集。",
+      "relation_id": "candidate-0028146cf0e1"
+    },
+    {
+      "number": 139,
+      "role": "training_tool",
+      "uncertain": false,
+      "reason": "明示微调框架为 Unsloth。",
+      "relation_id": "candidate-eb47a4309cb2"
+    },
+    {
+      "number": 140,
+      "role": "reference",
+      "uncertain": false,
+      "reason": "资源列表中的 FeverNLI 数据说明。",
+      "relation_id": "candidate-d5f3a9cf4001"
+    }
+  ]
+}

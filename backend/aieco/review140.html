@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>独立样本复核 · AI 生态图谱</title>
+<style>
+*{box-sizing:border-box} body{margin:0;background:#f4f7fb;color:#172b43;font:14px/1.7 "Segoe UI","Microsoft YaHei",sans-serif}
+h1,h2,h3,p{margin:0}button,select,textarea,input{font:inherit;color:inherit}button,select,.btn,input{background:#fff;border:1px solid #cdd8e2;border-radius:8px;padding:7px 12px;cursor:pointer}button:hover,.btn:hover{border-color:#315eea;background:#f4f8ff}button:disabled{opacity:.42;cursor:default}button:focus-visible,summary:focus-visible{outline:3px solid #94baff}
+header{background:#fff;border-bottom:1px solid #dce4eb} .bar,.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.bar,main{max-width:1410px;margin:auto;padding:18px 30px}.bar strong{font-size:18px}.logo{display:grid;place-items:center;background:#315eea;color:#fff;width:36px;height:36px;border-radius:10px;font-weight:700}.muted,small{color:#5e7288;font-size:13px}.grow{flex:1}.primary,.primary:hover,button[aria-pressed=true]{color:white;background:#315eea;border-color:#315eea}
+.intro{display:grid;grid-template-columns:1fr minmax(220px,26%);gap:20px;align-items:center;margin:8px 0 20px} h1{font-size:24px}.counter{font-size:22px;color:#315eea;font-weight:bold;font-variant-numeric:tabular-nums}progress{width:100%;accent-color:#315eea;height:10px}
+.layout{display:grid;grid-template-columns:280px minmax(0,1fr);gap:20px;align-items:start}
+aside,article{background:white;border:1px solid #dde5ee;border-radius:14px;box-shadow:0 3px 14px #30466206;min-width:0}
+.filters{padding:14px;display:grid;gap:10px}.filters input,.filters select{width:100%;min-width:0;cursor:auto}input[type=checkbox]{width:auto;accent-color:#315eea}
+#list{max-height:65vh;overflow:auto;border-top:1px solid #e1e7ef}.item{display:block;width:100%;text-align:left;border-radius:0;border:0;border-bottom:1px solid #ebeff3;padding:11px 15px}.item span,.item b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.item span{color:#53677d;font-size:12px}.item b{font-weight:600}.item.active{background:#ecf2ff;box-shadow:inset 3px 0 #315eea;color:#214ecd}
+article{padding:22px 26px;overflow-wrap:anywhere}h2{font-size:20px;line-height:1.5;margin:10px 0 3px}h3{font-size:14px}.tiny{font-size:12px;letter-spacing:.08em;color:#51687d}.tag{background:#fcf0d9;color:#815408;border-radius:6px;padding:2px 8px;font-size:12px}.tag.spot{color:#2c5e98;background:#eaf3ff}.tag.other{background:#eff2f6;color:#506682}a{color:#235d9a;font-weight:600;text-decoration:none}a:hover{text-decoration:underline}
+pre{font:13px/1.65 Consolas,"Microsoft YaHei",monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0 8px;background:#f4f7fb;color:#243c54;padding:13px;border-radius:8px;max-height:255px;overflow:auto}
+#focus{border-left:3px solid #3c7eae}summary{cursor:pointer;color:#2b608d;font-weight:600}details{margin:10px 0}hr{border:0;border-top:1px solid #e5ebf0;margin:18px 0}
+#choices{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:10px}#choices button{padding:10px 4px;font-weight:600}#choices small{display:block;font-size:11px;font-weight:400}button[aria-pressed=true] small{color:#edf2ff}
+textarea{border:1px solid #d5dfe8;border-radius:8px;padding:8px;width:100%;resize:vertical;margin:6px 0}#why{background:#fffaef;border-radius:8px;padding:8px 12px}#status{min-height:22px;font-size:12px;color:#155d50}footer{margin-top:15px}.danger{color:#965537}
+@media(max-width:860px){.layout,.intro{grid-template-columns:1fr;gap:12px}main,.bar{padding:12px}article{padding:16px}#list{max-height:135px}#choices{grid-template-columns:repeat(2,1fr)}.intro{margin:4px 0 10px}h1{font-size:21px}.bar .muted{display:none}.filters{padding:10px;grid-template-columns:1fr 1fr}.filters label{grid-column:span 2}.bar strong{font-size:15px}}
+a{color:#2853c5}#return{font-size:13px;margin-right:6px}button, .btn{font-weight:600}button.primary:enabled:hover{background:#244eca}button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid #94baff;outline-offset:2px}
+#focus{border-color:#315eea;background:#f4f7ff}.bar{padding-block:14px}.logo{box-shadow:0 3px 10px #315eea38}aside,article{box-shadow:0 4px 16px #30466208}#list{overscroll-behavior:contain}
+@media(min-width:861px){header{position:sticky;top:0;z-index:1}aside{position:sticky;top:85px}#list{max-height:max(145px,calc(100dvh - 285px))}}
+@media(max-width:600px){.bar{gap:8px}.bar .grow{display:none}#return{margin-left:auto}.bar button{flex:1 1 37%;font-size:13px}.bar strong{font-size:16px}.logo{width:32px;height:32px}.filters input,.filters select{font-size:14px;padding:8px 5px} .intro h1{font-size:19px}#choices button{font-size:14px}}
+</style></head><body>
+<header><div class="bar"><span class="logo"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><g fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="2.7"/><circle cx="18" cy="4.5" r="2.2"/><circle cx="5.5" cy="19.2" r="2.2"/><path d="M13.5 2.1A10 10 0 0 0 3 16M10 21.8A10 10 0 0 0 21 8"/></g></svg></span><strong>生态图谱 · 复核台</strong><span class="muted">独立样本 / 140</span><div class="grow"></div>
+<a hidden id="return" href="/research?tab=ablation">返回研究实验</a><button id="load">导入进度</button><input type="file" accept=".json" id="file" hidden><button class="primary" id="export">导出复核结果</button></div></header>
+<main>
+<div class="intro"><div><h1>这条链接在原文中起什么作用？</h1><p class="muted">请独立选择一个主用途。可先看两轮标注的分歧，也可按原计划核对 32 条疑难项和 20 条抽检项。仅手动保存的判定计入人工复核。</p></div>
+<div><div class="row"><span id="number" class="counter"></span><span class="muted">优先项已完成</span></div><progress id="progress" aria-label="优先项复核进度" value="0" max="52"></progress></div></div>
+<div class="layout">
+<aside><div class="filters">
+<select id="filter" aria-label="复核范围"><option value="priority">优先复核 · 52</option><option value="hard">疑难 · 32</option><option value="spot">抽检 · 20</option><option value="all">全部 · 140</option><option value="done">已复核</option></select>
+<input type="search" id="search" placeholder="搜索编号、资源、仓库" aria-label="搜索样本">
+<label><input id="todo" type="checkbox"> 只看未完成 <span class="muted" id="count"></span></label>
+<span class="muted" id="reviewCount"></span></div>
+<div id="list"></div></aside>
+<article><p id="empty" hidden>当前范围没有匹配项。可切换范围或导出已完成的复核结果。</p>
+<div id="card">
+<div class="row"><span id="num" class="tiny"></span><span id="kind" class="tag"></span><span id="checked" class="muted"></span><div class="grow"></div><a id="source" target="_blank" rel="noopener noreferrer">固定版本原文 ↗</a></div>
+<h2 id="repo"></h2><p class="muted" id="resource"></p>
+<hr><div class="row"><h3>目标链接所在摘录</h3><span class="muted" id="section"></span></div>
+<pre id="focus"></pre>
+<details id="more"><summary>查看上下文、链接引用与仓库简介</summary><pre id="context"></pre></details>
+<details id="hint"><summary>查看初标与判断依据</summary><p id="why"></p></details>
+<details id="second"><summary>查看 AI 辅助复核意见</summary><p id="aiWhy"></p></details>
+<hr><div class="row"><h3>你的判定</h3><span class="muted">按 1–5 选择，Enter 保存。暂不确定可以跳过。</span></div>
+<div id="choices"></div>
+<textarea id="notes" rows="2" aria-label="复核备注" placeholder="可选备注，例如哪些词说明了实际用途"></textarea>
+<div class="row"><button id="back">上一条</button><button id="next">跳过</button><div class="grow"></div><button id="undo">撤销本条复核</button><button id="save" class="primary">保存并继续</button></div>
+<p id="status" aria-live="polite"></p></div></article></div>
+<footer class="muted">离线页面仅在此浏览器保存已确认的进度。切换设备或关闭页面前请导出 review140.json。未复核项保留初标，未被视为人工确认。外链只在点击时打开。</footer>
+</main><script>
+const data=/*REVIEW_DATA*/;
+const $=id=>document.getElementById(id),key='aieco.review.'+data.hash;
+$('return').hidden=!['http:','https:'].includes(location.protocol);
+const labels={implementation:'代码实现',training_tool:'训练工具',evaluation_tool:'评测工具',reference:'一般参考',none:'无关'};
+const tips=['源码、加载或运行','训练或预处理','执行评估或测试','背景、引用或说明','占位或噪声'];
+const kind={hard:'疑难',spot:'抽检',other:'可选复核'},ids=Object.keys(labels);
+const rows=data.rows.sort((a,b)=>Object.keys(kind).indexOf(a.queue)-Object.keys(kind).indexOf(b.queue));
+const changed=x=>x.ai&&x.ai.role!==x.initial_role;
+const filters={priority:x=>x.queue!=='other', all:()=>true, done:x=>done.has(x.relation_id),
+ changed, uncertain:x=>x.ai?.uncertain, flagged:x=>changed(x)||x.ai?.uncertain};
+if(rows.some(x=>x.ai)){
+ for(const [k,name] of [['changed','两轮分歧'],['uncertain','AI 存疑'],['flagged','分歧或存疑']]){
+  $('filter').add(new Option(name+' · '+rows.filter(filters[k]).length,k))
+ }
+}
+const start=new URLSearchParams(location.search).get('filter');
+if(Array.from($('filter').options).some(opt=>opt.value===start))$('filter').value=start;
+let done=new Map(),current=null,choice='',visible=[];
+function message(t){$('status').textContent=t}
+function read(d){
+ if((d.source!==undefined&&d.source!=='human')||d.initial_sha256!==data.hash||!Array.isArray(d.decisions))throw Error('复核文件版本不符');
+ const m=new Map();
+ for(const a of d.decisions){
+  if(!rows.some(x=>x.relation_id===a.relation_id)||!ids.includes(a.role)||m.has(a.relation_id)||typeof a.notes!=='string')throw Error('未知或重复的样本，或标签无效');
+  m.set(a.relation_id,{relation_id:a.relation_id,role:a.role,notes:a.notes})
+ }
+ return m
+}
+function serialize(){return JSON.stringify({source:'human',initial_sha256:data.hash,decisions:Array.from(done.values())},null,2)}
+try{const d=localStorage.getItem(key);if(d)done=read(JSON.parse(d))}catch{message('未读取到本地进度，请通过导入和导出保存记录。')}
+function persist(){try{localStorage.setItem(key,serialize())}catch{message('浏览器未允许本地保存，请及时导出结果。')}}
+function select(k){choice=k;Array.from($('choices').children).forEach((b,i)=>b.setAttribute('aria-pressed',ids[i]===k));$('save').disabled=!choice}
+ids.forEach((k,i)=>{const b=document.createElement('button');b.textContent=(i+1)+' '+labels[k];const tip=document.createElement('small');tip.textContent=tips[i];b.append(tip);b.onclick=()=>select(k);$('choices').append(b)})
+function render(prefer){
+ const f=$('filter').value,q=$('search').value.toLowerCase().trim();
+ const n=rows.filter(x=>x.queue!=='other'&&done.has(x.relation_id)).length;
+ $('export').disabled=!done.size;$('progress').value=n;$('number').textContent=n+' / 52';
+ const group=rows.filter(filters[f]||((x)=>x.queue===f));
+ $('reviewCount').textContent='本组已确认 '+group.filter(x=>done.has(x.relation_id)).length+' / '+group.length+' · 全部 '+done.size+' / '+rows.length;
+ visible=group.filter(x=>(!$('todo').checked||!done.has(x.relation_id))&&(String(x.number).padStart(3,'0')+' '+x.resource+' '+x.repository).toLowerCase().includes(q));
+ $('count').textContent=' · '+visible.length+' 条';$('list').replaceChildren();
+ current=visible.find(x=>x.relation_id===prefer)||visible.find(x=>!done.has(x.relation_id))||visible[0];
+ $('empty').hidden=!!current;$('card').hidden=!current;
+ visible.forEach(x=>{
+  const b=document.createElement('button');b.className='item'+(current===x?' active':'');
+  const t=document.createElement('span'),h=document.createElement('b');
+  t.textContent=(done.has(x.relation_id)?'✓ ':'')+'#'+String(x.number).padStart(3,'0')+' · '+kind[x.queue]+' · '+x.resource;
+  h.textContent=x.repository;b.append(t,h);b.onclick=()=>render(x.relation_id);$('list').append(b)
+ });
+ if(!current)return;
+ const active=$('list').querySelector('.active');
+ $('list').scrollTop=active.offsetTop-$('list').firstChild.offsetTop-$('list').clientHeight/3;
+ const r=current,a=done.get(r.relation_id);
+ $('num').textContent='样本 '+String(r.number).padStart(3,'0');$('kind').textContent=kind[r.queue];$('kind').className='tag '+r.queue;
+ $('checked').textContent=a?'已复核':'待判断';$('source').href=r.url;$('repo').textContent=r.repository;$('resource').textContent='来自 '+r.resource;
+ $('section').textContent=r.section||'无章节标题';$('focus').textContent=r.focus;$('focus').scrollTop=0;
+ $('context').textContent=[r.in_html_comment?'当前行位于 HTML 注释内。':'','上文\n'+(r.before||'无'),'下文\n'+(r.after||'无'),r.references&&'正文中的引用\n'+r.references,'仓库简介\n'+(r.description||'无')].filter(Boolean).join('\n\n');
+ $('why').textContent=labels[r.initial_role]+' · '+r.rationale;
+ $('second').open=false;$('second').hidden=!r.ai;
+ $('aiWhy').textContent=r.ai?labels[r.ai.role]+' · '+r.ai.reason+(r.ai.uncertain?'（存疑）':''):'';
+ $('more').open=false;$('hint').open=false;$('notes').value=a?.notes||'';select(a?.role||'');$('undo').disabled=!a;$('back').disabled=visible.indexOf(r)===0;
+}
+function go(step){
+ if(!current)return;
+ const ix=visible.indexOf(current);
+ render(visible[(ix+step+visible.length)%visible.length].relation_id)
+}
+$('back').onclick=()=>go(-1);$('next').onclick=()=>go(1);
+$('save').onclick=()=>{
+ if(!current||!choice)return;
+ const rid=current.relation_id,ix=visible.indexOf(current),num=current.number;
+ done.set(rid,{relation_id:rid,role:choice,notes:$('notes').value});
+ const next=visible.slice(ix+1).concat(visible.slice(0,ix)).find(x=>!done.has(x.relation_id));
+ message('已保存第 '+num+' 条。'+(!next?'当前列表已完成，请导出结果。':''));
+ persist();render(next?.relation_id||rid)
+};
+$('undo').onclick=()=>{if(current){done.delete(current.relation_id);message('已撤销本条人工判定。');persist();render(current.relation_id)}};
+for(const id of ['filter','search','todo'])$(id).oninput=()=>render();
+$('export').onclick=()=>{
+ if(!done.size){alert('请先保存至少一条复核记录。');return}
+ const url=URL.createObjectURL(new Blob([serialize()],{type:'application/json'}));
+ const a=document.createElement('a');a.download='review140.json';a.href=url;a.click();
+ setTimeout(()=>URL.revokeObjectURL(url),2000)
+};
+$('load').onclick=()=>$('file').click();
+$('file').onchange=async e=>{
+ try{const m=read(JSON.parse(await e.target.files[0].text()));
+  if([...m].some(([id,v])=>done.has(id)&&JSON.stringify(done.get(id))!==JSON.stringify(v))&&!confirm('文件与本地记录冲突，是否采用文件中的判定？'))return;
+  done=new Map([...done,...m]);persist();render();message('已导入 '+m.size+' 条判定。')
+ }catch(err){alert('无法导入文件，请检查版本与内容。')}finally{e.target.value=''}
+};
+document.addEventListener('keydown',e=>{
+ if(!current||e.ctrlKey||e.metaKey||e.altKey||e.target.matches('input,textarea,select')||e.repeat)return;
+ if(ids[e.key-1]){select(ids[e.key-1]);$('save').focus({preventScroll:true});e.preventDefault();return}
+ if(e.key==='Enter'&&!e.target.matches('summary,a,button')){$('save').click();e.preventDefault()}
+});
+render()
+</script></body></html>
