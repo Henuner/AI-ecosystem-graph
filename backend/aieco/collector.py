@@ -303,8 +303,8 @@ def classify_link_hybrid(
                 'llm_fallback': False,
                 'roles': roles,
                 'primary_role': roles[0],
-                'confidence': 0.88,
-                'tier': 'high',
+                'confidence': None,
+                'tier': 'unscored',
                 'rule_tag': 'llm_routed',
                 'rule_role': rule_res['role'],
                 'needs_llm': True,
@@ -380,7 +380,9 @@ def aggregate_card_links(
         for idx_r, role in enumerate(roles):
             if role not in VALID_REPO_ROLES:
                 continue
-            conf = res['confidence'] if idx_r == 0 else min(res['confidence'], 0.85)
+            conf = res['confidence'] or 0.0
+            if idx_r:
+                conf = min(conf, .85)
             by_role.setdefault(role, []).append({
                 'link': link,
                 'method': res['method'],
@@ -424,7 +426,7 @@ def aggregate_card_links(
             'role': role,
             'method': method,
             'review_status': 'pending',
-            'confidence': agg_conf,
+            'confidence': agg_conf if method == 'rule' else None,
             'is_primary': rank_idx == 0,
         })
         for ev_idx, entry in enumerate(entries, start=1):
@@ -445,44 +447,19 @@ def aggregate_card_links(
     return relations, evidences
 
 
-def classify_with_llm(context: str, section: str, url: str, slug: str) -> tuple[list[str], str] | None:
-    """Optional OpenAI-compatible LLM classifier returning (roles, rationale), or None on fallback."""
-    api_key = os.getenv('LLM_API_KEY')
-    if not api_key:
-        return None
-    base_url = os.getenv('LLM_BASE_URL', 'https://api.openai.com/v1').rstrip('/')
-    model = os.getenv('LLM_MODEL', 'gpt-4o-mini')
-    prompt = (
-        'You classify how an open-source Hugging Face model/dataset card references a GitHub repository.\n'
-        f'Repository: {slug} ({url})\n'
-        f'Section: {section or "(none)"}\n'
-        f'Context:\n{context}\n\n'
-        'Allowed roles: implementation, training_tool, evaluation_tool, reference.\n'
-        'Return strict JSON: {"roles": ["..."], "rationale": "concise Chinese explanation"}.'
-    )
-    try:
-        with httpx.Client(timeout=20) as client:
-            resp = client.post(
-                f'{base_url}/chat/completions',
-                headers={'Authorization': f'Bearer {api_key}', 'Content-Type': 'application/json'},
-                json={
-                    'model': model,
-                    'temperature': 0,
-                    'response_format': {'type': 'json_object'},
-                    'messages': [{'role': 'user', 'content': prompt}],
-                },
-            )
-            resp.raise_for_status()
-            raw_content = resp.json()['choices'][0]['message']['content']
-            parsed = json.loads(raw_content)
-            roles = [r for r in parsed.get('roles', []) if r in VALID_REPO_ROLES]
-            roles = list(dict.fromkeys(roles))
-            rationale = str(parsed.get('rationale') or '').strip()
-            if roles:
-                return roles, rationale or 'LLM 结合上下文分类；需人工核验。'
-    except Exception:
-        return None
-    return None
+_model_client = None
+
+
+def classify_with_llm(context, section, url, slug):
+    # Both collect and eval-hybrid run as one CLI process with a single call budget.
+    from .llm import CloudClassifier
+    global _model_client
+    if _model_client is None:
+        try:
+            _model_client = CloudClassifier()
+        except ValueError:
+            return None
+    return _model_client(context,section,url,slug)
 
 
 def _slugify_seed_id(kind: str, external_id: str) -> str:
@@ -751,11 +728,32 @@ def collect(
                         params={'sha': metadata['default_branch'], 'since': since_90d, 'per_page': 100},
                     )
                     commits_90d = None
+                    lower_bound = False
                     last_commit = None
                     revision = None
                     if recent_resp.is_success and isinstance(recent_resp.json(), list):
                         recent = recent_resp.json()
                         commits_90d = len(recent)
+                        page = 1
+                        while 'next' in recent_resp.links:
+                            if page >= 10:
+                                lower_bound = True
+                                break
+                            page += 1
+                            try:
+                                recent_resp = client.get(
+                                    f"https://api.github.com/repos/{metadata['full_name']}/commits",
+                                    params={'sha': metadata['default_branch'], 'since': since_90d,
+                                            'per_page': 100, 'page': page})
+                                recent_resp.raise_for_status()
+                                rows = recent_resp.json()
+                                if not isinstance(rows, list):
+                                    lower_bound = True
+                                    break
+                                commits_90d += len(rows)
+                            except (httpx.HTTPError, ValueError):
+                                lower_bound = True
+                                break
                         if recent:
                             last_commit = recent[0]['commit']['committer']['date']
                             revision = recent[0].get('sha')
@@ -789,6 +787,7 @@ def collect(
                             'license': license_info.get('spdx_id'),
                             'pushed_at': metadata.get('pushed_at'),
                             'commits_90d': commits_90d,
+                            'commits_90d_lower_bound': lower_bound,
                         },
                     }
                     raw = folder / f'{rid}.metadata.json'

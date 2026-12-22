@@ -113,6 +113,13 @@ def create_app(database_url: str | None = None):
             report = json.loads(source.read_bytes())
             if batch.id != report['snapshot_id'] or batch.payload.get('quality') != report['quality']:
                 raise HTTPException(409, '研究报告与当前快照不匹配，请重新生成')
+            scores = ROOT / 'data/comparison.json'
+            report['comparison'] = None
+            if scores.is_file():
+                experiment = json.loads(scores.read_bytes())
+                if experiment.get('snapshot_id') == batch.id:
+                    experiment.pop('records', None)
+                    report['comparison'] = experiment
             return report
 
     dist = ROOT / 'frontend/dist'
