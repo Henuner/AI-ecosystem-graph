@@ -1,0 +1,36 @@
+{
+  "architecture": "fastvit_t8",
+  "num_classes": 1000,
+  "num_features": 768,
+  "global_pool": "avg",
+  "pretrained_cfg": {
+    "tag": "apple_dist_in1k",
+    "custom_load": false,
+    "input_size": [
+      3,
+      256,
+      256
+    ],
+    "fixed_input_size": false,
+    "interpolation": "bicubic",
+    "crop_pct": 0.9,
+    "crop_mode": "center",
+    "mean": [
+      0.485,
+      0.456,
+      0.406
+    ],
+    "std": [
+      0.229,
+      0.224,
+      0.225
+    ],
+    "num_classes": 1000,
+    "pool_size": [
+      8,
+      8
+    ],
+    "first_conv": ["stem.0.conv_scale.conv", "stem.0.conv_kxk.0.conv"],
+    "classifier": "head.fc"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "apply_gradient_reversal": false,
+  "finetune_method": "lora",
+  "freeze_params": true,
+  "hidden_dim": 256,
+  "lora_rank": 16,
+  "num_dataset": 3,
+  "output_class_num": 3,
+  "pretrain_model": "whisper_large",
+  "use_conv_output": true
+}

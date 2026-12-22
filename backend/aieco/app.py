@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import FileResponse
@@ -100,6 +101,19 @@ def create_app(database_url: str | None = None):
     def analysis(include_reference: bool = False, dedup_by_org: bool = False):
         with factory() as session:
             return analysis_data(session, include_reference=include_reference, dedup_by_org=dedup_by_org)
+
+    @application.get('/api/research')
+    def research():
+        from .database import CollectionRun
+        with factory() as session:
+            batch = session.scalar(select(CollectionRun))
+            source = ROOT / 'data/research.json'
+            if not source.is_file() or not batch:
+                raise HTTPException(404, '当前快照尚未生成研究报告')
+            report = json.loads(source.read_bytes())
+            if batch.id != report['snapshot_id'] or batch.payload.get('quality') != report['quality']:
+                raise HTTPException(409, '研究报告与当前快照不匹配，请重新生成')
+            return report
 
     dist = ROOT / 'frontend/dist'
     if (dist / 'assets').is_dir():
