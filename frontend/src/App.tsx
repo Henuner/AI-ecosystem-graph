@@ -44,8 +44,9 @@ export default function App(){
        (event.target as HTMLElement)?.closest?.('input,textarea,select,[contenteditable=true]'))return;
      if(event.key==='?'&&!event.ctrlKey&&!event.metaKey){guide.current?.showModal();return}
      if(event.key==='/'&&!event.altKey&&!event.ctrlKey&&!event.metaKey){
-       const field=document.querySelector<HTMLInputElement>('#explorer-search,.inline-search input,.compare-page .hero-search input,.lab-title input');
+       const field=document.querySelector<HTMLInputElement>('#explorer-search,.inline-search input,.lab-title input');
        if(field){event.preventDefault();field.focus();field.select()}
+       else {const slot=document.querySelector<HTMLButtonElement>('.compare-page .choose-empty');if(slot){event.preventDefault();slot.click()}}
      }
    };
    document.addEventListener('keydown',key);return()=>document.removeEventListener('keydown',key);
@@ -88,7 +89,7 @@ export default function App(){
      <p><kbd>?</kbd> 打开本指南</p>
      <hr/>
      <p>单击节点看详情，双击外围节点展开或收起关联。点击图谱顶部的返回按钮，可回到上一步的中心和展开状态。点击连线核对原文。虚线表示一般参考，点线表示待复核。</p>
-     <p>在资源对比页查看两个资源的共同邻居和独有邻居。路径和重叠度只描述本地快照中的关联。</p>
+     <p>在资源对比页分别选择 A 和 B，点「更换资源」可以随时换掉其中一项。路径和重叠度只描述本地快照中的关联。</p>
      <button className="button primary full" onClick={()=>{guide.current?.close();navigate('/')}}><PanelTop size={16}/>回到默认图谱</button>
     </div>
    </article>
