@@ -1,13 +1,16 @@
+import PathTools,{download,saveData} from './PathTools';
+import {Route,Image,Download,SlidersHorizontal,Expand,Shrink,Scan,MousePointer2,Focus,Share2} from 'lucide-react';
 import {useContext,useEffect,useMemo,useRef,useState} from 'react';
 import {Link,useSearchParams} from 'react-router-dom';
-import {ArrowUpRight,Layers,Maximize2,Minus,Plus,RotateCcw,Search,Sparkles} from 'lucide-react';
+import {ArrowUpRight,Maximize2,Minus,Plus,RotateCcw,Sparkles} from 'lucide-react';
 import {query,useApi} from './api';
 import {EvidencePanel,NodeInspector} from './Inspector';
 import {NetworkGraph} from './Graph';
 import type {GraphHandle} from './Graph';
+import {ResourceSearch} from './ResourceSearch';
 import {kindLabels,roleLabels} from './types';
 import type {Entity,GraphData,Kind,Role} from './types';
-import {Empty,ErrorState,KindIcon,Legend,Loading,SnapshotContext,TaskOptions,taskName} from './ui';
+import {Empty,ErrorState,KindIcon,Legend,Loading,SnapshotContext,TaskOptions} from './ui';
 
 const kinds:Kind[]=['model','dataset','repository'];
 const roles=Object.keys(roleLabels) as Role[];
@@ -23,9 +26,14 @@ export default function Explorer(){
  const snapshot=useContext(SnapshotContext)!;
  const [params,setParams]=useSearchParams();
  const graphRef=useRef<GraphHandle>(null);
- const [search,setSearch]=useState('');
- const [searchOpen,setSearchOpen]=useState(false);
- const [expandedData,setExpandedData]=useState<Record<string,GraphData>>({});
+ const [filtersOpen,setFiltersOpen]=useState(false);
+ const [showPath,setShowPath]=useState(false);
+ const [wide,setWide]=useState(false);
+ const [zoom,setZoom]=useState(100);
+ const expansion=useRef<AbortController|null>(null);
+ const sidebar=useRef<HTMLElement>(null);
+ const revealPanel=()=>{if(window.innerWidth<=920)requestAnimationFrame(()=>sidebar.current?.scrollIntoView({block:'start'}))};
+  const [expandedData,setExpandedData]=useState<Record<string,GraphData>>({});
  const [expandingId,setExpandingId]=useState<string|null>(null);
  const [expandMessage,setExpandMessage]=useState('');
 
@@ -34,15 +42,14 @@ export default function Explorer(){
  const task=params.get('task')||'';
  const namespace=params.get('namespace')||'';
  const isLargeSnapshot=snapshot.counts.repository>=50;
- const defaultCenter=isLargeSnapshot?'repository-155220641':'model-bge-m3';
+ const defaultCenter='model-bge-m3';
  const center=params.get('view')==='all'?'':params.get('center')||defaultCenter;
  const reviewed=params.get('pending')==='1'?'all':'reviewed';
 
- useEffect(()=>{setExpandedData({});setExpandMessage('');},[center,role,kind,task,namespace,reviewed]);
+ useEffect(()=>{setExpandedData({});setExpandMessage('');setExpandingId(null);return()=>expansion.current?.abort()},[center,role,kind,task,namespace,reviewed]);
  useEffect(()=>{if(!expandMessage)return;const t=window.setTimeout(()=>setExpandMessage(''),3500);return()=>window.clearTimeout(t);},[expandMessage]);
 
- const graph=useApi<GraphData>(kind==='none'||role==='none'?null:query('/api/graph',{role,kind,center_id:center,task,namespace,review_status:reviewed,limit:center?100:56}));
- const matches=useApi<{items:Entity[];total:number}>(search.trim()?query('/api/entities',{q:search,page_size:7}):null);
+ const graph=useApi<GraphData>(kind==='none'||role==='none'?null:query('/api/graph',{role,kind,center_id:center,task,namespace,review_status:reviewed,limit:center?100:56}),true);
 
  const baseGraphData=kind==='none'||role==='none'?{nodes:[],edges:[],total_nodes:0,truncated:false,limit:100,center_id:null}:graph.data;
  const mergedGraph=useMemo<GraphData|null>(()=>{
@@ -70,22 +77,30 @@ export default function Explorer(){
 
  useEffect(()=>{
   const onKey=(event:KeyboardEvent)=>{
-   if(event.key==='Escape'&&hasInspector){
+   if(event.key!=='Escape'||event.defaultPrevented||document.querySelector('dialog[open]'))return;
+   if(showPath){setShowPath(false);return}
+   if(filtersOpen){setFiltersOpen(false);return}
+   if(wide){setWide(false);return}
+   if(hasInspector){
     setParams(p=>{const next=new URLSearchParams(p);next.delete('relation');next.set('selected','none');return next;});
    }
   };
   window.addEventListener('keydown',onKey);
   return()=>window.removeEventListener('keydown',onKey);
- },[hasInspector,setParams]);
+ },[hasInspector,setParams,showPath,filtersOpen,wide]);
 
  const expandNode=async(entity:Entity)=>{
   if(entity.id===center||expandedData[entity.id]||expandingId===entity.id)return;
+  expansion.current?.abort();
+  const controller=new AbortController();
+  expansion.current=controller;
   setExpandingId(entity.id);
   setExpandMessage('');
   try{
-   const resp=await fetch(query('/api/graph',{role,kind,center_id:entity.id,task,namespace,review_status:reviewed}));
-   if(!resp.ok)return;
+   const resp=await fetch(query('/api/graph',{role,kind,center_id:entity.id,task,namespace,review_status:reviewed}),{signal:controller.signal});
+   if(!resp.ok)throw Error();
    const sub=await resp.json() as GraphData;
+   if(controller.signal.aborted)return;
    const existingNodeIds=new Set(mergedGraph?.nodes.map(n=>n.id)||[]);
    const existingEdgeIds=new Set(mergedGraph?.edges.map(e=>e.id)||[]);
    const addsNew=sub.nodes.some(n=>!existingNodeIds.has(n.id))||sub.edges.some(e=>!existingEdgeIds.has(e.id));
@@ -96,100 +111,100 @@ export default function Explorer(){
    }
    setExpandedData(prev=>({...prev,[entity.id]:sub}));
    setParams(p=>{const next=new URLSearchParams(p);next.set('selected',entity.id);next.delete('relation');return next;});
+  }catch{
+   if(!controller.signal.aborted)setExpandMessage('展开失败，请再次尝试');
   }finally{
-   setExpandingId(null);
+   if(!controller.signal.aborted)setExpandingId(null);
   }
  };
 
  const centerEntity=mergedGraph?.nodes.find(n=>n.id===center);
  const pairs=new Set(mergedGraph?.edges.map(r=>`${r.source_id}|${r.target_id}`));
  const update=(key:string,value:string)=>setParams(p=>{const next=new URLSearchParams(p);if(value)next.set(key,value);else next.delete(key);return next;});
- const toggle=(key:string,value:string,all:string[])=>{const current=params.get(key)?.split(',')||all;const next=current.includes(value)?current.filter(v=>v!==value):[...current,value];update(key,next.length===all.length?'':next.length?next.join(','):'none');};
+ const toggle=(key:string,value:string,all:string[])=>{const current=params.get(key)==='none'?[]:params.get(key)?.split(',')||all;const next=current.includes(value)?current.filter(v=>v!==value):[...current,value];update(key,next.length===all.length?'':next.length?next.join(','):'none');};
  const closeInspector=()=>setParams(p=>{const next=new URLSearchParams(p);next.delete('relation');next.set('selected','none');return next;});
  const selectEdge=(id:string)=>setParams(p=>{const next=new URLSearchParams(p);next.set('relation',id);next.delete('selected');return next;});
  const selectNode=(entity:Entity)=>setParams(p=>{const next=new URLSearchParams(p);next.set('selected',entity.id);next.delete('relation');return next;});
- const searchPick=(entity:Entity)=>{setSearch('');setSearchOpen(false);setParams({center:entity.id,selected:entity.id});};
-
+ const goCenter=(id:string)=>{setWide(false);setParams({center:id,selected:id});};
+ const filterCount=[role,kind,task,namespace].filter(Boolean).length;
+ const examples=isLargeSnapshot?showcaseHubs:[showcaseHubs[4]];
+ const reset=()=>{setParams(center?{center,selected:center}:{view:'all'});setExpandedData({});};
  const activeKinds=kind==='none'?[]:kind?kind.split(','):kinds;
  const activeRoles=role==='none'?[]:role?role.split(','):roles;
 
- return <div className="page explorer-shell">
-  <section className="explorer-hero">
-   <div className="hero-top">
-    <div>
-     <span className="eyebrow">CROSS-PLATFORM DEPENDENCY ATLAS</span>
-     <h1>跨平台开源 AI 生态图谱</h1>
-     <p>输入 Hugging Face 模型、数据集或 GitHub 代码仓库，正向查询配套代码工具，或反向追踪代码项目支撑的 AI 资源。</p>
-    </div>
-    <div className="hero-search-wrap">
-     <div className="hero-search">
-      <Search size={17}/>
-      <input id="explorer-search" aria-label="搜索模型、数据集或仓库" placeholder="搜索模型、数据集或 GitHub 仓库（如 transformers、diffusers、bge-m3）…" value={search} onChange={event=>{setSearch(event.target.value);setSearchOpen(true);}} onFocus={()=>setSearchOpen(true)} onKeyDown={event=>{if(event.key==='Escape')setSearchOpen(false);if(event.key==='Enter'&&matches.data?.items[0])searchPick(matches.data.items[0]);}}/>
-      {search&&<button className="clear-search" onClick={()=>{setSearch('');setSearchOpen(false);}} aria-label="清空搜索">清空</button>}
-     </div>
-     {search&&searchOpen&&<div className="search-results">{matches.loading?<Loading/>:matches.error?<span className="search-empty">搜索失败，请重试</span>:matches.data?.items.length?matches.data.items.map(entity=><button key={entity.id} onClick={()=>searchPick(entity)}><span className={`mini-kind ${entity.kind}`}><KindIcon kind={entity.kind}/></span><span><strong>{entity.external_id}</strong><small>{kindLabels[entity.kind]} · {taskName(entity.task)||entity.namespace}</small></span><ArrowUpRight size={15}/></button>):<span className="search-empty">没有找到匹配的资源</span>}</div>}
-    </div>
+ return <div className={'page explorer-shell'+(filtersOpen?' filters-open':'')+(wide?' wide-graph':'')}>
+  <div className="studio-tools">
+   <h1 className="screen-only">跨平台开源 AI 生态图谱</h1>
+   <ResourceSearch id="explorer-search" label="搜索模型、数据集或仓库" placeholder="搜索模型、数据集或代码仓库" choose={e=>goCenter(e.id)}
+    suggestions={examples.map(h=>({id:h.id,external_id:h.label,kind:h.id.startsWith('model-')?'model':'repository'}))}/>
+   <div className="view-switch" role="group" aria-label="图谱范围">
+    <button aria-pressed={!!center} onClick={()=>!center&&goCenter(selectedEntity?.id||defaultCenter)}><Focus size={16}/>局部图谱</button>
+    <button aria-pressed={!center} onClick={()=>center&&setParams({view:'all',selected:'none'})}><Share2 size={16}/>全局骨架</button>
    </div>
-
+   <button className="button" aria-expanded={filtersOpen} onClick={()=>{setFiltersOpen(!filtersOpen);setShowPath(false)}}><SlidersHorizontal size={16}/>筛选与示例{filterCount>0&&<b>{filterCount}</b>}</button>
+   <button className="button primary" aria-expanded={showPath} onClick={()=>{setShowPath(!showPath);setFiltersOpen(false)}}><Route size={17}/>查找路径</button>
+  </div>
+  {showPath&&<PathTools initial={selectedEntity||centerEntity} close={()=>setShowPath(false)}/>}
+  {filtersOpen&&<section className="explorer-filter-bar surface" aria-label="图谱筛选条件">
    <div className="hero-hubs">
-    <span className="hubs-label"><Sparkles size={13}/>热门枢纽示例：</span>
-    {(isLargeSnapshot?showcaseHubs:[showcaseHubs[4]]).map(h=><button key={h.id} className={`hub-chip ${center===h.id?'active':''}`} onClick={()=>setParams({center:h.id,selected:h.id})}>{h.label}</button>)}
-    <button className={`hub-chip ${!center?'active':''}`} onClick={()=>setParams({view:'all',selected:'none'})}><Layers size={12}/>核心生态骨架</button>
+    <span className="hubs-label"><Sparkles size={14}/>示例</span>
+    {examples.map(h=><button key={h.id} className={`hub-chip ${center===h.id?'active':''}`} onClick={()=>{goCenter(h.id);setFiltersOpen(false)}}>{h.label}</button>)}
    </div>
-  </section>
-
-  <section className="explorer-filter-bar surface" aria-label="图谱筛选条件">
    <div className="filter-group">
     <span className="filter-group-label">节点</span>
-    {kinds.map(k=><button key={k} className={`pill-toggle ${activeKinds.includes(k)?`active ${k}`:''}`} onClick={()=>toggle('kind',k,kinds)}><KindIcon kind={k} size={13}/>{kindLabels[k]}<small>{snapshot.counts[k]}</small></button>)}
+    {kinds.map(k=><button key={k} aria-pressed={activeKinds.includes(k)} className={`pill-toggle ${activeKinds.includes(k)?`active ${k}`:''}`} onClick={()=>toggle('kind',k,kinds)}><KindIcon kind={k} size={13}/>{kindLabels[k]}<small>{snapshot.counts[k]}</small></button>)}
    </div>
    <div className="filter-group">
     <span className="filter-group-label">关系</span>
-    {roles.map(r=><button key={r} className={`pill-toggle ${activeRoles.includes(r)?'active':''}`} onClick={()=>toggle('role',r,roles)}>{roleLabels[r]}</button>)}
+    {roles.map(r=><button key={r} aria-pressed={activeRoles.includes(r)} className={`pill-toggle ${activeRoles.includes(r)?'active':''}`} onClick={()=>toggle('role',r,roles)}>{roleLabels[r]}</button>)}
    </div>
    <div className="filter-selects">
     <select aria-label="按任务筛选" value={task} onChange={event=>update('task',event.target.value)}><TaskOptions tasks={snapshot.facets.tasks}/></select>
     <select aria-label="按发布者筛选" value={namespace} onChange={event=>update('namespace',event.target.value)}><option value="">全部发布者</option>{snapshot.facets.namespaces.map(t=><option key={t}>{t}</option>)}</select>
-    <button className="button quiet" onClick={()=>{setParams(center?{center,selected:center}:{view:'all'});setSearch('');setExpandedData({});}}><RotateCcw size={13}/>重置</button>
+    <button className="button quiet" onClick={reset}><RotateCcw size={13}/>重置</button>
    </div>
-  </section>
+  </section>}
 
-  <div className={`explorer-workspace ${hasInspector?'with-inspector':''}`}>
-   <section className="surface graph-card">
+  <div className={`explorer-workspace ${hasInspector&&!wide?'with-inspector':''}`}>
+   <section className="surface graph-card" aria-busy={graph.loading}>
     <div className="graph-toolbar">
      <div className="graph-view-title">
-      <h2>{centerEntity?centerEntity.external_id:'核心生态骨架图'}</h2>
+      <h2 title={centerEntity?.external_id}><Scan size={18}/><span>{centerEntity?centerEntity.external_id:center?'局部图谱':'核心生态骨架图'}</span></h2>
       <span className="count-pill">{mergedGraph?.nodes.length??0} 节点 · {pairs.size} 连线</span>
       {expandedIds.size>0&&<button className="expand-reset-pill" onClick={()=>setExpandedData({})}>已展开 {expandedIds.size} 个节点 · 收起</button>}
       {expandingId&&<span className="muted small">正在展开节点…</span>}
       {expandMessage&&<span className="expand-feedback-pill">{expandMessage}</span>}
      </div>
      <div className="graph-view-actions">
-      <span className="graph-hint">双击外围节点可展开更多关联</span>
+      <label className="candidate-toggle"><input type="checkbox" checked={reviewed==='all'} onChange={e=>update('pending',e.target.checked?'1':'')}/>显示待复核</label>
+      <button className="export-link" title="导出当前子图数据" disabled={graph.loading||!mergedGraph?.nodes.length} onClick={()=>saveData('atlas-graph',{snapshot:snapshot.snapshot_id,...mergedGraph})}><Download size={14}/>JSON</button>
+      <button className="export-link" title="导出高清子图" disabled={graph.loading||!mergedGraph?.nodes.length} onClick={()=>{const img=graphRef.current?.png();if(img)download('atlas-graph.png',img)}}><Image size={14}/>PNG</button>
+      <button className="icon-button focus-toggle" title={wide?'退出专注模式':'专注模式'} aria-label={wide?'退出专注模式':'专注模式'} aria-pressed={wide} onClick={()=>setWide(!wide)}>{wide?<Shrink size={17}/>:<Expand size={17}/>}</button>
      </div>
     </div>
 
     <div className="canvas-workspace">
-     {kind==='none'||role==='none'?<Empty/>:graph.loading?<Loading/>:graph.error?<ErrorState message={graph.error} retry={graph.retry}/>:mergedGraph?.nodes.length?<NetworkGraph ref={graphRef} data={mergedGraph} selectedId={selectedEntity?.id} selectedEdgeId={selectedRelation?.id} expandedIds={expandedIds} onNode={selectNode} onEdge={selectEdge} onExpand={expandNode} onClear={closeInspector}/>:<Empty/>}
+     {graph.loading&&!mergedGraph?<Loading/>:graph.error?<ErrorState message={graph.error} retry={graph.retry}/>:mergedGraph?.nodes.length?<NetworkGraph ref={graphRef} data={mergedGraph} selectedId={selectedEntity?.id} selectedEdgeId={selectedRelation?.id} expandedIds={expandedIds} onZoom={setZoom} onNode={n=>{setWide(false);selectNode(n);revealPanel()}} onEdge={id=>{setWide(false);selectEdge(id);revealPanel()}} onExpand={expandNode} onClear={hasInspector?closeInspector:undefined}/>:<div className="empty-canvas"><Empty hint="试试恢复所有节点和关系。"/><button className="button" onClick={reset}>重置筛选</button></div>}
      <div className="canvas-bottom">
       <Legend/>
       <div className="zoom-controls">
-       <button aria-label="放大图谱" title="放大" onClick={()=>graphRef.current?.zoom(1.22)}><Plus size={16}/></button>
        <button aria-label="缩小图谱" title="缩小" onClick={()=>graphRef.current?.zoom(.82)}><Minus size={16}/></button>
+       <button className="zoom-level" aria-label="重置缩放" onClick={()=>graphRef.current?.fit()}>{zoom}%</button>
+       <button aria-label="放大图谱" title="放大" onClick={()=>graphRef.current?.zoom(1.22)}><Plus size={16}/></button>
        <button aria-label="适应画布" title="适应画布" onClick={()=>graphRef.current?.fit()}><Maximize2 size={15}/></button>
       </div>
      </div>
     </div>
 
     <div className="canvas-status">
-     <span>{mergedGraph?.edges.length??0} 条核验关系 · 滚轮用于正常上下浏览页面，图谱缩放请点击右下角按钮</span>
-     <Link to="/resources">前往资源目录浏览全部 {snapshot.counts.model+snapshot.counts.dataset+snapshot.counts.repository} 项<ArrowUpRight size={13}/></Link>
+     <span><MousePointer2 size={14}/>{mergedGraph?.edges.filter(e=>e.review_status==='reviewed').length??0} 条已通过{reviewed==='all'?' · '+(mergedGraph?.edges.filter(e=>e.review_status==='pending').length??0)+' 条待复核':''} · 单击连线看证据，双击外围节点展开</span>
+     <Link to="/resources">全部 {(snapshot.counts.model+snapshot.counts.dataset+snapshot.counts.repository).toLocaleString()} 项资源<ArrowUpRight size={13}/></Link>
     </div>
-    {mergedGraph?.truncated&&<div className="truncation">核心生态骨架精选展示前 {mergedGraph.nodes.length} 个高关联节点，可使用顶部搜索定位单个项目或前往资源目录浏览全部 {mergedGraph.total_nodes} 个资源。</div>}
+    {mergedGraph?.truncated&&<div className="truncation">当前展示 {mergedGraph.nodes.length} 个节点。{center?<Link to={'/entities/'+center}>查看该资源的完整关联列表 →</Link>:'全局视图优先展示相互连接的资源，搜索可定位单个项目。'}</div>}
    </section>
 
-   {hasInspector&&<aside className="surface inspector-card" aria-label={selectedRelation?'关联详情':'资源详情'}>
-    {selectedRelation?<EvidencePanel id={selectedRelation.id} relations={mergedGraph!.edges} onRoleChange={selectEdge} onClose={closeInspector}/>:selectedEntity&&<NodeInspector entity={selectedEntity} graph={mergedGraph!} onClose={closeInspector} onNode={selectNode} onEvidence={selectEdge} onExpand={selectedEntity.id!==center&&(selectedEntity.neighbor_count||0)>1?()=>expandNode(selectedEntity):undefined} isExpanded={expandedIds.has(selectedEntity.id)} onFocus={()=>setParams(p=>{const next=new URLSearchParams(p);next.set('center',selectedEntity.id);next.set('selected',selectedEntity.id);next.delete('relation');next.delete('view');return next;})}/>}
+   {hasInspector&&!wide&&<aside ref={sidebar} key={selectedEntity?.id||edgeId} className="surface inspector-card" aria-label={selectedRelation?'关联详情':'资源详情'}>
+    {selectedRelation?<EvidencePanel id={selectedRelation.id} relations={mergedGraph!.edges} onRoleChange={selectEdge} onClose={()=>centerEntity?selectNode(centerEntity):closeInspector()}/>:selectedEntity&&<NodeInspector entity={selectedEntity} graph={mergedGraph!} onClose={closeInspector} onNode={selectNode} onEvidence={selectEdge} onExpand={selectedEntity.id!==center&&(selectedEntity.neighbor_count||0)>1?()=>expandNode(selectedEntity):undefined} isExpanded={expandedIds.has(selectedEntity.id)} onFocus={()=>setParams(p=>{const next=new URLSearchParams(p);next.set('center',selectedEntity.id);next.set('selected',selectedEntity.id);next.delete('relation');next.delete('view');return next;})}/>}
    </aside>}
   </div>
  </div>;

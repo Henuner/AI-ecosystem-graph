@@ -10,7 +10,7 @@ export function KindIcon({kind,size=16}:{kind:Kind;size?:number}){
  return <Icon size={size}/>;
 }
 export function KindBadge({kind}:{kind:Kind}){return <span className={`kind-badge ${kind}`}><KindIcon kind={kind}/>{kindLabels[kind]}</span>;}
-export function ReviewBadge({status}:{status:string}){return <span className={`review ${status}`}>{status==='reviewed'?<ShieldCheck size={13}/>:<Clock3 size={13}/>} {status==='reviewed'?'已核验':'待核验'}</span>;}
+export function ReviewBadge({status,method}:{status:string;method?:string}){return <span className={`review ${status}`}>{status==='reviewed'?<ShieldCheck size={13}/>:<Clock3 size={13}/>} {status==='reviewed'?(method==='manual'?'人工确认':method==='rule'?'自动通过':'已通过'):'待复核'}</span>;}
 export function Empty({text='当前筛选条件下没有结果',hint='试试调整搜索词或筛选条件。'}:{text?:string;hint?:string}){return <div className="empty"><Layers size={28}/><strong>{text}</strong><span>{hint}</span></div>;}
 export function Loading(){return <div className="loading"><span className="spinner"/>正在读取本地快照</div>;}
 export function ErrorState({message,retry}:{message:string;retry:()=>void}){return <div className="error-state"><Info size={24}/><strong>暂时无法读取数据</strong><p>{message}</p><button className="button" onClick={retry}><RefreshCw size={15}/>重新加载</button></div>;}

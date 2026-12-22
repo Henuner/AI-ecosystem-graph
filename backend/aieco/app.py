@@ -159,9 +159,11 @@ def create_app(database_url: str | None = None):
     def frontend(path: str):
         if path.startswith('api/'):
             raise HTTPException(404, 'API not found')
+        if path == 'atlas.svg' and (dist / 'atlas.svg').is_file():
+            return FileResponse(dist / 'atlas.svg', media_type='image/svg+xml')
         if not (dist / 'index.html').exists():
             raise HTTPException(503, '前端尚未构建，请运行 setup.ps1')
-        return FileResponse(dist / 'index.html')
+        return FileResponse(dist / 'index.html', headers={'Cache-Control': 'no-cache'})
 
     return application
 

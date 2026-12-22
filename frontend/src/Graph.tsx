@@ -1,11 +1,11 @@
-import {forwardRef,useEffect,useImperativeHandle,useRef,useState} from 'react';
+import {forwardRef,useEffect,useImperativeHandle,useMemo,useRef,useState} from 'react';
 import cytoscape from 'cytoscape';
 import type {Core} from 'cytoscape';
-import {kindLabels,number,roleLabels} from './types';
+import {kindLabels,number,roleName} from './types';
 import type {Entity,GraphData,Relation,Role} from './types';
 import {taskName} from './ui';
 
-export interface GraphHandle {fit:()=>void;zoom:(factor:number)=>void}
+export interface GraphHandle {png:()=>string|undefined;fit:()=>void;zoom:(factor:number)=>void}
 interface Props {
  data:GraphData;
  selectedId?:string;
@@ -16,9 +16,18 @@ interface Props {
  onExpand?:(entity:Entity)=>void;
  onClear?:()=>void;
  compact?:boolean;
+ onZoom?:(percentage:number)=>void;
 }
 interface LinkGroup {id:string;source:string;target:string;relations:Relation[];label:string;primaryRole:Role;reference:number}
 interface HoverTip {entity:Entity;x:number;y:number}
+
+const symbol=(drawing:string)=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(
+ `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="80" height="80" fill="none" stroke="white" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85">${drawing}</svg>`);
+const nodeSymbols={
+ model:symbol('<path d="M12 2 3 7v10l9 5 9-5V7L12 2Zm-9 5 9 5 9-5m-9 5v10M7.5 4.5l9 5"/>'),
+ dataset:symbol('<ellipse cx="12" cy="5" rx="8.5" ry="3.2"/><path d="M3.5 5v14c0 4.2 17 4.2 17 0V5M3.5 12c0 4.2 17 4.2 17 0"/>'),
+ repository:symbol('<path d="m7 7-5 5 5 5m10-10 5 5-5 5m-3-13-4 16"/>')
+};
 
 const rolePriority:Role[]=['implementation','training_tool','evaluation_tool','uses_dataset','reference'];
 
@@ -40,34 +49,36 @@ function groupedLinks(relations:Relation[]):LinkGroup[]{
  const groups=new Map<string,Relation[]>();
  relations.forEach(r=>{const key=`${r.source_id}|${r.target_id}`;groups.set(key,[...(groups.get(key)||[]),r]);});
  return [...groups.values()].map(items=>{
-  const sorted=[...items].sort((a,b)=>rolePriority.indexOf(a.role)-rolePriority.indexOf(b.role));
+  const sorted=[...items].sort((a,b)=>Number(a.review_status==="pending")-Number(b.review_status==="pending")||rolePriority.indexOf(a.role)-rolePriority.indexOf(b.role));
   return {
    id:`link-${sorted[0].id}`,
    source:sorted[0].source_id,
    target:sorted[0].target_id,
    relations:sorted,
    primaryRole:sorted[0].role,
-   label:sorted.length>1?sorted.map(r=>roleLabels[r.role].replace('代码实现','实现').replace('训练工具','训练').replace('评估工具','评估')).join(' / '):roleLabels[sorted[0].role],
+   label:sorted.length>1?sorted.map(r=>roleName(r).replace('代码实现','实现').replace('训练工具','训练').replace('评估工具','评估')).join(' / '):roleName(sorted[0]),
    reference:Number(sorted.every(r=>r.role==='reference'))
   };
  });
 }
 
-export const NetworkGraph=forwardRef<GraphHandle,Props>(function NetworkGraph({data,selectedId,selectedEdgeId,expandedIds,onNode,onEdge,onExpand,onClear,compact=false},ref){
+export const NetworkGraph=forwardRef<GraphHandle,Props>(function NetworkGraph({data,selectedId,selectedEdgeId,expandedIds,onNode,onEdge,onExpand,onClear,onZoom,compact=false},ref){
  const host=useRef<HTMLDivElement>(null);
  const cy=useRef<Core|null>(null);
  const fit=useRef<()=>void>(()=>undefined);
- const callbacks=useRef({onNode,onEdge,onExpand,onClear});callbacks.current={onNode,onEdge,onExpand,onClear};
+ const callbacks=useRef({onNode,onEdge,onExpand,onClear,onZoom});callbacks.current={onNode,onEdge,onExpand,onClear,onZoom};
+ const links=useMemo(()=>groupedLinks(data.edges),[data.edges]);
+ const [layoutVersion,redraw]=useState(0);
  const [hoverTip,setHoverTip]=useState<HoverTip|null>(null);
 
- useImperativeHandle(ref,()=>({fit:()=>fit.current(),zoom:(factor)=>{const c=cy.current;if(c)c.zoom({level:Math.max(.15,Math.min(2.4,c.zoom()*factor)),renderedPosition:{x:c.width()/2,y:c.height()/2}});}}),[]);
+ useImperativeHandle(ref,()=>({png:()=>cy.current?.png({bg:'#ffffff',full:true,scale:2,maxWidth:4096,maxHeight:4096}),fit:()=>fit.current(),zoom:(factor)=>{const c=cy.current;if(c)c.zoom({level:Math.max(.15,Math.min(2.4,c.zoom()*factor)),renderedPosition:{x:c.width()/2,y:c.height()/2}});}}),[]);
 
  useEffect(()=>{
   if(!host.current)return;
   setHoverTip(null);
   const container=host.current;
   const lookup=new Map(data.nodes.map(n=>[n.id,n]));
-  const links=groupedLinks(data.edges);
+
   const adj=new Map<string,Set<string>>();
   links.forEach(l=>{
    if(!adj.has(l.source))adj.set(l.source,new Set());
@@ -76,7 +87,9 @@ export const NetworkGraph=forwardRef<GraphHandle,Props>(function NetworkGraph({d
    adj.get(l.target)!.add(l.source);
   });
 
-  const denseMode=data.nodes.length>35;
+  const denseMode=data.nodes.length>24;
+  const shortView=container.clientWidth<510;
+  const small=!denseMode&&!compact&&data.nodes.length<=13;
   const center=data.nodes.find(n=>n.id===data.center_id);
   const isPureOneHop=Boolean(center&&data.edges.every(r=>r.source_id===center.id||r.target_id===center.id));
   const positions=new Map<string,{x:number;y:number}>();
@@ -85,17 +98,26 @@ export const NetworkGraph=forwardRef<GraphHandle,Props>(function NetworkGraph({d
    positions.set(center.id,{x:0,y:0});
    const neighbors=data.nodes.filter(n=>n.id!==center.id).sort((a,b)=>a.kind.localeCompare(b.kind)||a.external_id.localeCompare(b.external_id));
    const count=Math.max(1,neighbors.length);
-   const baseRx=compact?160:Math.max(215,Math.min(350,count*22));
-   const baseRy=baseRx*0.72;
+   const baseRx=compact?160:shortView?176:count<=12?Math.min(350,225+count*13):Math.max(345,count*9);
+   const baseRy=baseRx*(shortView&&!compact?1.04:0.63);
    neighbors.forEach((n,i)=>{
-    const jitterAngle=(unitHash(n.id)-0.5)*0.16;
-    const angle=(2*Math.PI*i)/count-Math.PI/2+jitterAngle;
-    const band=count>8?(i%2===0?0.76:1.08):(0.88+unitHash(n.id+'r')*0.24);
-    positions.set(n.id,{
-     x:Math.cos(angle)*baseRx*band,
-     y:Math.sin(angle)*baseRy*band
-    });
+    const angle=(2*Math.PI*(i+.5))/count-Math.PI/2;
+    const band=count>12?(i%2===0?.77:1.1):(.94+unitHash(n.id+'r')*.10);
+    positions.set(n.id,{x:Math.cos(angle)*baseRx*band,y:Math.sin(angle)*baseRy*band});
    });
+  }else if(center){
+   // Stable breadth-first rings keep multi-hop expansion off the force layout.
+   positions.set(center.id,{x:0,y:0});
+   let layer=[center.id], radius=0;
+   while(layer.length){
+    const next=[...new Set(layer.flatMap(id=>[...(adj.get(id)??[])]))].filter(id=>!positions.has(id));
+    radius=Math.max(radius+195,next.length*13);
+    next.forEach((id,i)=>{
+     const angle=Math.PI*2*(i+.5)/next.length-Math.PI/2;
+     positions.set(id,{x:Math.cos(angle)*radius,y:Math.sin(angle)*radius*.75});
+    });
+    layer=next;
+   }
   }else if(!center&&data.nodes.length>1){
    const hubs=data.nodes
     .filter(n=>n.kind==='repository'&&(adj.get(n.id)?.size||0)>0)
@@ -199,7 +221,10 @@ export const NetworkGraph=forwardRef<GraphHandle,Props>(function NetworkGraph({d
    }
   }
 
-  if(positions.size>1){
+  const missing=data.nodes.filter(n=>!positions.has(n.id));
+  const cols=Math.ceil(Math.sqrt(missing.length*1.5));
+  missing.forEach((n,i)=>positions.set(n.id,{x:i%cols*145,y:Math.floor(i/cols)*90+550}));
+  if(!isPureOneHop&&positions.size>1&&positions.size<=140){
    const ids=[...positions.keys()];
    const radiusOf=new Map<string,number>();
    const isHubNode=new Map<string,boolean>();
@@ -210,7 +235,7 @@ export const NetworkGraph=forwardRef<GraphHandle,Props>(function NetworkGraph({d
     isHubNode.set(id,hub);
     radiusOf.set(id,hub?22:13);
    });
-   for(let iter=0;iter<45;iter++){
+   for(let iter=0;iter<14;iter++){
     for(let i=0;i<ids.length;i++){
      const idA=ids[i];
      const pA=positions.get(idA)!;
@@ -253,25 +278,26 @@ export const NetworkGraph=forwardRef<GraphHandle,Props>(function NetworkGraph({d
     const deg=adj.get(n.id)?.size||0;
     const isHub=n.kind==='repository'&&deg>0;
     const isBridge=n.kind!=='repository'&&deg>=2;
-    const showNodeLabel=Number(!denseMode||isCenter||isHub);
+    const showNodeLabel=Number(!denseMode||isCenter||(isHub&&!center)||isExpanded);
     const pop=typeof n.metadata?.downloads==='number'?Math.min(7,Math.log10(Math.max(1,n.metadata.downloads))):typeof n.metadata?.stars==='number'?Math.min(7,Math.log10(Math.max(1,n.metadata.stars))):0;
     const baseSize=isCenter?(compact?40:50):isHub?(compact?26:34):isBridge?(compact?22:26):(compact?15:17);
-    const size=Math.round(baseSize+Math.min(10,deg*0.85)+pop*0.9);
+    const size=small?(isCenter?74:46):Math.round(baseSize+Math.min(10,deg*0.85)+pop*0.9);
     const p=positions.get(n.id);
     return {
      data:{
       id:n.id,
-      label:shortLabel(n.name,compact?16:20),
+      label:shortLabel(n.name,compact?14:shortView?13:denseMode&&!showNodeLabel?15:20),
+      symbol:nodeSymbols[n.kind],
       kind:n.kind,
       isCenter,
       isExpanded,
       showNodeLabel,
       size
      },
-     position:p?{x:p.x*0.58,y:p.y*0.58}:undefined
+     position:p
     };
    }),
-   ...links.map(link=>({data:{id:link.id,source:link.source,target:link.target,label:link.label,primaryRole:link.primaryRole,reference:link.reference}}))
+   ...links.map(link=>({data:{id:link.id,source:link.source,target:link.target,label:link.label+(link.relations.some(r=>r.review_status==='pending')?' · 含待复核':''),pending:Number(link.relations.every(r=>r.review_status==='pending')),primaryRole:link.primaryRole,reference:link.reference}}))
   ];
 
   const c=cytoscape({
@@ -279,36 +305,70 @@ export const NetworkGraph=forwardRef<GraphHandle,Props>(function NetworkGraph({d
    elements,
    minZoom:.15,
    maxZoom:2.4,
-   userZoomingEnabled:false,
+   userZoomingEnabled:!compact,
+   wheelSensitivity:0.22,
    userPanningEnabled:true,
    style:[
-    {selector:'node',style:{shape:'ellipse',width:'data(size)',height:'data(size)','background-color':'#4b6b9b','border-color':'#ffffff','border-width':2.2,'underlay-shape':'ellipse',label:'','font-size':compact?10.5:12,'font-family':'Inter, "Segoe UI", "Microsoft YaHei", sans-serif','font-weight':600,color:'#1e293b','text-valign':'bottom','text-halign':'center','text-margin-y':7,'text-background-color':'#ffffff','text-background-opacity':0.95,'text-background-padding':'4px','text-background-shape':'roundrectangle','text-border-color':'#e2e8f0','text-border-width':1,'text-border-opacity':1,'overlay-opacity':0,'transition-property':'border-width, underlay-padding, underlay-opacity, opacity','transition-duration':180} as unknown as cytoscape.Css.Node},
-    {selector:'node[showNodeLabel=1]',style:{label:'data(label)'}},
-    {selector:'node[kind="model"]',style:{'background-color':'#4b6b9b'}},
-    {selector:'node[kind="dataset"]',style:{'background-color':'#c2843e'}},
-    {selector:'node[kind="repository"]',style:{'background-color':'#2f7a5c','underlay-color':'#2f7a5c','underlay-padding':8,'underlay-opacity':0.1,'font-size':compact?11.5:13,'font-weight':700,color:'#0f172a','text-border-color':'#cbd5e1','z-index':8}},
-    {selector:'node[isCenter=1]',style:{label:'data(label)','border-width':3.5,'border-color':'#ffffff','underlay-color':'#4b6b9b','underlay-padding':9,'underlay-opacity':0.16,'font-size':compact?12:13.5,'font-weight':700,color:'#0f172a','z-index':12}},
-    {selector:'node[isCenter=1][kind="repository"]',style:{'underlay-color':'#2f7a5c'}},
-    {selector:'node[isExpanded=1]',style:{'underlay-color':'#2f7a5c','underlay-padding':8,'underlay-opacity':0.18}},
-    {selector:'edge',style:{width:1.75,opacity:0.74,'line-color':'#94a3b8','target-arrow-color':'#94a3b8','target-arrow-shape':'triangle','arrow-scale':.72,'curve-style':'straight','overlay-opacity':0,'transition-property':'width, opacity, line-color','transition-duration':180} as unknown as cytoscape.Css.Edge},
-    {selector:'edge[primaryRole="implementation"]',style:{'line-color':'#4b6b9b','target-arrow-color':'#4b6b9b'}},
+    {selector:'node',style:{shape:'ellipse',width:'data(size)',height:'data(size)','background-image':small?'data(symbol)':'none','background-width':'52%','background-height':'52%','background-color':'#3867ef','border-color':'#ffffff','border-width':2.2,'underlay-shape':'ellipse',label:'','font-size':compact?10.5:small?(shortView?16:14):12,'font-family':'Inter, "Segoe UI", "Microsoft YaHei", sans-serif','font-weight':600,color:'#1e293b','text-valign':'bottom','text-halign':'center','text-margin-y':9,'text-background-color':'#ffffff','text-background-opacity':0.9,'text-background-padding':'4px','text-background-shape':'roundrectangle','text-border-color':'#e2e8f0','text-border-width':0,'text-border-opacity':0,'overlay-opacity':0,'transition-property':'border-width, underlay-padding, underlay-opacity, opacity','transition-duration':0} as unknown as cytoscape.Css.Node},
+    {selector:'node[showNodeLabel=1],node.detail-label',style:{label:'data(label)'}},
+    {selector:'node[kind="model"]',style:{'background-color':'#3867ef'}},
+    {selector:'node[kind="dataset"]',style:{'background-color':'#ed992d'}},
+    {selector:'node[kind="repository"]',style:{'background-color':'#0d9f89','underlay-color':'#0d9f89','underlay-padding':5,'underlay-opacity':0.105,'font-size':compact?11.5:small?(shortView?16:14):13,'font-weight':700,color:'#0f172a','text-border-color':'#cbd5e1','z-index':8}},
+    {selector:'node[isCenter=1]',style:{label:'data(label)','border-width':3.5,'border-color':'#ffffff','underlay-color':'#3867ef','underlay-padding':9,'underlay-opacity':0.16,'font-size':compact?12:small?(shortView?19:17):13.5,'font-weight':700,color:'#0f172a','z-index':12}},
+    {selector:'node[isCenter=1][kind="repository"]',style:{'underlay-color':'#0d9f89'}},
+    {selector:'node[isExpanded=1]',style:{'underlay-color':'#0d9f89','underlay-padding':8,'underlay-opacity':0.18}},
+    {selector:'node[kind="dataset"]',style:{'underlay-color':'#ed992d','underlay-padding':5,'underlay-opacity':0.14}},
+    {selector:'edge',style:{width:1.75,opacity:0.74,'line-color':'#94a3b8','target-arrow-color':'#94a3b8','target-arrow-shape':'triangle','arrow-scale':.72,'curve-style':'straight','overlay-opacity':0,'transition-property':'width, opacity, line-color','transition-duration':0} as unknown as cytoscape.Css.Edge},
+    {selector:'edge[primaryRole="implementation"]',style:{'line-color':'#3867ef','target-arrow-color':'#3867ef'}},
     {selector:'edge[primaryRole="training_tool"]',style:{'line-color':'#6d5f9e','target-arrow-color':'#6d5f9e'}},
     {selector:'edge[primaryRole="evaluation_tool"]',style:{'line-color':'#3a7d8c','target-arrow-color':'#3a7d8c'}},
-    {selector:'edge[primaryRole="uses_dataset"]',style:{'line-color':'#b57c3a','target-arrow-color':'#b57c3a'}},
+    {selector:'edge[primaryRole="uses_dataset"]',style:{'line-color':'#dea041','target-arrow-color':'#dea041'}},
     {selector:'edge[reference=1]',style:{'line-style':'dashed','line-color':'#94a3b8','target-arrow-color':'#94a3b8',width:1.35,opacity:0.58}},
-    {selector:'node.active,node.hovered',style:{label:'data(label)','underlay-color':'#3b5b8c','underlay-padding':11,'underlay-opacity':0.24,'border-width':3.4,color:'#0f172a','z-index':22}},
-    {selector:'edge.active',style:{width:2.6,opacity:1,'z-index':15}},
-    {selector:'edge.selected-edge,edge.hovered',style:{label:'data(label)',width:2.8,opacity:1,'font-size':compact?10.5:11.5,'font-weight':650,'font-family':'Inter, "Segoe UI", "Microsoft YaHei", sans-serif',color:'#0f172a','text-background-color':'#ffffff','text-background-opacity':1,'text-background-padding':'5px','text-background-shape':'roundrectangle','text-border-color':'#4b6b9b','text-border-width':1.2,'text-border-opacity':1,'text-margin-y':-6,'z-index':30}},
+    {selector:'edge[pending=1]',style:{'line-style':'dotted','line-color':'#b17649','target-arrow-color':'#b17649',width:2,opacity:.65}},
+    {selector:'node.active,node.hovered',style:{label:'data(label)','underlay-color':'#3867ef','underlay-padding':11,'underlay-opacity':0.24,'border-width':3.4,color:'#0f172a','z-index':22}},
+    {selector:'node[kind="repository"].active',style:{'underlay-color':'#0d9f89'}},
+    {selector:'node[kind="dataset"].active',style:{'underlay-color':'#ed992d'}},
+    {selector:'edge.active,edge.lit',style:{width:2.1,opacity:.88,'z-index':3}},
+    {selector:'edge[reference=1].active',style:{width:1.45,opacity:.8,'line-dash-pattern':[6,5]}},
+    {selector:'edge[reference=0][pending=0]',style:{label:small&&!shortView?'data(label)':'',
+      'text-background-color':'#ffffff','text-background-opacity':1,'text-background-shape':'roundrectangle',
+      'text-background-padding':'5px','text-border-color':'#dee7f4','text-border-width':1,'text-border-opacity':1,
+      'font-size':11.5,'font-family':'Segoe UI, Microsoft YaHei, sans-serif',color:'#37516d','font-weight':600}},
+    {selector:'edge.selected-edge,edge.hovered',style:{label:'data(label)',width:2.8,opacity:1,'font-size':compact?10.5:11.5,'font-weight':650,'font-family':'Inter, "Segoe UI", "Microsoft YaHei", sans-serif',color:'#0f172a','text-background-color':'#ffffff','text-background-opacity':1,'text-background-padding':'5px','text-background-shape':'roundrectangle','text-border-color':'#3867ef','text-border-width':1.2,'text-border-opacity':1,'text-margin-y':-6,'z-index':30}},
     {selector:'.dim',style:{opacity:.4}},
    ],
-   layout:(positions.size
-    ?{name:'preset',positions:(node:cytoscape.NodeSingular)=>positions.get(node.id())!,fit:true,padding:compact?30:44,animate:true,animationDuration:460,animationEasing:'ease-out-cubic'}
-    :{name:'cose',animate:true,animationDuration:520,animationEasing:'ease-out-cubic',randomize:false,padding:52,nodeRepulsion:()=>42000,idealEdgeLength:()=>210,componentSpacing:130,numIter:1800}) as cytoscape.LayoutOptions
+   layout:{name:'preset',fit:false,animate:false}
   });
   cy.current=c;
-  const fitAll=()=>{if(!c.nodes().length)return;c.fit(undefined,compact?30:44);if(c.zoom()>(compact?0.95:1.08)){c.zoom(compact?0.95:1.08);c.center();}};
+  // Reveal labels in a dense network only where they clear the other nodes and labels.
+  const details=denseMode&&!compact?c.nodes('[showNodeLabel=0]'):c.collection();
+  let detailed=false;
+  const revealLabels=()=>{
+   if(!details.length||detailed===(c.zoom()>1.1))return;
+   detailed=!detailed;
+   if(!detailed){details.removeClass('detail-label');return}
+   const occupied=c.nodes().map(n=>n.boundingBox({includeLabels:n.data('showNodeLabel')===1,includeOverlays:false}));
+   const visible=details.filter(n=>{
+    const pos=n.position(),halfWidth=n.data('label').length*4.4+5;
+    const y=pos.y+n.height()/2+8;
+    const label={x1:pos.x-halfWidth,x2:pos.x+halfWidth,y1:y,y2:y+20,w:halfWidth*2,h:20};
+    if(occupied.some(b=>label.x1<b.x2&&label.x2>b.x1&&label.y1<b.y2&&label.y2>b.y1))return false;
+    occupied.push(label);return true;
+   });
+   visible.addClass('detail-label');
+  };
+  const fitAll=()=>{
+   if(!c.nodes().length)return;
+   if(detailed){details.removeClass('detail-label');detailed=false}
+   const max=compact?.96:small?1.18:1.08;
+   c.fit(undefined,compact?22:shortView?12:30);
+   if(c.zoom()>max)c.zoom(max);
+   c.center();
+   callbacks.current.onZoom?.(Math.round(100*c.zoom()));
+  };
   fit.current=fitAll;
-  c.on('layoutstop',()=>{if(c.zoom()>(compact?0.95:1.08)){c.zoom(compact?0.95:1.08);c.center();}});
+  c.on('zoom',()=>{revealLabels();callbacks.current.onZoom?.(Math.round(100*c.zoom()))});
+  fitAll();
 
   c.on('tap',event=>{if(event.target===c)callbacks.current.onClear?.();});
   c.on('tap','node',event=>{const node=lookup.get(event.target.id());if(node)callbacks.current.onNode(node);});
@@ -318,19 +378,18 @@ export const NetworkGraph=forwardRef<GraphHandle,Props>(function NetworkGraph({d
   c.on('mouseover','node',event=>{
    container.style.cursor='pointer';
    event.target.addClass('hovered');
-   event.target.connectedEdges().addClass('active');
+   event.target.connectedEdges().addClass('lit');
    const node=lookup.get(event.target.id());
    if(node){
     const pos=event.target.renderedPosition();
-    setHoverTip({entity:node,x:pos.x,y:pos.y});
+    const margin=Math.min(158,c.width()/2);
+    setHoverTip({entity:node,x:Math.max(margin,Math.min(pos.x,c.width()-margin)),y:Math.max(144,pos.y-16)});
    }
   });
   c.on('mouseout','node',event=>{
    container.style.cursor='grab';
    event.target.removeClass('hovered');
-   if(event.target.id()!==selectedId){
-    event.target.connectedEdges().removeClass('active');
-   }
+   event.target.connectedEdges().removeClass('lit');
    setHoverTip(null);
   });
   c.on('mouseover','edge',event=>{container.style.cursor='pointer';event.target.addClass('hovered');});
@@ -339,17 +398,26 @@ export const NetworkGraph=forwardRef<GraphHandle,Props>(function NetworkGraph({d
   container.style.cursor='grab';
 
   let frame=0;
-  const observer=new ResizeObserver(()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>{c.resize();fitAll();});});
+  let width=container.clientWidth,height=container.clientHeight;
+  const observer=new ResizeObserver(()=>{
+   if(width===container.clientWidth&&height===container.clientHeight)return;
+   cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>{
+    width=container.clientWidth;height=container.clientHeight;
+    if((width<510)!==shortView){redraw(version=>version+1);return}
+    c.resize();fitAll();
+   });
+  });
   observer.observe(container);
   return()=>{observer.disconnect();cancelAnimationFrame(frame);fit.current=()=>undefined;c.destroy();cy.current=null;};
- },[data,compact,expandedIds]);
+ },[data,compact,expandedIds,links,layoutVersion]);
 
  useEffect(()=>{
   const c=cy.current;if(!c)return;
+  c.startBatch();
   c.elements().removeClass('active dim selected-edge');
   const relation=data.edges.find(r=>r.id===selectedEdgeId);
   if(relation){
-   const group=groupedLinks(data.edges).find(g=>g.relations.some(r=>r.id===relation.id));
+   const group=links.find(g=>g.relations.some(r=>r.id===relation.id));
    const ends=c.nodes().filter(n=>n.id()===relation.source_id||n.id()===relation.target_id);
    c.elements().addClass('dim');ends.removeClass('dim').addClass('active');
    if(group)c.getElementById(group.id).removeClass('dim').addClass('selected-edge');
@@ -359,9 +427,10 @@ export const NetworkGraph=forwardRef<GraphHandle,Props>(function NetworkGraph({d
    const node=c.getElementById(selectedId);
    if(node.length){c.elements().addClass('dim');node.closedNeighborhood().removeClass('dim');node.addClass('active');node.connectedEdges().addClass('active');}
   }
- },[selectedId,selectedEdgeId,data]);
+  c.endBatch();
+ },[selectedId,selectedEdgeId,data,links,expandedIds,layoutVersion]);
 
- return <div className={`network-canvas ${compact?'compact':''}`} role="img" aria-label={`关系图，包含 ${data.nodes.length} 个资源、${groupedLinks(data.edges).length} 组连线和 ${data.edges.length} 条关系记录。全部关联也可通过资源目录和详情列表访问。`}>
+ return <div className={`network-canvas ${compact?'compact':''}`} role="img" aria-label={`关系图，包含 ${data.nodes.length} 个资源、${links.length} 组连线和 ${data.edges.length} 条关系记录。全部关联也可通过资源目录和详情列表访问。`}>
   <div className="cy-host" ref={host}/>
   {hoverTip&&(()=>{
    const e=hoverTip.entity;

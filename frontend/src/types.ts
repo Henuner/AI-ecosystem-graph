@@ -39,7 +39,7 @@ export interface Entity {
 }
 export interface Relation { id: string; source_id: string; target_id: string; role: Role; method: 'manual' | 'rule' | 'llm'; review_status: 'reviewed' | 'pending'; dataset_usage?: string | null; confidence?: number | null; is_primary?: boolean | null; neighbor?: Entity }
 export interface GraphData { nodes: Entity[]; edges: Relation[]; total_nodes: number; truncated: boolean; limit: number; center_id: string | null }
-export interface SnapshotData { snapshot_id: string | null; run: { id: string; collected_at: string; description: string; failures: unknown[] } | null; counts: { model: number; dataset: number; repository: number; relations: number; reviewed: number; pending: number }; facets: { tasks: string[]; namespaces: string[] } }
+export interface SnapshotData { snapshot_id: string | null; run: { id: string; collected_at: string; description: string; repository_as_of?:string; failures: unknown[] } | null; counts: { model: number; dataset: number; repository: number; relations: number; reviewed: number; pending: number }; facets: { tasks: string[]; namespaces: string[] } }
 export interface EvidenceData { relation: Relation; source: Entity; target: Entity; items: { id: string; source_url: string; section: string; line_start: number; line_end: number; excerpt: string; rationale: string; revision: string | null; collected_at: string; snapshot_id: string }[] }
 export interface StarsCorrelation {
   count: number;
@@ -48,6 +48,7 @@ export interface StarsCorrelation {
   log_pearson_r: number | null;
   median_stars: number;
   median_support: number;
+  support_threshold?: number;
   quadrant_counts: Record<string, number>;
   summary: string;
 }
@@ -69,3 +70,7 @@ export const quadrantLabels: Record<Quadrant, string> = { core_hub: '核心枢�
 export const colors: Record<Kind, string> = { model: '#5585d6', dataset: '#d69b43', repository: '#3b9e86' };
 export const number = (n: unknown) => typeof n === 'number' ? new Intl.NumberFormat('zh-CN', { notation: n >= 10000 ? 'compact' : 'standard', maximumFractionDigits: 1 }).format(n) : '未获取';
 export const date = (s: unknown) => typeof s === 'string' && !Number.isNaN(Date.parse(s)) ? new Date(s).toLocaleDateString('zh-CN', { timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit' }) : '未获取';
+export function roleName(edge:Relation){
+ if(edge.role==='uses_dataset')return edge.dataset_usage==='train'?'训练 / 微调数据':edge.dataset_usage==='eval'?'评测数据':'使用数据集';
+ return roleLabels[edge.role];
+}
