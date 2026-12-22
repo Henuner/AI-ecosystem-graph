@@ -26,7 +26,11 @@
 
 以仓库自身的采集时间为准，标记支撑至少 2 个资源且已归档或超过一年没有默认分支提交的项目。17 个仓库满足条件。例如 huggingsound 支撑 7 个模型，但全部来自同一发布者，不能推断出 7 个团队的风险。该筛选只用于定位值得核实的案例，不预测项目失效。
 
-## 三、大模型对照实验
+## 三、关键基础设施影响分析
+
+[关键基础设施影响分析](基础设施影响分析.md)使用 633 条已通过的工具关联，按资源和角色分别检查移除指定仓库后是否仍有同角色记录。在 191 个有支撑关系的仓库中，Stars 与失去覆盖资源数的 Spearman ρ 为 0.2783。vLLM 与 SGLang 联合移除时，失去至少一类工具覆盖的资源从两次单独移除合并去重的 22 项增至 29 项。覆盖变化只限于可核查的公开记录。
+
+## 四、大模型对照实验
 
 [独立样本 DeepSeek 消融](DeepSeek独立样本消融.md) 使用 140 条仓库关联和同一批 700 份预测。复算只改变评分标签。主比较固定为 Flash 增强提示、扩展上下文对纯规则。
 
@@ -44,6 +48,7 @@
 ```powershell
 $py = '.\.venv\Scripts\python.exe'
 & $py -m backend.aieco.research
+& $py -m backend.aieco.impact_report
 & $py -m backend.aieco.ablation score --ai-review
 & $py -m backend.aieco.experiment data/gold_200.csv --output data/review/legacy-rules.json
 ```
