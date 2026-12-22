@@ -11,17 +11,19 @@ from pathlib import Path
 DEFAULT_EVAL_LABELS = ['implementation', 'training_tool', 'evaluation_tool', 'reference', 'none']
 
 
-def export_annotation_template(candidates_path: Path, output_csv: Path, sample_size: int = 200) -> dict:
+def export_annotation_template(candidates_path: Path, output_csv: Path, sample_size: int = 200, *, include_predictions=False) -> dict:
     """Export stratified candidate relations from a snapshot JSON into a CSV sheet for blind human annotation."""
     payload = json.loads(candidates_path.read_text(encoding='utf-8'))
     relations = payload.get('relations', []) if isinstance(payload, dict) else []
     entities = payload.get('entities', []) if isinstance(payload, dict) else []
     entity_names = {e['id']: e.get('external_id', e['id']) for e in entities if 'id' in e}
-    evidence_by_rel = {
-        ev['relation_id']: ev
-        for ev in (payload.get('evidence', []) if isinstance(payload, dict) else [])
-        if 'relation_id' in ev
-    }
+    evidence_by_rel = {}
+    for ev in payload.get('evidence', []):
+        rid = ev['relation_id']
+        if rid not in evidence_by_rel:
+            evidence_by_rel[rid] = dict(ev)
+        else:
+            evidence_by_rel[rid]['excerpt'] += '\n'+ev['excerpt']
     by_role: dict[str, list[dict]] = {}
     for rel in relations:
         by_role.setdefault(rel.get('role', ''), []).append(rel)
@@ -64,7 +66,7 @@ def export_annotation_template(candidates_path: Path, output_csv: Path, sample_s
                 'line_start': ev.get('line_start', ''),
                 'excerpt': ev.get('excerpt', ''),
                 'source_url': ev.get('source_url', ''),
-                'predicted_role': rel.get('role', ''),
+                'predicted_role': rel.get('role', '') if include_predictions else '',
                 'gold_role': '',
                 'notes': '',
             })
@@ -192,11 +194,9 @@ def evaluate_hybrid_routing(
                 continue
             section = (row.get('section') or '').strip()
             excerpt = row.get('excerpt') or ''
-            source_url = (row.get('source_url') or '').strip()
             target_name = (row.get('target_name') or '').strip()
-            pred_hint = (row.get('predicted_role') or '').strip()
 
-            if gold == 'uses_dataset' or pred_hint == 'uses_dataset' or 'YAML Frontmatter (datasets)' in section:
+            if 'YAML Frontmatter (datasets)' in section:
                 pred = 'uses_dataset'
                 needs_llm = False
                 conf = 1.0
@@ -205,7 +205,7 @@ def evaluate_hybrid_routing(
                     excerpt=excerpt,
                     context=excerpt,
                     section=section,
-                    url=source_url,
+                    url='https://github.com/'+target_name,
                     slug=target_name,
                     use_llm=use_llm,
                     confidence_threshold=confidence_threshold,
@@ -213,7 +213,7 @@ def evaluate_hybrid_routing(
                 )
                 pred = res['primary_role']
                 needs_llm = res['needs_llm']
-                conf = res['confidence']
+                conf = res['confidence'] if res['confidence'] is not None else 0.0
                 if needs_llm:
                     routed_candidates += 1
                 if res['routed_to_llm']:
