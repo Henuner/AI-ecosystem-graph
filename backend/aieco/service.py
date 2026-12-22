@@ -3,7 +3,7 @@ from __future__ import annotations
 import hashlib
 import math
 import statistics
-from collections import Counter
+from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 from sqlalchemy import delete, select
@@ -24,6 +24,7 @@ def import_snapshot(session: Session, source: Path, verify_files: bool = True):
     for items, unique in [(seed.entities, entities), (seed.snapshots, snapshots), (seed.relations, relations), (seed.evidence, {e.id: e for e in seed.evidence})]:
         if len(items) != len(unique):
             raise ValueError('Duplicate record IDs in imported snapshot')
+    source_lines = {}
     for snap in seed.snapshots:
         if snap.entity_id not in entities:
             raise ValueError(f'Unknown snapshot entity: {snap.id}')
@@ -48,8 +49,11 @@ def import_snapshot(session: Session, source: Path, verify_files: bool = True):
             raw = (ROOT / snap.raw_path).resolve()
             if not raw.is_relative_to(ROOT) or not raw.is_file():
                 raise ValueError(f'Invalid raw snapshot path: {snap.raw_path}')
-            content = raw.read_text(encoding='utf-8')
-            lines = content.splitlines()
+            if raw not in source_lines:
+                source_lines[raw] = raw.read_text(encoding='utf-8').splitlines()
+            lines = source_lines[raw]
+            if not ev.excerpt.strip():
+                raise ValueError('Empty evidence excerpt')
             if ev.line_end > len(lines) or ev.excerpt.strip() not in '\n'.join(lines[ev.line_start - 1:ev.line_end]):
                 raise ValueError(f'Evidence does not match source lines: {ev.id}')
     evidence_relations = {e.relation_id for e in seed.evidence}
