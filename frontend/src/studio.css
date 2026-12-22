@@ -447,4 +447,41 @@ tr:hover td {background:#f2f6ff75}
  .comparison-list td:nth-child(3):before {content:"B";color:var(--green);font-weight:700}
 }
 
+.repo-impact-link {display:flex;align-items:center;gap:10px;padding:10px 12px;margin:-7px 0 15px;border-radius:10px;background:var(--blue-soft);color:var(--blue)}
+.repo-impact-link:hover {background:#e2ebff}
+.repo-impact-link svg {flex:none}
+.repo-impact-link>span {flex:1}
+.repo-impact-link strong {display:block;font-size:13px;font-weight:620}
+.repo-impact-link small {display:block;font-size:12px;line-height:1.5;color:#506584;margin-top:3px}
 .impact-entry{font-size:12px;display:inline-flex;gap:4px;align-items:center;color:var(--blue);white-space:nowrap}
+
+/* Keep graph navigation reachable when the inspector is closed or off screen. */
+.graph-card{scroll-margin-top:calc(var(--top) + 8px)}
+.graph-back,.node-actions .inspector-back,.node-actions button.is-expanded{
+ display:inline-flex;align-items:center;gap:6px;color:#2451cc;background:#edf3ff;
+ border:1px solid #d5e2ff;border-radius:9px;font-size:13px;font-weight:600;cursor:pointer;
+}
+.graph-back{max-width:min(200px,42%);min-height:34px;padding:5px 10px}
+.graph-back svg,.inspector-back svg{flex-shrink:0}
+.graph-back span,.inspector-back span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.graph-back:hover,.node-actions .inspector-back:hover,.node-actions button.is-expanded:hover{background:#deeaff;border-color:#9db9fa}
+.node-actions .inspector-back{justify-content:flex-start;min-width:0}
+.node-actions button.is-expanded{justify-content:center}
+.graph-view-title:has(.graph-back){flex-wrap:nowrap}
+.graph-view-title:has(.graph-back) h2{flex:1 1 auto;min-width:0;max-width:max-content}
+.graph-view-title .expand-reset-pill{white-space:nowrap;flex-shrink:0}
+.graph-view-title .expand-feedback-pill{overflow-wrap:anywhere}
+@media(max-width:1280px){
+ .graph-view-title:has(.graph-back) .count-pill{display:none}
+}
+@media(max-width:1090px) and (min-width:921px),(max-width:760px){
+ .graph-toolbar:has(.graph-back) .graph-view-title{flex-basis:100%;justify-content:flex-start}
+ .graph-toolbar:has(.graph-back) .graph-view-actions{width:100%}
+ .graph-toolbar:has(.graph-back) .focus-toggle{margin-left:auto}
+}
+@media(max-width:565px){
+ .graph-back{max-width:45%;font-size:12px;padding-inline:7px}
+ .graph-view-title:has(.graph-back){flex-wrap:wrap;gap:6px}
+ .graph-view-title:has(.graph-back) h2{max-width:50%;font-size:13px}
+ .graph-view-title .expand-reset-pill{margin-left:auto}
+}

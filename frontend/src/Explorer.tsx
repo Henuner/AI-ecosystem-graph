@@ -2,7 +2,8 @@ import PathTools,{download,saveData} from './PathTools';
 import {Route,Image,Download,SlidersHorizontal,Expand,Shrink,Scan,MousePointer2,Focus,Share2} from 'lucide-react';
 import {useContext,useEffect,useMemo,useRef,useState} from 'react';
 import {Link,useSearchParams} from 'react-router-dom';
-import {ArrowUpRight,Maximize2,Minus,Plus,RotateCcw,Sparkles} from 'lucide-react';
+import {useGraphSteps,withoutBranch} from './useGraphSteps';
+import {ArrowLeft,ArrowUpRight,Maximize2,Minus,Plus,RotateCcw,Sparkles} from 'lucide-react';
 import {query,useApi} from './api';
 import {EvidencePanel,NodeInspector} from './Inspector';
 import {NetworkGraph} from './Graph';
@@ -24,7 +25,7 @@ const showcaseHubs=[
 
 export default function Explorer(){
  const snapshot=useContext(SnapshotContext)!;
- const [params,setParams]=useSearchParams();
+ const [params]=useSearchParams();
  const graphRef=useRef<GraphHandle>(null);
  const [filtersOpen,setFiltersOpen]=useState(false);
  const [showPath,setShowPath]=useState(false);
@@ -33,7 +34,7 @@ export default function Explorer(){
  const expansion=useRef<AbortController|null>(null);
  const sidebar=useRef<HTMLElement>(null);
  const revealPanel=()=>{if(window.innerWidth<=920)requestAnimationFrame(()=>sidebar.current?.scrollIntoView({block:'start'}))};
-  const [expandedData,setExpandedData]=useState<Record<string,GraphData>>({});
+ const canvas=useRef<HTMLElement>(null);
  const [expandingId,setExpandingId]=useState<string|null>(null);
  const [expandMessage,setExpandMessage]=useState('');
 
@@ -46,11 +47,18 @@ export default function Explorer(){
  const center=params.get('view')==='all'?'':params.get('center')||defaultCenter;
  const reviewed=params.get('pending')==='1'?'all':'reviewed';
 
- useEffect(()=>{setExpandedData({});setExpandMessage('');setExpandingId(null);return()=>expansion.current?.abort()},[center,role,kind,task,namespace,reviewed]);
+ const branchUrl=(id:string)=>query('/api/graph',{role,kind,center_id:id,task,namespace,review_status:reviewed});
+ const {step,expanded:expandedData,restoring,restoreError,retry,push,replace,back,restoreCamera}=useGraphSteps(graphRef,branchUrl);
+ const cancelExpansion=()=>{expansion.current?.abort();setExpandingId(null);setExpandMessage('')};
+ const showCanvas=()=>{if(window.innerWidth<=920)requestAnimationFrame(()=>canvas.current?.scrollIntoView({block:'start'}))};
+ const goBack=()=>{cancelExpansion();setWide(false);back();showCanvas()};
+ useEffect(()=>{setExpandMessage('');setExpandingId(null);return()=>expansion.current?.abort()},[center,role,kind,task,namespace,reviewed,expandedData]);
  useEffect(()=>{if(!expandMessage)return;const t=window.setTimeout(()=>setExpandMessage(''),3500);return()=>window.clearTimeout(t);},[expandMessage]);
 
  const graph=useApi<GraphData>(kind==='none'||role==='none'?null:query('/api/graph',{role,kind,center_id:center,task,namespace,review_status:reviewed,limit:center?100:56}),true);
 
+ const busy=graph.loading||restoring;
+ useEffect(()=>{restoreCamera(!busy&&!graph.error)});
  const baseGraphData=kind==='none'||role==='none'?{nodes:[],edges:[],total_nodes:0,truncated:false,limit:100,center_id:null}:graph.data;
  const mergedGraph=useMemo<GraphData|null>(()=>{
   if(!baseGraphData)return null;
@@ -82,22 +90,35 @@ export default function Explorer(){
    if(filtersOpen){setFiltersOpen(false);return}
    if(wide){setWide(false);return}
    if(hasInspector){
-    setParams(p=>{const next=new URLSearchParams(p);next.delete('relation');next.set('selected','none');return next;});
+    replace(p=>{const next=new URLSearchParams(p);next.delete('relation');next.set('selected','none');return next;});
    }
   };
   window.addEventListener('keydown',onKey);
   return()=>window.removeEventListener('keydown',onKey);
- },[hasInspector,setParams,showPath,filtersOpen,wide]);
+ },[hasInspector,replace,showPath,filtersOpen,wide]);
 
+ const collapse=(id?:string)=>{
+  cancelExpansion();
+  if(step?.added&&(step.added===id||(!id&&expandedIds.size===1))){goBack();return}
+  const remaining=id&&baseGraphData?withoutBranch(baseGraphData,expandedData,id):{};
+  const next=new URLSearchParams(params);
+  const visible=baseGraphData?.nodes.some(n=>n.id===nodeId)||
+   Object.values(remaining).some(sub=>sub.nodes.some(n=>n.id===nodeId));
+  if(!visible){next.delete('relation');next.set('selected',center||'none')}
+  push(next,'撤销收起',remaining);
+  showCanvas();
+ };
  const expandNode=async(entity:Entity)=>{
-  if(entity.id===center||expandedData[entity.id]||expandingId===entity.id)return;
+  if(busy)return;
+  if(expandedData[entity.id]){collapse(entity.id);return}
+  if(entity.id===center||expandingId===entity.id)return;
   expansion.current?.abort();
   const controller=new AbortController();
   expansion.current=controller;
   setExpandingId(entity.id);
   setExpandMessage('');
   try{
-   const resp=await fetch(query('/api/graph',{role,kind,center_id:entity.id,task,namespace,review_status:reviewed}),{signal:controller.signal});
+   const resp=await fetch(branchUrl(entity.id),{signal:controller.signal});
    if(!resp.ok)throw Error();
    const sub=await resp.json() as GraphData;
    if(controller.signal.aborted)return;
@@ -106,11 +127,13 @@ export default function Explorer(){
    const addsNew=sub.nodes.some(n=>!existingNodeIds.has(n.id))||sub.edges.some(e=>!existingEdgeIds.has(e.id));
    if(!addsNew){
     setExpandMessage(`${entity.name} 在当前筛选下已无更多新关联`);
-    setParams(p=>{const next=new URLSearchParams(p);next.set('selected',entity.id);next.delete('relation');return next;});
+    replace(p=>{const next=new URLSearchParams(p);next.set('selected',entity.id);next.delete('relation');return next;});
     return;
    }
-   setExpandedData(prev=>({...prev,[entity.id]:sub}));
-   setParams(p=>{const next=new URLSearchParams(p);next.set('selected',entity.id);next.delete('relation');return next;});
+   const next=new URLSearchParams(params);
+   next.set('selected',entity.id);next.delete('relation');
+   push(next,'撤销展开 · '+entity.name,{...expandedData,[entity.id]:sub},entity.id);
+   showCanvas();
   }catch{
    if(!controller.signal.aborted)setExpandMessage('展开失败，请再次尝试');
   }finally{
@@ -120,15 +143,40 @@ export default function Explorer(){
 
  const centerEntity=mergedGraph?.nodes.find(n=>n.id===center);
  const pairs=new Set(mergedGraph?.edges.map(r=>`${r.source_id}|${r.target_id}`));
- const update=(key:string,value:string)=>setParams(p=>{const next=new URLSearchParams(p);if(value)next.set(key,value);else next.delete(key);return next;});
+ const applyFilter=(next:URLSearchParams|Record<string,string>)=>{
+  cancelExpansion();
+  if(expandedIds.size||restoring)push(next,'返回筛选前');
+  else replace(next);
+ };
+ const update=(key:string,value:string)=>{
+  const next=new URLSearchParams(params);
+  if(value)next.set(key,value);else next.delete(key);
+  if(expandedIds.size){next.delete('relation');next.set('selected',center||'none')}
+  applyFilter(next);
+ };
  const toggle=(key:string,value:string,all:string[])=>{const current=params.get(key)==='none'?[]:params.get(key)?.split(',')||all;const next=current.includes(value)?current.filter(v=>v!==value):[...current,value];update(key,next.length===all.length?'':next.length?next.join(','):'none');};
- const closeInspector=()=>setParams(p=>{const next=new URLSearchParams(p);next.delete('relation');next.set('selected','none');return next;});
- const selectEdge=(id:string)=>setParams(p=>{const next=new URLSearchParams(p);next.set('relation',id);next.delete('selected');return next;});
- const selectNode=(entity:Entity)=>setParams(p=>{const next=new URLSearchParams(p);next.set('selected',entity.id);next.delete('relation');return next;});
- const goCenter=(id:string)=>{setWide(false);setParams({center:id,selected:id});};
+ const closeInspector=()=>replace(p=>{const next=new URLSearchParams(p);next.delete('relation');next.set('selected','none');return next;});
+ const selectEdge=(id:string)=>replace(p=>{const next=new URLSearchParams(p);next.set('relation',id);next.delete('selected');return next;});
+ const selectNode=(entity:Entity)=>replace(p=>{const next=new URLSearchParams(p);next.set('selected',entity.id);next.delete('relation');return next;});
+ const changeView=(next:URLSearchParams|Record<string,string>)=>{
+  cancelExpansion();setWide(false);
+  push(next,center?'返回 '+(centerEntity?.external_id||center):'返回全局骨架');
+  showCanvas();
+ };
+ const goCenter=(id:string)=>{
+  if(id===center&&!role&&!kind&&!task&&!namespace&&reviewed==='reviewed'){
+   replace({center:id,selected:id});setWide(false);return;
+  }
+  changeView({center:id,selected:id});
+ };
+ const focusNode=(id:string)=>{
+  const next=new URLSearchParams(params);
+  next.set('center',id);next.set('selected',id);next.delete('relation');next.delete('view');
+  changeView(next);
+ };
  const filterCount=[role,kind,task,namespace].filter(Boolean).length;
  const examples=isLargeSnapshot?showcaseHubs:[showcaseHubs[4]];
- const reset=()=>{setParams(center?{center,selected:center}:{view:'all'});setExpandedData({});};
+ const reset=()=>applyFilter(center?{center,selected:center}:{view:'all'});
  const activeKinds=kind==='none'?[]:kind?kind.split(','):kinds;
  const activeRoles=role==='none'?[]:role?role.split(','):roles;
 
@@ -139,7 +187,7 @@ export default function Explorer(){
     suggestions={examples.map(h=>({id:h.id,external_id:h.label,kind:h.id.startsWith('model-')?'model':'repository'}))}/>
    <div className="view-switch" role="group" aria-label="图谱范围">
     <button aria-pressed={!!center} onClick={()=>!center&&goCenter(selectedEntity?.id||defaultCenter)}><Focus size={16}/>局部图谱</button>
-    <button aria-pressed={!center} onClick={()=>center&&setParams({view:'all',selected:'none'})}><Share2 size={16}/>全局骨架</button>
+    <button aria-pressed={!center} onClick={()=>center&&changeView({view:'all',selected:'none'})}><Share2 size={16}/>全局骨架</button>
    </div>
    <button className="button" aria-expanded={filtersOpen} onClick={()=>{setFiltersOpen(!filtersOpen);setShowPath(false)}}><SlidersHorizontal size={16}/>筛选与示例{filterCount>0&&<b>{filterCount}</b>}</button>
    <button className="button primary" aria-expanded={showPath} onClick={()=>{setShowPath(!showPath);setFiltersOpen(false)}}><Route size={17}/>查找路径</button>
@@ -166,25 +214,26 @@ export default function Explorer(){
   </section>}
 
   <div className={`explorer-workspace ${hasInspector&&!wide?'with-inspector':''}`}>
-   <section className="surface graph-card" aria-busy={graph.loading}>
+   <section ref={canvas} className="surface graph-card" aria-busy={busy}>
     <div className="graph-toolbar">
      <div className="graph-view-title">
+      {step&&<button className="graph-back" aria-label={step.label} title={step.label} onClick={goBack}><ArrowLeft size={16}/><span>{step.label}</span></button>}
       <h2 title={centerEntity?.external_id}><Scan size={18}/><span>{centerEntity?centerEntity.external_id:center?'局部图谱':'核心生态骨架图'}</span></h2>
       <span className="count-pill">{mergedGraph?.nodes.length??0} 节点 · {pairs.size} 连线</span>
-      {expandedIds.size>0&&<button className="expand-reset-pill" onClick={()=>setExpandedData({})}>已展开 {expandedIds.size} 个节点 · 收起</button>}
+      {expandedIds.size>0&&<button className="expand-reset-pill" onClick={()=>collapse()}>全部收起 ({expandedIds.size})</button>}
       {expandingId&&<span className="muted small">正在展开节点…</span>}
       {expandMessage&&<span className="expand-feedback-pill">{expandMessage}</span>}
      </div>
      <div className="graph-view-actions">
       <label className="candidate-toggle"><input type="checkbox" checked={reviewed==='all'} onChange={e=>update('pending',e.target.checked?'1':'')}/>显示待复核</label>
-      <button className="export-link" title="导出当前子图数据" disabled={graph.loading||!mergedGraph?.nodes.length} onClick={()=>saveData('atlas-graph',{snapshot:snapshot.snapshot_id,...mergedGraph})}><Download size={14}/>JSON</button>
-      <button className="export-link" title="导出高清子图" disabled={graph.loading||!mergedGraph?.nodes.length} onClick={()=>{const img=graphRef.current?.png();if(img)download('atlas-graph.png',img)}}><Image size={14}/>PNG</button>
+      <button className="export-link" title="导出当前子图数据" disabled={busy||!mergedGraph?.nodes.length} onClick={()=>saveData('atlas-graph',{snapshot:snapshot.snapshot_id,...mergedGraph})}><Download size={14}/>JSON</button>
+      <button className="export-link" title="导出高清子图" disabled={busy||!mergedGraph?.nodes.length} onClick={()=>{const img=graphRef.current?.png();if(img)download('atlas-graph.png',img)}}><Image size={14}/>PNG</button>
       <button className="icon-button focus-toggle" title={wide?'退出专注模式':'专注模式'} aria-label={wide?'退出专注模式':'专注模式'} aria-pressed={wide} onClick={()=>setWide(!wide)}>{wide?<Shrink size={17}/>:<Expand size={17}/>}</button>
      </div>
     </div>
 
     <div className="canvas-workspace">
-     {graph.loading&&!mergedGraph?<Loading/>:graph.error?<ErrorState message={graph.error} retry={graph.retry}/>:mergedGraph?.nodes.length?<NetworkGraph ref={graphRef} data={mergedGraph} selectedId={selectedEntity?.id} selectedEdgeId={selectedRelation?.id} expandedIds={expandedIds} onZoom={setZoom} onNode={n=>{setWide(false);selectNode(n);revealPanel()}} onEdge={id=>{setWide(false);selectEdge(id);revealPanel()}} onExpand={expandNode} onClear={hasInspector?closeInspector:undefined}/>:<div className="empty-canvas"><Empty hint="试试恢复所有节点和关系。"/><button className="button" onClick={reset}>重置筛选</button></div>}
+     {restoreError?<ErrorState message={restoreError} retry={retry}/>:restoring||graph.loading&&!mergedGraph?<Loading/>:graph.error?<ErrorState message={graph.error} retry={graph.retry}/>:mergedGraph?.nodes.length?<NetworkGraph ref={graphRef} data={mergedGraph} selectedId={selectedEntity?.id} selectedEdgeId={selectedRelation?.id} expandedIds={expandedIds} onZoom={setZoom} onNode={n=>{setWide(false);selectNode(n);revealPanel()}} onEdge={id=>{setWide(false);selectEdge(id);revealPanel()}} onExpand={expandNode} onClear={hasInspector?closeInspector:undefined}/>:<div className="empty-canvas"><Empty hint="试试恢复所有节点和关系。"/><button className="button" onClick={reset}>重置筛选</button></div>}
      <div className="canvas-bottom">
       <Legend/>
       <div className="zoom-controls">
@@ -197,14 +246,14 @@ export default function Explorer(){
     </div>
 
     <div className="canvas-status">
-     <span><MousePointer2 size={14}/>{mergedGraph?.edges.filter(e=>e.review_status==='reviewed').length??0} 条已通过{reviewed==='all'?' · '+(mergedGraph?.edges.filter(e=>e.review_status==='pending').length??0)+' 条待复核':''} · 单击连线看证据，双击外围节点展开</span>
+     <span><MousePointer2 size={14}/>{mergedGraph?.edges.filter(e=>e.review_status==='reviewed').length??0} 条已通过{reviewed==='all'?' · '+(mergedGraph?.edges.filter(e=>e.review_status==='pending').length??0)+' 条待复核':''} · 单击连线看证据，双击外围节点展开或收起</span>
      <Link to="/resources">全部 {(snapshot.counts.model+snapshot.counts.dataset+snapshot.counts.repository).toLocaleString()} 项资源<ArrowUpRight size={13}/></Link>
     </div>
     {mergedGraph?.truncated&&<div className="truncation">当前展示 {mergedGraph.nodes.length} 个节点。{center?<Link to={'/entities/'+center}>查看该资源的完整关联列表 →</Link>:'全局视图优先展示相互连接的资源，搜索可定位单个项目。'}</div>}
    </section>
 
    {hasInspector&&!wide&&<aside ref={sidebar} key={selectedEntity?.id||edgeId} className="surface inspector-card" aria-label={selectedRelation?'关联详情':'资源详情'}>
-    {selectedRelation?<EvidencePanel id={selectedRelation.id} relations={mergedGraph!.edges} onRoleChange={selectEdge} onClose={()=>centerEntity?selectNode(centerEntity):closeInspector()}/>:selectedEntity&&<NodeInspector entity={selectedEntity} graph={mergedGraph!} onClose={closeInspector} onNode={selectNode} onEvidence={selectEdge} onExpand={selectedEntity.id!==center&&(selectedEntity.neighbor_count||0)>1?()=>expandNode(selectedEntity):undefined} isExpanded={expandedIds.has(selectedEntity.id)} onFocus={()=>setParams(p=>{const next=new URLSearchParams(p);next.set('center',selectedEntity.id);next.set('selected',selectedEntity.id);next.delete('relation');next.delete('view');return next;})}/>}
+    {selectedRelation?<EvidencePanel id={selectedRelation.id} relations={mergedGraph!.edges} onRoleChange={selectEdge} onClose={()=>centerEntity?selectNode(centerEntity):closeInspector()}/>:selectedEntity&&<NodeInspector entity={selectedEntity} graph={mergedGraph!} onClose={closeInspector} onNode={selectNode} onEvidence={selectEdge} backLabel={step?.label} onBack={step&&(!step.added||step.added!==selectedEntity.id)?goBack:undefined} expanding={expandingId===selectedEntity.id} onExpand={selectedEntity.id!==center&&(expandedIds.has(selectedEntity.id)||(selectedEntity.neighbor_count||0)>1)?()=>expandNode(selectedEntity):undefined} isExpanded={expandedIds.has(selectedEntity.id)} onFocus={()=>focusNode(selectedEntity.id)}/>}
    </aside>}
   </div>
  </div>;

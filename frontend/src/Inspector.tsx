@@ -1,12 +1,12 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {Link} from 'react-router-dom';
-import {ArrowRight,ArrowUpRight,ChevronRight,Code2,ExternalLink,FileText,Info,Network,X,Columns2,Search,PanelRight,ArrowLeft} from 'lucide-react';
+import {ArrowRight,ArrowUpRight,ChevronRight,ChartColumn,Code2,ExternalLink,FileText,Info,Network,X,Columns2,Search,PanelRight,ArrowLeft} from 'lucide-react';
 import {useApi} from './api';
 import {date,number,roleLabels,roleName} from './types';
 import type {Entity,EvidenceData,GraphData,Relation} from './types';
 import {Empty,ErrorState,KindBadge,KindIcon,Loading,ReviewBadge,taskName} from './ui';
 
-export function NodeInspector({entity,graph,onClose,onNode,onEvidence,onFocus,onExpand,isExpanded}:{entity:Entity;graph:GraphData;onClose:()=>void;onNode:(e:Entity)=>void;onEvidence:(id:string)=>void;onFocus:()=>void;onExpand?:()=>void;isExpanded?:boolean}){
+export function NodeInspector({entity,graph,onClose,onNode,onEvidence,onFocus,onExpand,isExpanded,expanding,onBack,backLabel}:{expanding?:boolean;onBack?:()=>void;backLabel?:string;entity:Entity;graph:GraphData;onClose:()=>void;onNode:(e:Entity)=>void;onEvidence:(id:string)=>void;onFocus:()=>void;onExpand?:()=>void;isExpanded?:boolean}){
  const [term,setTerm]=useState('');
  const incident=graph.edges.filter(r=>r.source_id===entity.id||r.target_id===entity.id);
  const lookup=new Map(graph.nodes.map(e=>[e.id,e]));
@@ -19,8 +19,17 @@ export function NodeInspector({entity,graph,onClose,onNode,onEvidence,onFocus,on
  </div>
  {entity.description&&<p className="entity-description">{entity.description}</p>}
  <div className="metadata-grid"><span>发布者<strong>{entity.namespace}</strong></span><span>{entity.kind==='repository'?'Stars':'任务类型'}<strong>{entity.kind==='repository'?number(entity.metadata.stars):taskName(entity.task)}</strong></span></div>
- <div className="node-actions"><Link className="button primary" to={`/entities/${entity.id}`}>完整详情<ArrowUpRight size={15}/></Link>{entity.id!==graph.center_id?<button className="button" onClick={onFocus}><Network size={15}/>设为中心</button>:<Link className="button" to={`/compare?a=${entity.id}`}><Columns2 size={15}/>对比资源</Link>}{onExpand&&<button className={`button full-span ${isExpanded?'is-expanded':''}`} onClick={onExpand} disabled={isExpanded}>{isExpanded?'已展开此节点邻居':'展开关联邻居（二跳）'}</button>}</div>
- <div className="panel-section-title">关联资源<span>{grouped.size} 个 · {incident.length} 条关系</span></div>
+ <div className="node-actions">
+ {onBack&&<button className="button full-span inspector-back" title={backLabel} onClick={onBack}><ArrowLeft size={16}/><span>{backLabel}</span></button>}
+ <Link className="button primary" to={`/entities/${entity.id}`}>完整详情<ArrowUpRight size={15}/></Link>{entity.id!==graph.center_id?<button className="button" onClick={onFocus}><Network size={15}/>设为中心</button>:<Link className="button" to={`/compare?a=${entity.id}`}><Columns2 size={15}/>对比资源</Link>}{onExpand&&<button className={`button full-span ${isExpanded?'is-expanded':''}`} onClick={onExpand} disabled={expanding} aria-expanded={!!isExpanded}>{expanding?'正在展开…':isExpanded?'收起此分支':'展开关联邻居（二跳）'}</button>}</div>
+ {entity.kind==='repository'&&entity.support_count>0&&
+  <Link className="repo-impact-link" to={`/research?tab=impact&a=${entity.id}`} aria-labelledby="repo-impact-title" aria-describedby="repo-impact-hint">
+   <ChartColumn size={17} aria-hidden="true"/>
+   <span><strong id="repo-impact-title">仓库影响分析</strong>
+    <small id="repo-impact-hint">若仓库不可用，全图中 {entity.support_count} 项资源会受何影响？</small></span>
+   <ChevronRight size={16} aria-hidden="true"/>
+  </Link>}
+ <div className="panel-section-title">关联资源<span>当前视图 {grouped.size} 个 · {incident.length} 条关系</span></div>
  {grouped.size>8&&<div className="inline-search compact"><Search size={14}/><input type="search" value={term} onChange={e=>setTerm(e.target.value)} placeholder="筛选关联资源" aria-label="筛选关联资源"/></div>}
  {term&&![...grouped.keys()].some(id=>lookup.get(id)!.external_id.toLowerCase().includes(term.toLowerCase()))&&<p className="no-hits">没有匹配的关联资源</p>}
  {grouped.size?[...grouped].filter(([id])=>lookup.get(id)!.external_id.toLowerCase().includes(term.toLowerCase())).sort((a,b)=>Number(a[1].every(r=>r.role==='reference'))-Number(b[1].every(r=>r.role==='reference'))).map(([key,relations])=>{const neighbor=lookup.get(key)!;return <div className="neighbor-row" key={key}><button className="neighbor-name" onClick={()=>onNode(neighbor)}><span className={`mini-kind ${neighbor.kind}`}><KindIcon kind={neighbor.kind} size={15}/></span><strong>{neighbor.external_id}</strong><ChevronRight size={14}/></button><div className="neighbor-meta"><span>{[...new Set(relations.map(r=>roleName(r)+(r.review_status==='pending'?'（待复核）':'')))].join(' · ')}</span><button onClick={()=>onEvidence(relations[0].id)} aria-label={`查看与 ${neighbor.external_id} 的关联证据`}>查看证据<ArrowRight size={12}/></button></div></div>;}):<Empty text="当前视图中没有关联" hint="可以调整筛选条件或查看完整资源详情。"/>}

@@ -87,7 +87,7 @@ export default function App(){
      <p><kbd>Esc</kbd> 退出当前工具或关闭详情</p>
      <p><kbd>?</kbd> 打开本指南</p>
      <hr/>
-     <p>单击节点看详情，双击外围节点展开更多关联。点击连线核对原文。虚线表示一般参考，点线表示待复核。</p>
+     <p>单击节点看详情，双击外围节点展开或收起关联。点击图谱顶部的返回按钮，可回到上一步的中心和展开状态。点击连线核对原文。虚线表示一般参考，点线表示待复核。</p>
      <p>在资源对比页查看两个资源的共同邻居和独有邻居。路径和重叠度只描述本地快照中的关联。</p>
      <button className="button primary full" onClick={()=>{guide.current?.close();navigate('/')}}><PanelTop size={16}/>回到默认图谱</button>
     </div>

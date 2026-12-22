@@ -5,7 +5,8 @@ import {kindLabels,number,roleName} from './types';
 import type {Entity,GraphData,Relation,Role} from './types';
 import {taskName} from './ui';
 
-export interface GraphHandle {png:()=>string|undefined;fit:()=>void;zoom:(factor:number)=>void}
+export interface GraphViewport {zoom:number;pan:{x:number;y:number};width:number;height:number}
+export interface GraphHandle {capture:()=>GraphViewport|undefined;restore:(v:GraphViewport)=>void;png:()=>string|undefined;fit:()=>void;zoom:(factor:number)=>void}
 interface Props {
  data:GraphData;
  selectedId?:string;
@@ -71,7 +72,17 @@ export const NetworkGraph=forwardRef<GraphHandle,Props>(function NetworkGraph({d
  const [layoutVersion,redraw]=useState(0);
  const [hoverTip,setHoverTip]=useState<HoverTip|null>(null);
 
- useImperativeHandle(ref,()=>({png:()=>cy.current?.png({bg:'#ffffff',full:true,scale:2,maxWidth:4096,maxHeight:4096}),fit:()=>fit.current(),zoom:(factor)=>{const c=cy.current;if(c)c.zoom({level:Math.max(.15,Math.min(2.4,c.zoom()*factor)),renderedPosition:{x:c.width()/2,y:c.height()/2}});}}),[]);
+ useImperativeHandle(ref,()=>({
+  capture:()=>{
+   const c=cy.current;
+   if(c)return {zoom:c.zoom(),pan:{...c.pan()},width:c.width(),height:c.height()};
+  },
+  restore:v=>{
+   const c=cy.current;
+   if(!c||c.width()!==v.width||c.height()!==v.height)return;
+   c.viewport({zoom:v.zoom,pan:v.pan});
+  },
+  png:()=>cy.current?.png({bg:'#ffffff',full:true,scale:2,maxWidth:4096,maxHeight:4096}),fit:()=>fit.current(),zoom:(factor)=>{const c=cy.current;if(c)c.zoom({level:Math.max(.15,Math.min(2.4,c.zoom()*factor)),renderedPosition:{x:c.width()/2,y:c.height()/2}});}}),[]);
 
  useEffect(()=>{
   if(!host.current)return;
@@ -436,7 +447,7 @@ export const NetworkGraph=forwardRef<GraphHandle,Props>(function NetworkGraph({d
    const e=hoverTip.entity;
    const isCenter=e.id===data.center_id;
    const canExpand=!compact&&!isCenter&&!expandedIds?.has(e.id)&&(e.neighbor_count||0)>1;
-   const hint=compact?'':isCenter?' · 当前中心节点':expandedIds?.has(e.id)?' · 已展开关联':canExpand?' · 双击展开关联':' · 暂无更多关联';
+   const hint=compact?'':isCenter?' · 当前中心节点':expandedIds?.has(e.id)?' · 双击收起此分支':canExpand?' · 双击展开关联':' · 暂无更多关联';
    return <div className="graph-tooltip" style={{left:Math.max(16,hoverTip.x),top:Math.max(16,hoverTip.y-22)}}>
     <span className={`tip-kind ${e.kind}`}>{kindLabels[e.kind]}</span>
     <strong>{e.external_id}</strong>
