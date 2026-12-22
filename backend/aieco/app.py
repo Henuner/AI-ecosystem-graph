@@ -5,6 +5,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import select
 from .database import ROOT, Entity, Evidence, Relation, Snapshot, make_engine, session_factory
+from .impact import register_impact
 from .service import (ALL_KINDS, ALL_ROLES, analysis_data, entity_dict, filtered_entities,
                       graph_data, path_data, incident_index, neighborhood, relation_dict, snapshot_summary)
 
@@ -14,6 +15,7 @@ def create_app(database_url: str | None = None):
     engine = make_engine(database_url)
     factory = session_factory(engine)
     application.state.engine = engine
+    register_impact(application, factory)
 
     def split_values(value: str | None, allowed: set[str]):
         if value is None:
