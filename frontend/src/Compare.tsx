@@ -97,6 +97,7 @@ export default function Compare(){
    <div className="compare-options">
     <label className="candidate-toggle"><input type="checkbox" checked={refs} onChange={e=>setParams({a,b,...(e.target.checked?{refs:'1'}:{})})}/>包含一般参考</label>
     <span>仅统计已通过的关系，同一邻居计一次</span>
+    {both&&left.entity?.kind==='repository'&&right.entity?.kind==='repository'&&<Link className="impact-entry" to={query('/research',{tab:'impact',a,b})}>联合影响分析 <ArrowUpRight size={13}/></Link>}
     {big&&<button onClick={()=>setParams(example)} className="reset-link">示例 · Transformers 与 vLLM</button>}
    </div>
   </section>

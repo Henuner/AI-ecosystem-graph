@@ -446,3 +446,5 @@ tr:hover td {background:#f2f6ff75}
  .comparison-list td:nth-child(2):before {content:"A";color:var(--blue);font-weight:700}
  .comparison-list td:nth-child(3):before {content:"B";color:var(--green);font-weight:700}
 }
+
+.impact-entry{font-size:12px;display:inline-flex;gap:4px;align-items:center;color:var(--blue);white-space:nowrap}

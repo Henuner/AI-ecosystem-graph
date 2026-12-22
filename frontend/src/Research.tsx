@@ -1,3 +1,4 @@
+import Impact from './Impact';
 import {useState} from 'react';
 import {Link,useSearchParams} from 'react-router-dom';
 import {ArrowUpRight,Download,FlaskConical,ExternalLink,Search} from 'lucide-react';
@@ -28,18 +29,18 @@ type Report={
 export default function Research(){
  const {loading,error,data,retry}=useApi<Report>('/api/research');
  const [params,setParams]=useSearchParams();
- const pages=['discovery','network','ablation'];
+ const pages=['discovery','network','ablation','impact'];
  const section=Math.max(0,pages.indexOf(params.get('tab')||'discovery'));
- if(error)return <ErrorState message={error} retry={retry}/>;
- if(loading||!data)return <Loading/>;
- const q=data.quality;
+ const impact=section===3;
+ if(error&&!impact)return <ErrorState message={error} retry={retry}/>;
+ if(!impact&&(loading||!data))return <Loading/>;
  return <div className="page lab-page">
-   <div className="lab-head"><div><div className="eyebrow">RESEARCH LAB</div><h1>研究实验</h1>
-   <p>从同一批公开资料出发，比较识别方法，检查关键仓库的支撑范围与维护情况。</p></div>
-   <button className="button" onClick={()=>saveData('research-'+data.snapshot_id,data)}><Download size={15}/>导出研究报告</button></div>
-   <div className="lab-tabs">{['隐式关联','生态与维护','审核与模型评测'].map((title,i)=><button key={title} aria-pressed={section===i} onClick={()=>setParams({tab:pages[i]})}>{title}</button>)}</div>
-   {section===0?<Discovery experiment={data.experiment}/>:section===1?<Network rows={data.network}/>:<Review quality={q} comparison={data.comparison} study={data.ablation} ai={data.ai_review}/>}
-   <p className="lab-note">快照 {data.snapshot_id} · 统计仅描述本地样本，候选线索不会改变正式图谱和仓库支撑排名。</p>
+   <div className="lab-head"><div><div className="eyebrow">RESEARCH LAB</div><h1>{impact?'基础设施影响分析':'研究实验'}</h1>
+   <p>{impact?'假设所选仓库不可用，查看哪些模型和数据集还关联其他同用途的工具。分析只读取本地快照，不会修改仓库或图谱。':'从同一批公开资料出发，比较识别方法，检查关键仓库的支撑范围与维护情况。'}</p></div>
+   {!impact&&data&&<button className="button" onClick={()=>saveData('research-'+data.snapshot_id,data)}><Download size={15}/>导出研究报告</button>}</div>
+   <div className="lab-tabs">{['隐式关联','生态与维护','审核与模型评测','影响分析'].map((title,i)=><button key={title} aria-pressed={section===i} onClick={()=>setParams({tab:pages[i]})}>{title}</button>)}</div>
+   {impact?<Impact/>:data&&(section===0?<Discovery experiment={data.experiment}/>:section===1?<Network rows={data.network}/>:<Review quality={data.quality} comparison={data.comparison} study={data.ablation} ai={data.ai_review}/>)}
+   {!impact&&data&&<p className="lab-note">快照 {data.snapshot_id} · 统计仅描述本地样本，候选线索不会改变正式图谱和仓库支撑排名。</p>}
  </div>
 }
 
@@ -85,7 +86,7 @@ function Network({rows}:{rows:Hub[]}){
     <select aria-label="网络排序" value={sort} onChange={e=>setSort(e.target.value as typeof sort)}><option value="support">支撑规模</option><option value="organizations">发布者覆盖</option><option value="neighbors">共同支撑仓库数</option></select></div>
   <p className="lab-note">维护信号指支撑至少 2 个资源且归档或超过一年未提交。共同支撑表示至少共享一个下游资源。单一发布者占比高时，资源数可能来自同一系列模型。维护信号仅供复核。</p>
   <div className="table-scroll"><table><thead><tr>{['仓库','资源','发布者','最大发布者占比','任务','共同支撑仓库','最近提交','维护状态'].map(s=><th key={s}>{s}</th>)}</tr></thead>
-  <tbody>{items.map(r=><tr key={r.id}><td><Link to={'/entities/'+r.id}>{r.name} <ArrowUpRight size={13}/></Link></td><td>{r.support}</td><td>{r.organizations}</td><td>{Math.round(100*r.concentration)}%</td><td>{r.tasks}</td><td>{r.neighbors}</td><td>{date(r.last_commit)}</td><td><span className={'repo-state '+r.status}>{maintenanceLabels[r.status]}</span></td></tr>)}</tbody></table></div>
+  <tbody>{items.map(r=><tr key={r.id}><td><Link to={'/entities/'+r.id}>{r.name} <ArrowUpRight size={13}/></Link> {r.support>0&&<Link className="impact-entry" to={`/research?tab=impact&a=${r.id}`}>影响分析</Link>}</td><td>{r.support}</td><td>{r.organizations}</td><td>{Math.round(100*r.concentration)}%</td><td>{r.tasks}</td><td>{r.neighbors}</td><td>{date(r.last_commit)}</td><td><span className={'repo-state '+r.status}>{maintenanceLabels[r.status]}</span></td></tr>)}</tbody></table></div>
  </section>
 }
 

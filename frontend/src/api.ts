@@ -41,7 +41,7 @@ export function useApi<T>(path:string|null, keepPrevious=false) {
       return r.json() as Promise<T>;
     }).then(value=>{
       if(abort.signal.aborted)return;
-      if(path!=='/api/research' && path!=='/api/snapshot'){
+      if(path!=='/api/research' && path!=='/api/snapshot' && !path.startsWith('/api/impact/rank')){
         cache.delete(path);
         cache.set(path,{at:Date.now(),value});
         if(cache.size>48)cache.delete(cache.keys().next().value!);
