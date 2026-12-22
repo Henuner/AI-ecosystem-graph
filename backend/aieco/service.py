@@ -91,6 +91,21 @@ def incident_index(relations):
     return index
 
 
+def incident_rows(session, ids):
+    if not ids:
+        return []
+    return list(session.scalars(select(Relation).where(
+        Relation.source_id.in_(ids) | Relation.target_id.in_(ids))))
+
+
+def neighborhood(session, center_id):
+    """Load one hop, retaining the full degree of each visible neighbor."""
+    edges = incident_rows(session, [center_id])
+    ids = {center_id} | {r.source_id for r in edges} | {r.target_id for r in edges}
+    nodes = list(session.scalars(select(Entity).where(Entity.id.in_(ids))))
+    return nodes, incident_rows(session, ids)
+
+
 def path_data(session, start, end, include_reference=False):
     entities, relations = load_data(session)
     lookup = {e.id:e for e in entities}
@@ -141,44 +156,68 @@ def entity_dict(e: Entity, relations: list[Relation]):
 
 
 def snapshot_summary(session: Session):
-    entities, relations = load_data(session)
     run = session.scalar(select(CollectionRun))
-    counts = Counter(e.kind for e in entities)
-    statuses = Counter(r.review_status for r in relations)
+    counts = Counter(session.scalars(select(Entity.kind)))
+    statuses = Counter(session.scalars(select(Relation.review_status)))
+    tasks = session.scalars(select(Entity.task).distinct())
+    namespaces = session.scalars(select(Entity.namespace).distinct())
     return {'run': run.payload if run else None, 'snapshot_id': run.id if run else None,
             'counts': {'model': counts['model'], 'dataset': counts['dataset'], 'repository': counts['repository'],
-                       'relations': len(relations), 'reviewed': statuses['reviewed'], 'pending': statuses['pending']},
-            'facets': {'tasks': sorted({e.task for e in entities if e.task}),
-                       'namespaces': sorted({e.namespace for e in entities if e.namespace})}}
+                       'relations': sum(statuses.values()), 'reviewed': statuses['reviewed'], 'pending': statuses['pending']},
+            'facets': {'tasks': sorted(t for t in tasks if t),
+                       'namespaces': sorted(n for n in namespaces if n)}}
 
 
 def filtered_entities(session: Session, q='', kinds=None, task='', namespace='', sort='name', page=1, page_size=20):
-    entities, relations = load_data(session)
-    lookup = {e.id: e for e in entities}
-    result = []
-    for e in entities:
-        if kinds and e.kind not in kinds or task and e.task != task or namespace and e.namespace != namespace:
-            continue
-        if q and q.casefold() not in f'{e.name} {e.external_id} {e.namespace}'.casefold():
-            continue
-        item = entity_dict(e, relations)
-        support = {r.source_id for r in relations if r.target_id == e.id and r.review_status == 'reviewed' and r.role in SUPPORT_ROLES}
-        repos = {r.target_id for r in relations if r.source_id == e.id and r.review_status == 'reviewed' and r.role in SUPPORT_ROLES and lookup[r.target_id].kind == 'repository'}
-        item.update(model_count=sum(lookup[i].kind == 'model' for i in support),
-                    dataset_count=sum(lookup[i].kind == 'dataset' for i in support), repository_count=len(repos))
-        result.append(item)
+    # Keep Python's Unicode casefold and stable tie order. Materialize only this
+    # page's metadata and relations after filtering and ranking lightweight rows.
+    cols = [Entity.id, Entity.name, Entity.external_id, Entity.namespace]
     if sort == 'stars':
-        result.sort(key=lambda e: (-(e['metadata'].get('stars') if isinstance(e['metadata'].get('stars'), (int, float)) else -1), e['name']))
-    elif sort == 'connections':
-        result.sort(key=lambda e: (-e['neighbor_count'], e['name']))
+        cols.append(Entity.meta['stars'].as_integer().label('stars'))
+    stmt = select(*cols)
+    if kinds:
+        stmt = stmt.where(Entity.kind.in_(kinds))
+    if task:
+        stmt = stmt.where(Entity.task == task)
+    if namespace:
+        stmt = stmt.where(Entity.namespace == namespace)
+    term = q.casefold()
+    matches = [row for row in session.execute(stmt) if not term or
+               term in f'{row.name} {row.external_id} {row.namespace}'.casefold()]
+    if sort == 'connections':
+        neighbors = defaultdict(set)
+        for a,b in session.execute(select(Relation.source_id,Relation.target_id)
+                                   .where(Relation.review_status=='reviewed')):
+            neighbors[a].add(b)
+            neighbors[b].add(a)
+        matches.sort(key=lambda row: (-len(neighbors[row.id]),row.name))
+    elif sort == 'stars':
+        matches.sort(key=lambda row: (-(row.stars if isinstance(row.stars,(int,float)) else -1),row.name))
     else:
-        result.sort(key=lambda e: e['external_id'].casefold())
-    start = (page - 1) * page_size
-    return {'items': result[start:start + page_size], 'total': len(result), 'page': page, 'page_size': page_size}
+        matches.sort(key=lambda row: (term not in (row.external_id.casefold(),row.name.casefold()),
+                                      row.external_id.casefold()))
+    start = (page-1)*page_size
+    ids = [row.id for row in matches[start:start+page_size]]
+    entities = {e.id:e for e in session.scalars(select(Entity).where(Entity.id.in_(ids)))}
+    related = incident_rows(session, ids)
+    index = incident_index(related)
+    endpoints = {r.source_id for r in related} | {r.target_id for r in related}
+    kinds_by_id = dict(session.execute(select(Entity.id,Entity.kind).where(Entity.id.in_(endpoints))).all())
+    result = []
+    for key in ids:
+        e = entities[key]
+        local = index[e.id]
+        item = entity_dict(e, local)
+        support = {r.source_id for r in local if r.target_id == e.id and r.review_status == 'reviewed' and r.role in SUPPORT_ROLES}
+        repos = {r.target_id for r in local if r.source_id == e.id and r.review_status == 'reviewed' and r.role in SUPPORT_ROLES and kinds_by_id[r.target_id] == 'repository'}
+        item.update(model_count=sum(kinds_by_id[i] == 'model' for i in support),
+                    dataset_count=sum(kinds_by_id[i] == 'dataset' for i in support), repository_count=len(repos))
+        result.append(item)
+    return {'items': result, 'total': len(matches), 'page': page, 'page_size': page_size}
 
 
 def graph_data(session: Session, center_id=None, roles=None, kinds=None, task='', namespace='', review_status='reviewed', limit=100):
-    entities, relations = load_data(session)
+    entities, relations = neighborhood(session,center_id) if center_id else load_data(session)
     lookup = {e.id: e for e in entities}
     base = {e.id for e in entities if (not kinds or e.kind in kinds) and
             (not task or e.kind == 'repository' or e.task == task) and
@@ -243,7 +282,8 @@ def graph_data(session: Session, center_id=None, roles=None, kinds=None, task=''
     else:
         chosen = ordered[:limit]
     visible = set(chosen)
-    return {'nodes': [entity_dict(lookup[key], edges) for key in chosen],
+    index = incident_index(relations)
+    return {'nodes': [entity_dict(lookup[key], index[key]) for key in chosen],
             'edges': [relation_dict(r) for r in edges if r.source_id in visible and r.target_id in visible],
             'total_nodes': len(selected), 'truncated': len(selected) > limit, 'limit': limit, 'center_id': center_id}
 

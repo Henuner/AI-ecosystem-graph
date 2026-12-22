@@ -6,7 +6,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import select
 from .database import ROOT, Entity, Evidence, Relation, Snapshot, make_engine, session_factory
 from .service import (ALL_KINDS, ALL_ROLES, analysis_data, entity_dict, filtered_entities,
-                      graph_data, path_data, load_data, relation_dict, snapshot_summary)
+                      graph_data, path_data, incident_index, neighborhood, relation_dict, snapshot_summary)
 
 
 def create_app(database_url: str | None = None):
@@ -41,7 +41,8 @@ def create_app(database_url: str | None = None):
             entity = session.get(Entity, entity_id)
             if entity is None:
                 raise HTTPException(404, '未找到该资源')
-            _, relations = load_data(session)
+            relations = session.scalars(select(Relation).where(
+                (Relation.source_id == entity_id) | (Relation.target_id == entity_id)))
             snaps = list(session.scalars(select(Snapshot).where(Snapshot.entity_id == entity_id)))
             return {**entity_dict(entity, relations), 'snapshots': [
                 {key: getattr(s, key) for key in ['id', 'revision', 'collected_at', 'source_url', 'status']} for s in snaps]}
@@ -51,18 +52,19 @@ def create_app(database_url: str | None = None):
                       review_status: str = Query('reviewed', pattern='^(reviewed|pending|all)$')):
         roles = split_values(role, ALL_ROLES)
         with factory() as session:
-            entities, relations = load_data(session)
+            entities, relations = neighborhood(session, entity_id)
             lookup = {e.id: e for e in entities}
             if entity_id not in lookup:
                 raise HTTPException(404, '未找到该资源')
             result = []
-            for r in relations:
+            index = incident_index(relations)
+            for r in index[entity_id]:
                 if entity_id not in (r.source_id, r.target_id) or roles and r.role not in roles:
                     continue
                 if review_status != 'all' and r.review_status != review_status:
                     continue
                 neighbor = r.target_id if r.source_id == entity_id else r.source_id
-                result.append({**relation_dict(r), 'neighbor': entity_dict(lookup[neighbor], relations)})
+                result.append({**relation_dict(r), 'neighbor': entity_dict(lookup[neighbor], index[neighbor])})
             return {'items': result, 'total': len(result), 'review_status': review_status}
 
     @application.get('/api/path')
