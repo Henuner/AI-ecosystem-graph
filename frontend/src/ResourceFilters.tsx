@@ -14,6 +14,11 @@ type Props={
 };
 
 const batch=40;
+const initials=['',...'ABCDEFGHIJKLMNOPQRSTUVWXYZ#'];
+function firstLetter(name:string){
+ const char=name.normalize('NFKC').charAt(0).toUpperCase();
+ return /^[A-Z]$/.test(char)?char:'#';
+}
 const normalize=(text:string)=>text.normalize('NFKC').toLowerCase().replace(/[\s_-]+/g,'');
 
 export default function ResourceFilters({task,namespace,onChange,nodes,kind}:Props){
@@ -56,12 +61,23 @@ function Facet({field,value,options,visible,constrained,onChange}:{
  const list=useRef<HTMLDivElement>(null);
  const [open,setOpen]=useState(false);
  const [term,setTerm]=useState('');
+ const [letter,setLetter]=useState('');
+ const groups=useMemo(()=>{
+  const grouped=new Map<string,Choice[]>();
+  if(!task&&open)for(const opt of options){
+   const key=firstLetter(opt.value);
+   if(!grouped.has(key))grouped.set(key,[]);
+   grouped.get(key)!.push(opt);
+  }
+  return grouped;
+ },[open,options,task]);
  const [index,setIndex]=useState(0);
  const [limit,setLimit]=useState(batch);
  const local=useMemo(()=>new Set(visible?.map(n=>n[field])),[visible,field]);
  const query=normalize(term);
  const results=useMemo(()=>{
   if(!open)return [];
+  if(letter)return [...(groups.get(letter)??[])].sort((a,b)=>a.value.localeCompare(b.value,'en',{sensitivity:'base',numeric:true}));
   const exact:Choice[]=[],prefix:Choice[]=[],other:Choice[]=[];
   for(const opt of options){
    if(!query){
@@ -79,10 +95,10 @@ function Facet({field,value,options,visible,constrained,onChange}:{
   const rows=[...exact,...prefix,...other];
   if(!query)rows.unshift({value:'',label:'全部'+name});
   return rows;
- },[open,options,value,task,name,query,local]);
+ },[open,options,value,task,name,query,local,groups,letter]);
  const active=Math.min(index,results.length-1);
- const edit=(text:string)=>{
-  setTerm(text);setOpen(true);setIndex(0);setLimit(batch);
+ const edit=(text:string,initial='')=>{
+  setLetter(initial);setTerm(text);setOpen(true);setIndex(0);setLimit(batch);
   if(list.current)list.current.scrollTop=0;
  };
  const choose=(next:string)=>{
@@ -140,9 +156,28 @@ function Facet({field,value,options,visible,constrained,onChange}:{
     }}><X size={14}/></button>:<ChevronDown size={15} aria-hidden="true"/>}
   </div>
   {open&&<div className="facet-popup" onMouseDown={e=>e.preventDefault()}>
-   <div className="facet-status" role="status">{query?`找到 ${results.length.toLocaleString()} 项`:`${options.length.toLocaleString()} 个${name}`}
-    {constrained?<span>{task?'该发布者的任务':'该任务的发布者'}</span>:task&&<span>支持中文或英文</span>}
+   <div className="facet-status" role="status">{letter?`${letter==='#'?'其他':letter+' 开头'} · ${results.length} 项`:query?`找到 ${results.length.toLocaleString()} 项`:`${options.length.toLocaleString()} 个${name}`}
+    {constrained?<span>{task?'该发布者的任务':'该任务的发布者'}</span>:<span>{task?'支持中文或英文':query?'':'按首字母定位'}</span>}
    </div>
+   {!task&&!query&&<div className="publisher-index" role="group" aria-label="按发布者首字母定位"
+    onKeyDown={e=>{
+     if(e.key==='Escape'){e.preventDefault();e.stopPropagation();input.current?.focus();setOpen(false);return}
+     const step={ArrowLeft:-1,ArrowRight:1,ArrowUp:-10,ArrowDown:10}[e.key];
+     if(!step)return;
+     e.preventDefault();
+     const buttons=Array.from(e.currentTarget.querySelectorAll('button'));
+     for(let i=buttons.indexOf(e.target as HTMLButtonElement)+step;i>=0&&i<buttons.length;i+=step){
+      if(!buttons[i].disabled){buttons[i].focus();break}
+     }
+    }}>
+    {initials.map(key=>{
+     const title=key==='#'?'数字及其他字符':key?key+' 开头':'全部首字母';
+     return <button key={key} type="button" disabled={!!key&&!groups.has(key)} aria-pressed={letter===key}
+      tabIndex={letter===key?0:-1} aria-label={title} title={title} onClick={()=>{
+       input.current?.focus({preventScroll:true});edit('',key);
+      }}>{key||'全部'}</button>;
+    })}
+   </div>}
    <div ref={list} className="facet-list" role="listbox" aria-label={name+'选项'} id={id+'-list'}
     onScroll={e=>{
      const el=e.currentTarget;
