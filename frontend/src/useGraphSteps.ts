@@ -5,7 +5,7 @@ import type {GraphHandle,GraphViewport} from './Graph';
 import type {GraphData} from './types';
 
 type Branches=Record<string,GraphData>;
-type Step={label:string; expanded:string[]; added?:string};
+type Step={label:string; expanded:string[]; added?:string;previous?:string;previousSearch?:string};
 type Search=URLSearchParams|Record<string,string>;
 type Change=Search|((params:URLSearchParams)=>URLSearchParams);
 const empty:Branches={};
@@ -26,7 +26,7 @@ export function withoutBranch(base:GraphData,branches:Branches,remove:string){
 }
 
 export function useGraphSteps(ref:RefObject<GraphHandle|null>,branchUrl:(id:string)=>string){
- const [,setParams]=useSearchParams();
+ const [params,setParams]=useSearchParams();
  const location=useLocation();
  const navigate=useNavigate();
  const step:Step|undefined=location.state?.graphStep;
@@ -85,8 +85,12 @@ export function useGraphSteps(ref:RefObject<GraphHandle|null>,branchUrl:(id:stri
    if(saved.size>60)saved.delete(saved.keys().next().value!);
   }
   if(added)remember(branchUrl(added),branches[added]);
-  const graphStep:Step={label,expanded:Object.keys(branches),added};
+  const graphStep:Step={label,expanded:Object.keys(branches),added,previous:location.key,previousSearch:params.toString()};
   setParams(next,{state:{graphStep}});
+ };
+ const back=(keepCamera=false)=>{
+  if(keepCamera&&step?.previous)cameras.current.delete(step.previous);
+  navigate(-1);
  };
  const restoreCamera=(ready:boolean)=>{
   const view=cameras.current.get(location.key);
@@ -96,5 +100,5 @@ export function useGraphSteps(ref:RefObject<GraphHandle|null>,branchUrl:(id:stri
   }
  };
  return {step,expanded:expanded??empty,restoring:!expanded,restoreError,
-  retry:()=>refresh(n=>n+1),push,replace,back:()=>navigate(-1),restoreCamera};
+  retry:()=>refresh(n=>n+1),push,replace,back,restoreCamera};
 }

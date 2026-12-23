@@ -127,20 +127,22 @@ export default function Explorer(){
   return()=>window.removeEventListener('keydown',onKey);
  },[hasInspector,replace,tool,wide]);
 
- const collapse=(id?:string)=>{
+ const collapse=(id?:string,inPlace=false)=>{
   cancelExpansion();
-  if(step?.added&&(step.added===id||(!id&&expandedIds.size===1))){goBack();return}
-  const remaining=id&&baseGraphData?withoutBranch(baseGraphData,expandedData,id):{};
   const next=new URLSearchParams(params);
-  const visible=baseGraphData?.nodes.some(n=>n.id===nodeId)||
-   Object.values(remaining).some(sub=>sub.nodes.some(n=>n.id===nodeId));
-  if(!visible){next.delete('relation');next.set('selected',center||'none')}
+  if(step?.added&&(step.added===id||(!id&&expandedIds.size===1))&&step.previousSearch===next.toString()){
+   if(inPlace)back(true);else goBack();
+   return;
+  }
+  const remaining=id&&baseGraphData?withoutBranch(baseGraphData,expandedData,id):{};
+  const visible=[baseGraphData,...Object.values(remaining)].some(sub=>edgeId?sub?.edges.some(r=>r.id===edgeId):sub?.nodes.some(n=>n.id===nodeId));
+  if(!visible&&(nodeId||edgeId)){next.delete('relation');next.set('selected',inPlace?'none':center||'none')}
   push(next,'撤销收起',remaining);
-  showCanvas();
+  if(!inPlace)showCanvas();
  };
- const expandNode=async(entity:Entity)=>{
+ const expandNode=async(entity:Entity,inPlace=false)=>{
   if(busy)return;
-  if(expandedData[entity.id]){collapse(entity.id);return}
+  if(expandedData[entity.id]){collapse(entity.id,inPlace);return}
   if(entity.id===center||expandingId===entity.id)return;
   expansion.current?.abort();
   const controller=new AbortController();
@@ -157,13 +159,12 @@ export default function Explorer(){
    const addsNew=sub.nodes.some(n=>!existingNodeIds.has(n.id))||sub.edges.some(e=>!existingEdgeIds.has(e.id));
    if(!addsNew){
     setExpandMessage(`${entity.name} 在当前筛选下已无更多新关联`);
-    replace(p=>{const next=new URLSearchParams(p);next.set('selected',entity.id);next.delete('relation');return next;});
     return;
    }
    const next=new URLSearchParams(params);
-   next.set('selected',entity.id);next.delete('relation');
+   if(!inPlace){next.set('selected',entity.id);next.delete('relation')}
    push(next,'撤销展开 · '+entity.name,{...expandedData,[entity.id]:sub},entity.id);
-   showCanvas();
+   if(!inPlace)showCanvas();
   }catch{
    if(!controller.signal.aborted)setExpandMessage('展开失败，请再次尝试');
   }finally{
@@ -301,8 +302,6 @@ export default function Explorer(){
       <h2 title={centerEntity?.external_id}><Scan size={18}/><span>{centerEntity?centerEntity.external_id:center?'局部图谱':'核心生态图谱'}</span></h2>
       <span className="count-pill">{mergedGraph?.nodes.length??0} 节点 · {pairs.size} 连线</span>
       {expandedIds.size>0&&<button className="expand-reset-pill" onClick={()=>collapse()}>全部收起 ({expandedIds.size})</button>}
-      {expandingId&&<span className="muted small">正在展开节点…</span>}
-      {expandMessage&&<span className="expand-feedback-pill">{expandMessage}</span>}
      </div>
      <div className="graph-view-actions">
       <label className="candidate-toggle"><input type="checkbox" checked={reviewed==='all'} onChange={e=>update('pending',e.target.checked?'1':'')}/>显示待复核</label>
@@ -313,6 +312,7 @@ export default function Explorer(){
     </div>
 
     <div className={'canvas-workspace'+(overview?' overview-workspace':'')}>
+     {(expandingId||expandMessage)&&<span className="expand-feedback-pill" role="status">{expandMessage||'正在展开节点…'}</span>}
      {overview&&<div className="overview-tools">
       <div className="overview-scale" role="group" aria-label="初始节点上限" title="控制初始展示的节点数量，双击节点可以继续展开">
        <span>节点上限</span>
@@ -325,7 +325,7 @@ export default function Explorer(){
        <GitFork size={15}/><span>共享资源</span><b>{overview.shared.size}</b>
       </button>
      </div>}
-     {restoreError?<ErrorState message={restoreError} retry={retry}/>:restoring||graph.loading&&!mergedGraph?<Loading/>:graph.error?<ErrorState message={graph.error} retry={graph.retry}/>:mergedGraph?.nodes.length?<NetworkGraph ref={graphRef} data={mergedGraph} overview={overview} highlightShared={highlighting} selectedId={selectedEntity?.id} selectedEdgeId={selectedRelation?.id} expandedIds={expandedIds} onZoom={setZoom} onNode={n=>{setWide(false);selectNode(n);revealPanel()}} onEdge={id=>{setWide(false);selectEdge(id);revealPanel()}} onExpand={expandNode} onClear={hasInspector?closeInspector:undefined}/>:<div className="empty-canvas"><Empty hint={canBroaden?'当前中心下没有匹配资源，可以保留条件在全局图谱中查找。':'试试调整任务、发布者或节点与关系类型。'}/>{canBroaden&&<button className="button primary" onClick={searchGlobal}>在全局图谱中查找</button>}<button className="button" onClick={reset}>重置筛选</button></div>}
+     {restoreError?<ErrorState message={restoreError} retry={retry}/>:restoring||graph.loading&&!mergedGraph?<Loading/>:graph.error?<ErrorState message={graph.error} retry={graph.retry}/>:mergedGraph?.nodes.length?<NetworkGraph ref={graphRef} data={mergedGraph} baseData={baseGraphData??undefined} overview={overview} highlightShared={highlighting} selectedId={selectedEntity?.id} selectedEdgeId={selectedRelation?.id} expandedIds={expandedIds} onZoom={setZoom} onNode={n=>{setWide(false);selectNode(n);revealPanel()}} onEdge={id=>{setWide(false);selectEdge(id);revealPanel()}} onExpand={n=>expandNode(n,true)} onClear={hasInspector?closeInspector:undefined}/>:<div className="empty-canvas"><Empty hint={canBroaden?'当前中心下没有匹配资源，可以保留条件在全局图谱中查找。':'试试调整任务、发布者或节点与关系类型。'}/>{canBroaden&&<button className="button primary" onClick={searchGlobal}>在全局图谱中查找</button>}<button className="button" onClick={reset}>重置筛选</button></div>}
      <div className="canvas-bottom">
       <Legend nodes={overview?mergedGraph?.nodes:undefined}/>
       <div className="zoom-controls">

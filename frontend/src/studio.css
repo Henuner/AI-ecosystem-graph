@@ -508,19 +508,27 @@ tr:hover td {background:var(--tint)}
 .graph-view-title:has(.graph-back){flex-wrap:nowrap}
 .graph-view-title:has(.graph-back) h2{flex:1 1 auto;min-width:0;max-width:max-content}
 .graph-view-title .expand-reset-pill{white-space:nowrap;flex-shrink:0}
-.graph-view-title .expand-feedback-pill{overflow-wrap:anywhere}
-@media(max-width:1280px){
+.branch-fit,.canvas-workspace .expand-feedback-pill{
+ position:absolute;bottom:58px;left:50%;transform:translateX(-50%);z-index:10;pointer-events:none;
+ width:max-content;max-width:94%;overflow-wrap:anywhere;box-shadow:var(--shadow-sm);
+ background:var(--surface);color:var(--ink);border-color:var(--line);padding:7px 12px;
+}
+.network-canvas .branch-fit{bottom:6px;pointer-events:auto;border:1px solid var(--accent-border);border-radius:999px;color:var(--accent);font-size:12px;font-weight:600}
+.network-canvas .branch-fit:hover{background:var(--tint)}
+@media(max-width:1380px){
  .graph-view-title:has(.graph-back) .count-pill{display:none}
 }
 @media(max-width:1090px) and (min-width:921px),(max-width:760px){
- .graph-toolbar:has(.graph-back) .graph-view-title{flex-basis:100%;justify-content:flex-start}
- .graph-toolbar:has(.graph-back) .graph-view-actions{width:100%}
- .graph-toolbar:has(.graph-back) .focus-toggle{margin-left:auto}
+ .graph-toolbar .graph-view-title{flex-basis:100%;min-height:34px;justify-content:flex-start;flex-wrap:nowrap}
+ .graph-toolbar .graph-view-actions{width:100%}
+ .graph-toolbar .focus-toggle{margin-left:auto}
 }
 @media(max-width:565px){
- .graph-back{max-width:45%;font-size:12px;padding-inline:7px}
- .graph-view-title:has(.graph-back){flex-wrap:wrap;gap:6px}
- .graph-view-title:has(.graph-back) h2{max-width:50%;font-size:13px}
+ .graph-back{flex-shrink:0;font-size:12px;padding-inline:8px}
+ .graph-back span{display:none}
+ .graph-view-title .count-pill{margin-left:auto}
+ .graph-view-title:has(.graph-back){gap:6px}
+ .graph-view-title:has(.graph-back) h2{font-size:13px}
  .graph-view-title .expand-reset-pill{margin-left:auto}
 }
 

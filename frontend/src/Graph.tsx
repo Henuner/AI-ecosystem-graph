@@ -1,17 +1,19 @@
-import {forwardRef,useEffect,useImperativeHandle,useLayoutEffect,useMemo,useRef,useState} from 'react';
+import {forwardRef,useImperativeHandle,useLayoutEffect,useMemo,useRef,useState} from 'react';
 import cytoscape from 'cytoscape';
 import type {Core} from 'cytoscape';
 import {kindLabels,number,roleName} from './types';
 import type {Entity,GraphData,Relation,Role} from './types';
 import {readPalette,useTheme} from './theme';
 import {taskName} from './ui';
-import {overviewLayout} from './overviewLayout';
+import {branchPositions} from './branchLayout';
+import {overviewGroups,overviewLayout} from './overviewLayout';
 import type {Overview} from './overviewLayout';
 
 export interface GraphViewport {zoom:number;pan:{x:number;y:number};width:number;height:number}
 export interface GraphHandle {capture:()=>GraphViewport|undefined;restore:(v:GraphViewport)=>void;png:()=>string|undefined;fit:()=>void;zoom:(factor:number)=>void}
 interface Props {
  data:GraphData;
+ baseData?:GraphData;
  overview?:Overview;
  highlightShared?:boolean;
  selectedId?:string;
@@ -96,7 +98,6 @@ function graphStyle(compact:boolean,small:boolean,shortView:boolean,global:boole
     {selector:'node[kind="dataset"]',style:{'background-color':p.dataset,'background-image':small?symbols.dataset:'none','underlay-color':p.dataset,'underlay-padding':5,'underlay-opacity':.14}},
     {selector:'node[kind="repository"]',style:{'background-color':p.repository,'background-image':small?symbols.repository:'none','underlay-color':p.repository,'underlay-padding':5,'underlay-opacity':0.12,'font-size':compact?11.5:small?(shortView?16:14):13,'font-weight':600,color:p.ink,'text-border-color':p.line,'z-index':8}},
     {selector:'node[isCenter=1]',style:{label:'data(label)','border-width':3.5,'border-color':p.surface,'underlay-padding':9,'underlay-opacity':0.16,'font-size':compact?12:small?(shortView?19:17):13.5,'font-weight':700,color:p.ink,'z-index':12}},
-    {selector:'node[isExpanded=1]',style:{'underlay-color':p.repository,'underlay-padding':8,'underlay-opacity':0.18}},
     {selector:'edge',style:{width:1.75,opacity:0.74,'line-color':p.reference,'target-arrow-color':p.reference,'target-arrow-shape':'triangle','arrow-scale':.72,'curve-style':small?'unbundled-bezier':'straight','control-point-distances':[14],'control-point-weights':[.5],'overlay-opacity':0,'transition-property':'width, opacity, line-color','transition-duration':0} as unknown as cytoscape.Css.Edge},
     {selector:'edge[primaryRole="implementation"]',style:{'line-color':p.repository,'target-arrow-color':p.repository}},
     {selector:'edge[primaryRole="training_tool"]',style:{'line-color':p.violet,'target-arrow-color':p.violet}},
@@ -105,6 +106,7 @@ function graphStyle(compact:boolean,small:boolean,shortView:boolean,global:boole
     {selector:'edge[reference=1]',style:{'line-style':'dashed','line-color':p.reference,'target-arrow-color':p.reference,width:1.35,opacity:0.58}},
     {selector:'edge[pending=1]',style:{'line-style':'dotted','line-color':p.pending,'target-arrow-color':p.pending,width:2,opacity:.65}},
     ...overviewStyles,
+    {selector:'node[isExpanded=1]',style:{'underlay-color':p.repository,'underlay-padding':8,'underlay-opacity':.32,'border-width':3.5}},
     {selector:'node.active,node.hovered',style:{label:'data(label)','underlay-padding':11,'underlay-opacity':0.24,'border-width':3.4,color:p.ink,'z-index':22}},
     {selector:'edge.active,edge.lit',style:{width:2.1,opacity:.88,'z-index':3}},
     {selector:'edge[reference=1].active',style:{width:1.45,opacity:.8,'line-dash-pattern':[6,5]}},
@@ -112,13 +114,14 @@ function graphStyle(compact:boolean,small:boolean,shortView:boolean,global:boole
       'text-background-color':p.surface,'text-background-opacity':1,'text-background-shape':'roundrectangle',
       'text-background-padding':'5px','text-border-color':p.line,'text-border-width':1,'text-border-opacity':1,
       'font-size':11.5,'font-family':'Segoe UI, Microsoft YaHei, sans-serif',color:p.body,'font-weight':600}},
+    {selector:'edge[branch=1]',style:{label:'','curve-style':'straight'}},
     {selector:'edge.selected-edge,edge.hovered',style:{label:'data(label)',width:2.8,opacity:1,'font-size':compact?10.5:11.5,'font-weight':600,'font-family':'Segoe UI, Noto Sans SC, Microsoft YaHei, sans-serif',color:p.ink,'text-background-color':p.surface,'text-background-opacity':1,'text-background-padding':'5px','text-background-shape':'roundrectangle','text-border-color':p.model,'text-border-width':1.2,'text-border-opacity':1,'text-margin-y':-6,'z-index':30}},
     {selector:'.dim',style:{opacity:global?.22:.45}},
     {selector:'node.hovered,edge.hovered',style:{opacity:1}},
    ];
 }
 
-export const NetworkGraph=forwardRef<GraphHandle,Props>(function NetworkGraph({data,overview,highlightShared,selectedId,selectedEdgeId,expandedIds,onNode,onEdge,onExpand,onClear,onZoom,compact=false},ref){
+export const NetworkGraph=forwardRef<GraphHandle,Props>(function NetworkGraph({data,baseData=data,overview,highlightShared,selectedId,selectedEdgeId,expandedIds,onNode,onEdge,onExpand,onClear,onZoom,compact=false},ref){
  const host=useRef<HTMLDivElement>(null);
  const cy=useRef<Core|null>(null);
  const theme=useTheme();
@@ -128,7 +131,11 @@ export const NetworkGraph=forwardRef<GraphHandle,Props>(function NetworkGraph({d
  const fit=useRef<()=>void>(()=>undefined);
  const callbacks=useRef({onNode,onEdge,onExpand,onClear,onZoom});callbacks.current={onNode,onEdge,onExpand,onClear,onZoom};
  const links=useMemo(()=>groupedLinks(data.edges),[data.edges]);
+ const globalView=!!overview;
+ const sync=useRef<((next:GraphData,edges:LinkGroup[],groups?:Overview,open?:Set<string>)=>void)|null>(null);
+ const focusedEdge=useRef<string|undefined>(undefined);
  const [layoutVersion,redraw]=useState(0);
+ const [overflow,setOverflow]=useState(false);
  const [hoverTip,setHoverTip]=useState<HoverTip|null>(null);
 
  useImperativeHandle(ref,()=>({
@@ -143,19 +150,28 @@ export const NetworkGraph=forwardRef<GraphHandle,Props>(function NetworkGraph({d
   },
   png:()=>cy.current?.png({bg:readPalette().page,full:true,scale:2,maxWidth:4096,maxHeight:4096}),fit:()=>fit.current(),zoom:(factor)=>{const c=cy.current;if(c)c.zoom({level:Math.max(.15,Math.min(2.4,c.zoom()*factor)),renderedPosition:{x:c.width()/2,y:c.height()/2}});}}),[]);
 
- useEffect(()=>{
+ // A branch changes the contents of the current scene, not its camera or layout.
+ useLayoutEffect(()=>{
   if(!host.current)return;
-  setHoverTip(null);
+  setHoverTip(null);setOverflow(false);
   const container=host.current;
-  const lookup=new Map(data.nodes.map(n=>[n.id,n]));
+  const data=baseData;
+  const overview=globalView?overviewGroups(data):undefined;
+  let links=groupedLinks(data.edges);
+  const baseLinks=new Set(links.map(l=>l.id));
+  let lookup=new Map(data.nodes.map(n=>[n.id,n]));
 
-  const adj=new Map<string,Set<string>>();
-  links.forEach(l=>{
-   if(!adj.has(l.source))adj.set(l.source,new Set());
-   if(!adj.has(l.target))adj.set(l.target,new Set());
-   adj.get(l.source)!.add(l.target);
-   adj.get(l.target)!.add(l.source);
-  });
+  const adjacency=(links:LinkGroup[])=>{
+   const adj=new Map<string,Set<string>>();
+   links.forEach(l=>{
+    if(!adj.has(l.source))adj.set(l.source,new Set());
+    if(!adj.has(l.target))adj.set(l.target,new Set());
+    adj.get(l.source)!.add(l.target);
+    adj.get(l.target)!.add(l.source);
+   });
+   return adj;
+  };
+  const adj=adjacency(links);
 
   const denseMode=data.nodes.length>24;
   const shortView=container.clientWidth<510;
@@ -243,7 +259,7 @@ export const NetworkGraph=forwardRef<GraphHandle,Props>(function NetworkGraph({d
    }
   }
 
-  const elements=[
+  const elementsFor=(data:GraphData,links:LinkGroup[],overview:Overview|undefined,adj:Map<string,Set<string>>,expandedIds?:Set<string>)=>[
    ...data.nodes.map(n=>{
     const isCenter=Number(n.id===data.center_id);
     const isExpanded=Number(Boolean(expandedIds?.has(n.id)));
@@ -251,10 +267,11 @@ export const NetworkGraph=forwardRef<GraphHandle,Props>(function NetworkGraph({d
     const isHub=n.kind==='repository'&&deg>0;
     const isBridge=n.kind!=='repository'&&deg>=2;
     const shared=Number(!!overview?.shared.has(n.id));
-    const showNodeLabel=Number(overview&&overview.hubs.length&&data.nodes.length>10?isHub||isExpanded:!denseMode||isCenter||isExpanded);
+    const branch=!positions.has(n.id);
+    const showNodeLabel=Number(branch?isExpanded:overview&&overview.hubs.length&&baseData.nodes.length>10?isHub||isExpanded:!denseMode||isCenter||isExpanded);
     const pop=typeof n.metadata?.downloads==='number'?Math.min(7,Math.log10(Math.max(1,n.metadata.downloads))):typeof n.metadata?.stars==='number'?Math.min(7,Math.log10(Math.max(1,n.metadata.stars))):0;
     const baseSize=isCenter?(compact?40:50):isHub?(compact?26:34):isBridge?(compact?22:26):(compact?15:17);
-    const size=overview?(isHub?52+Math.min(14,deg):shared?34:n.kind==='dataset'?29:21):small?(isCenter?74:46):Math.round(baseSize+Math.min(10,deg*0.85)+pop*0.9);
+    const size=branch?(isHub?38:shared?32:26):overview?(isHub?52+Math.min(14,deg):shared?34:n.kind==='dataset'?29:21):small?(isCenter?74:46):Math.round(baseSize+Math.min(10,deg*0.85)+pop*0.9);
     const p=positions.get(n.id);
     return {
      data:{
@@ -263,6 +280,7 @@ export const NetworkGraph=forwardRef<GraphHandle,Props>(function NetworkGraph({d
       kind:n.kind,
       isCenter,
       isExpanded,
+      branch:Number(branch),
       showNodeLabel,
       shared,
       size
@@ -270,12 +288,12 @@ export const NetworkGraph=forwardRef<GraphHandle,Props>(function NetworkGraph({d
      position:p
     };
    }),
-   ...links.map(link=>({data:{id:link.id,shared:Number(!!overview&&(overview.shared.has(link.source)||overview.shared.has(link.target))),source:link.source,target:link.target,label:link.label+(link.relations.some(r=>r.review_status==='pending')?' · 含待复核':''),pending:Number(link.relations.every(r=>r.review_status==='pending')),primaryRole:link.primaryRole,reference:link.reference}}))
+   ...links.map(link=>({data:{id:link.id,branch:Number(!baseLinks.has(link.id)),shared:Number(!!overview&&(overview.shared.has(link.source)||overview.shared.has(link.target))),source:link.source,target:link.target,label:link.label+(link.relations.some(r=>r.review_status==='pending')?' · 含待复核':''),pending:Number(link.relations.every(r=>r.review_status==='pending')),primaryRole:link.primaryRole,reference:link.reference}}))
   ];
 
   const c=cytoscape({
    container,
-   elements,
+   elements:elementsFor(data,links,overview,adj),
    minZoom:.15,
    maxZoom:2.4,
    userZoomingEnabled:!compact,
@@ -286,19 +304,24 @@ export const NetworkGraph=forwardRef<GraphHandle,Props>(function NetworkGraph({d
    layout:{name:'preset',fit:false,animate:false}
   });
   cy.current=c;
+  focusedEdge.current=undefined;
   repaint.current=()=>{c.style(graphStyle(compact,small,shortView,!!overview,hubFont)).update()};
   // Reveal labels in a dense network only where they clear the other nodes and labels.
-  const details=(denseMode||overview)&&!compact?c.nodes('[showNodeLabel=0]'):c.collection();
   let detailed=false;
-  const revealLabels=()=>{
-   if(!details.length||detailed===(c.zoom()>1.1))return;
-   detailed=!detailed;
-   if(!detailed){details.removeClass('detail-label');return}
+  const revealLabels=(force=false)=>{
+   if(compact||!force&&detailed===(c.zoom()>1.1))return;
+   detailed=c.zoom()>1.1;
+   c.nodes('.detail-label').removeClass('detail-label');
+   if(!detailed&&overview)return;
+   const bounds=c.extent();
+   const details=c.nodes(detailed?'[showNodeLabel=0]':'[showNodeLabel=0][branch=1]');
+   if(!details.length)return;
    const occupied=c.nodes().map(n=>n.boundingBox({includeLabels:n.data('showNodeLabel')===1,includeOverlays:false}));
    const visible=details.filter(n=>{
-    const pos=n.position(),halfWidth=n.data('label').length*4.4+5;
+    const pos=n.position(),halfWidth=n.data('label').length*parseFloat(n.style('font-size'))*.32+6;
     const y=pos.y+n.height()/2+8;
     const label={x1:pos.x-halfWidth,x2:pos.x+halfWidth,y1:y,y2:y+20,w:halfWidth*2,h:20};
+    if(n.data('branch')&&(label.x1<bounds.x1||label.x2>bounds.x2||label.y2>bounds.y2))return false;
     if(occupied.some(b=>label.x1<b.x2&&label.x2>b.x1&&label.y1<b.y2&&label.y2>b.y1))return false;
     occupied.push(label);return true;
    });
@@ -307,11 +330,12 @@ export const NetworkGraph=forwardRef<GraphHandle,Props>(function NetworkGraph({d
   let fitted={zoom:1,x:0,y:0};
   const fitAll=()=>{
    if(!c.nodes().length)return;
-   if(detailed){details.removeClass('detail-label');detailed=false}
+   c.nodes('.detail-label').removeClass('detail-label');detailed=false;
    const max=compact?.96:small?1.18:1.08;
    c.fit(undefined,compact?22:shortView?12:overview?19:30);
    if(c.zoom()>max)c.zoom(max);
    c.center();
+   revealLabels(true);
    fitted={zoom:c.zoom(),...c.pan()};
    callbacks.current.onZoom?.(Math.round(100*c.zoom()));
   };
@@ -319,9 +343,36 @@ export const NetworkGraph=forwardRef<GraphHandle,Props>(function NetworkGraph({d
   c.on('zoom',()=>{revealLabels();callbacks.current.onZoom?.(Math.round(100*c.zoom()))});
   fitAll();
 
+  let current=data;
   let tapTimer=0;
   let pendingNode='';
   const cancelTap=()=>{window.clearTimeout(tapTimer);pendingNode=''};
+  sync.current=(next,edges,groups,open)=>{
+   if(current===next)return;
+   setHoverTip(null);
+   current=next;
+   links=edges;
+   lookup=new Map(next.nodes.map(n=>[n.id,n]));
+   if(pendingNode&&!lookup.has(pendingNode))cancelTap();
+   const neighbors=adjacency(links);
+   const definitions=elementsFor(next,links,groups,neighbors,open);
+   const keep=new Set(definitions.map(el=>el.data.id));
+   c.batch(()=>{
+    c.elements().removeClass('hovered lit detail-label');
+    c.elements().filter(el=>!keep.has(el.id())).remove();
+    const added=next.nodes.filter(n=>!c.getElementById(n.id).length).map(n=>n.id);
+    const layout=branchPositions(c,added,neighbors,open);
+    const bounds=c.extent();
+    setOverflow([...layout.values()].some(({x,y})=>x<bounds.x1+20||x>bounds.x2-20||y<bounds.y1+20||y>bounds.y2-20));
+    for(const el of definitions){
+     const existing=c.getElementById(el.data.id);
+     if(existing.length)existing.data(el.data);
+     else if('position' in el)c.add({...el,position:layout.get(el.data.id)});
+     else c.add(el);
+    }
+   });
+   revealLabels(true);
+  };
 
   // Cytoscape emits two taps before dbltap. Only combine taps on the same node.
   c.on('tap',event=>{
@@ -376,7 +427,7 @@ export const NetworkGraph=forwardRef<GraphHandle,Props>(function NetworkGraph({d
   });
   c.on('mouseover','edge',event=>{container.style.cursor='pointer';event.target.addClass('hovered');});
   c.on('mouseout','edge',event=>{container.style.cursor='grab';event.target.removeClass('hovered');});
-  c.on('pan zoom',()=>setHoverTip(null));
+  c.on('pan zoom',()=>{setHoverTip(null);setOverflow(false)});
   container.style.cursor='grab';
 
   let frame=0;
@@ -396,10 +447,19 @@ export const NetworkGraph=forwardRef<GraphHandle,Props>(function NetworkGraph({d
    });
   });
   observer.observe(container);
-  return()=>{cancelTap();observer.disconnect();cancelAnimationFrame(frame);fit.current=()=>undefined;repaint.current=null;c.destroy();cy.current=null;};
- },[data,overview,compact,expandedIds,links,layoutVersion]);
+  return()=>{
+   cancelTap();observer.disconnect();
+   cancelAnimationFrame(frame);
+   sync.current=null;fit.current=()=>undefined;repaint.current=null;cy.current=null;
+   c.destroy();
+  };
+ },[baseData,globalView,compact,layoutVersion]);
 
- useEffect(()=>{
+ useLayoutEffect(()=>{
+  sync.current?.(data,links,overview,expandedIds);
+ },[baseData,compact,data,overview,links,expandedIds,layoutVersion]);
+
+ useLayoutEffect(()=>{
   const c=cy.current;if(!c)return;
   c.startBatch();
   c.elements().removeClass('active dim selected-edge subdued emphasis');
@@ -410,11 +470,12 @@ export const NetworkGraph=forwardRef<GraphHandle,Props>(function NetworkGraph({d
    c.elements().addClass('dim');ends.removeClass('dim').addClass('active');
    if(group)c.getElementById(group.id).removeClass('dim').addClass('selected-edge');
    const bounds=ends.renderedBoundingBox();
-   if(bounds.x1<20||bounds.y1<20||bounds.x2>c.width()-20||bounds.y2>c.height()-20)fit.current();
+   if(focusedEdge.current!==relation.id&&(bounds.x1<20||bounds.y1<20||bounds.x2>c.width()-20||bounds.y2>c.height()-20))fit.current();
   }else if(selectedId){
    const node=c.getElementById(selectedId);
    if(node.length){c.elements().addClass('dim');node.closedNeighborhood().removeClass('dim');node.addClass('active');node.connectedEdges().addClass('active');}
   }
+  focusedEdge.current=relation?.id;
   if(overview&&highlightShared&&overview.shared.size&&!selectedId&&!relation){
    const shared=c.nodes('[shared=1]');
    c.elements().addClass('subdued');
@@ -422,10 +483,11 @@ export const NetworkGraph=forwardRef<GraphHandle,Props>(function NetworkGraph({d
    shared.addClass('emphasis').connectedEdges().addClass('emphasis');
   }
   c.endBatch();
- },[selectedId,selectedEdgeId,data,overview,highlightShared,links,expandedIds,layoutVersion]);
+ },[selectedId,selectedEdgeId,baseData,compact,data,overview,highlightShared,links,expandedIds,layoutVersion]);
 
  return <div className={`network-canvas ${compact?'compact':''}`} role="img" aria-label={`关系图，包含 ${data.nodes.length} 个资源、${links.length} 组连线和 ${data.edges.length} 条关系记录。全部关联也可通过资源目录和详情列表访问。`}>
   <div className="cy-host" ref={host}/>
+  {overflow&&<button type="button" className="branch-fit" onClick={()=>fit.current()}>部分新节点在画布外 · 显示全部</button>}
   {hoverTip&&(()=>{
    const e=hoverTip.entity;
    const isCenter=e.id===data.center_id;
