@@ -76,7 +76,7 @@ export default function Explorer(){
  const reviewed=params.get('pending')==='1'?'all':'reviewed';
 
  const branchUrl=(id:string)=>query('/api/graph',{role,kind,center_id:id,task,namespace,review_status:reviewed});
- const {step,expanded:expandedData,restoring,restoreError,retry,push,replace,back,restoreCamera}=useGraphSteps(graphRef,branchUrl);
+ const {step,evidenceFrom,expanded:expandedData,restoring,restoreError,retry,push,replace,back,restoreCamera}=useGraphSteps(graphRef,branchUrl);
  const cancelExpansion=()=>{expansion.current?.abort();setExpandingId(null);setExpandMessage('')};
  const showCanvas=()=>{if(window.innerWidth<=920)requestAnimationFrame(()=>canvas.current?.scrollIntoView({block:'start'}))};
  const goBack=()=>{cancelExpansion();setWide(false);back();showCanvas()};
@@ -104,6 +104,17 @@ export default function Explorer(){
  const overview=useMemo(()=>!center&&mergedGraph&&!mergedGraph.center_id?overviewGroups(mergedGraph):undefined,[center,mergedGraph]);
  const expandedIds=useMemo(()=>new Set(Object.keys(expandedData)),[expandedData]);
 
+ const expandableIds=useMemo(()=>{
+  const shown=new Map<string,Set<string>>();
+  for(const {source_id:a,target_id:b,review_status} of mergedGraph?.edges??[]){
+   if(review_status!=='reviewed')continue;
+   if(!shown.has(a))shown.set(a,new Set());
+   if(!shown.has(b))shown.set(b,new Set());
+   shown.get(a)!.add(b);shown.get(b)!.add(a);
+  }
+  // neighbor_count only includes reviewed links. With pending links, query the server.
+  return new Set(mergedGraph?.nodes.filter(n=>n.id!==center&&(reviewed==='all'||n.neighbor_count>(shown.get(n.id)?.size??0))).map(n=>n.id));
+ },[mergedGraph,center,reviewed]);
  const requestedNode=params.get('selected');
  const rawEdgeParam=params.get('relation')||(!requestedNode&&!isLargeSnapshot&&center==='model-bge-m3'?'relation-001':undefined);
  const selectedRelation=mergedGraph?.edges.find(r=>r.id===rawEdgeParam);
@@ -153,6 +164,11 @@ export default function Explorer(){
   if(expandedData[entity.id]){collapse(entity.id,inPlace);return}
   if(entity.id===center||expandingId===entity.id)return;
   const next=nodeParams(entity.id,inPlace);
+  if(!expandableIds.has(entity.id)){
+   cancelExpansion();replace(next);
+   setExpandMessage(entity.name+' 暂无更多关联');
+   return;
+  }
   expansion.current?.abort();
   const controller=new AbortController();
   expansion.current=controller;
@@ -183,9 +199,11 @@ export default function Explorer(){
  const centerEntity=mergedGraph?.nodes.find(n=>n.id===center);
  const source=selectedRelation&&mergedGraph?.nodes.find(n=>n.id===selectedRelation.source_id);
  const target=selectedRelation&&mergedGraph?.nodes.find(n=>n.id===selectedRelation.target_id);
+ const fromNode=[source,target].find(n=>n&&n.id===evidenceFrom)??centerEntity;
  const graphName=centerEntity?.external_id||(center?'局部图谱':'核心生态图谱');
  const title=selectedEntity?.external_id??(source&&target?source.external_id+' → '+target.external_id:graphName);
  const context=selectedRelation?'已选连线':selectedEntity?.id===center?'已选中心节点':selectedEntity?'已选节点':centerEntity?'图谱中心':'';
+ const selectedBranch=selectedEntity&&(selectedEntity===centerEntity?baseGraphData:expandedData[selectedEntity.id]);
  const pairs=new Set(mergedGraph?.edges.map(r=>`${r.source_id}|${r.target_id}`));
  const applyFilter=(next:URLSearchParams|Record<string,string>)=>{
   cancelExpansion();
@@ -214,7 +232,11 @@ export default function Explorer(){
   cancelExpansion();
   const next=new URLSearchParams(params);
   next.set('relation',id);next.delete('panel');
-  next.delete('selected');replace(next);
+  // Remember the originating endpoint for the back button, including role switches.
+  const edge=mergedGraph?.edges.find(r=>r.id===id);
+  const origin=selectedEntity?.id??evidenceFrom;
+  next.delete('selected');
+  replace(next,edge&&(edge.source_id===origin||edge.target_id===origin)?origin:undefined);
  };
  const selectNode=(entity:Entity)=>{cancelExpansion();replace(nodeParams(entity.id))};
  const changeView=(next:URLSearchParams|Record<string,string>)=>{
@@ -353,7 +375,7 @@ export default function Explorer(){
        <GitFork size={15}/><span>共享资源</span><b>{overview.shared.size}</b>
       </button>
      </div>}
-     {restoreError?<ErrorState message={restoreError} retry={retry}/>:restoring||graph.loading&&!mergedGraph?<Loading/>:graph.error?<ErrorState message={graph.error} retry={graph.retry}/>:mergedGraph?.nodes.length?<NetworkGraph ref={graphRef} data={mergedGraph} baseData={baseGraphData??undefined} overview={overview} highlightShared={highlighting} selectedId={selectedEntity?.id} selectedEdgeId={selectedRelation?.id} expandedIds={expandedIds} onZoom={setZoom} onNode={n=>{setWide(false);selectNode(n);revealPanel()}} onEdge={id=>{setWide(false);selectEdge(id);revealPanel()}} onExpand={n=>expandNode(n,true)} onClear={hasSelection?closeInspector:undefined}/>:<div className="empty-canvas"><Empty hint={canBroaden?'当前中心下没有匹配资源，可以保留条件在全局图谱中查找。':'试试调整任务、发布者或节点与关系类型。'}/>{canBroaden&&<button className="button primary" onClick={searchGlobal}>在全局图谱中查找</button>}<button className="button" onClick={reset}>重置筛选</button></div>}
+     {restoreError?<ErrorState message={restoreError} retry={retry}/>:restoring||graph.loading&&!mergedGraph?<Loading/>:graph.error?<ErrorState message={graph.error} retry={graph.retry}/>:mergedGraph?.nodes.length?<NetworkGraph ref={graphRef} data={mergedGraph} baseData={baseGraphData??undefined} overview={overview} highlightShared={highlighting} selectedId={selectedEntity?.id} selectedEdgeId={selectedRelation?.id} expandedIds={expandedIds} expandableIds={expandableIds} onZoom={setZoom} onNode={n=>{setWide(false);selectNode(n);revealPanel()}} onEdge={id=>{setWide(false);selectEdge(id);revealPanel()}} onExpand={n=>expandNode(n,true)} onClear={hasSelection?closeInspector:undefined}/>:<div className="empty-canvas"><Empty hint={canBroaden?'当前中心下没有匹配资源，可以保留条件在全局图谱中查找。':'试试调整任务、发布者或节点与关系类型。'}/>{canBroaden&&<button className="button primary" onClick={searchGlobal}>在全局图谱中查找</button>}<button className="button" onClick={reset}>重置筛选</button></div>}
      <div className="canvas-bottom">
       <Legend nodes={overview?mergedGraph?.nodes:undefined}/>
       <div className="zoom-controls">
@@ -376,7 +398,7 @@ export default function Explorer(){
    </section>
 
    {hasInspector&&!wide&&<aside ref={sidebar} key={selectedEntity?.id||edgeId} className="surface inspector-card" aria-label={selectedRelation?'关联详情':'资源详情'}>
-    {selectedRelation?<EvidencePanel id={selectedRelation.id} relations={mergedGraph!.edges} onRoleChange={selectEdge} onClose={()=>centerEntity?selectNode(centerEntity):closeInspector()}/>:selectedEntity&&<NodeInspector entity={selectedEntity} graph={mergedGraph!} onClose={closeInspector} onNode={selectNode} onEvidence={selectEdge} backLabel={step?.label} onBack={step&&(!step.added||step.added!==selectedEntity.id)?goBack:undefined} expanding={expandingId===selectedEntity.id} onExpand={selectedEntity.id!==center&&(expandedIds.has(selectedEntity.id)||(selectedEntity.neighbor_count||0)>1)?()=>expandNode(selectedEntity):undefined} isExpanded={expandedIds.has(selectedEntity.id)} onFocus={()=>focusNode(selectedEntity.id)}/>}
+    {selectedRelation?<EvidencePanel id={selectedRelation.id} relations={mergedGraph!.edges} onRoleChange={selectEdge} onBack={fromNode?()=>selectNode(fromNode):undefined} backLabel={fromNode===centerEntity?'返回中心资源':'返回 '+fromNode?.external_id} onClose={closeInspector}/>:selectedEntity&&<NodeInspector entity={selectedEntity} graph={mergedGraph!} onClose={closeInspector} onNode={selectNode} onEvidence={selectEdge} backLabel={step?.label} onBack={step&&(!step.added||step.added!==selectedEntity.id)?goBack:undefined} expanding={expandingId===selectedEntity.id} onExpand={selectedEntity.id!==center&&(expandedIds.has(selectedEntity.id)||expandableIds.has(selectedEntity.id))?()=>expandNode(selectedEntity):undefined} isExpanded={expandedIds.has(selectedEntity.id)} totalNeighbors={selectedBranch?.truncated?selectedBranch.total_nodes-1:undefined} onFocus={()=>focusNode(selectedEntity.id)}/>}
    </aside>}
   </div>
  </div>;

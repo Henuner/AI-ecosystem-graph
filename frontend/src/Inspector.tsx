@@ -6,7 +6,7 @@ import {date,number,roleLabels,roleName} from './types';
 import type {Entity,EvidenceData,GraphData,Relation} from './types';
 import {Empty,ErrorState,KindBadge,KindIcon,Loading,ReviewBadge,taskName} from './ui';
 
-export function NodeInspector({entity,graph,onClose,onNode,onEvidence,onFocus,onExpand,isExpanded,expanding,onBack,backLabel}:{expanding?:boolean;onBack?:()=>void;backLabel?:string;entity:Entity;graph:GraphData;onClose:()=>void;onNode:(e:Entity)=>void;onEvidence:(id:string)=>void;onFocus:()=>void;onExpand?:()=>void;isExpanded?:boolean}){
+export function NodeInspector({entity,graph,onClose,onNode,onEvidence,onFocus,onExpand,isExpanded,expanding,onBack,backLabel,totalNeighbors}:{totalNeighbors?:number;expanding?:boolean;onBack?:()=>void;backLabel?:string;entity:Entity;graph:GraphData;onClose:()=>void;onNode:(e:Entity)=>void;onEvidence:(id:string)=>void;onFocus:()=>void;onExpand?:()=>void;isExpanded?:boolean}){
  const [term,setTerm]=useState('');
  const incident=graph.edges.filter(r=>r.source_id===entity.id||r.target_id===entity.id);
  const lookup=new Map(graph.nodes.map(e=>[e.id,e]));
@@ -29,14 +29,14 @@ export function NodeInspector({entity,graph,onClose,onNode,onEvidence,onFocus,on
     <small id="repo-impact-hint">若仓库不可用，全图中 {entity.support_count} 项资源会受何影响？</small></span>
    <ChevronRight size={16} aria-hidden="true"/>
   </Link>}
- <div className="panel-section-title">关联资源<span>当前视图 {grouped.size} 个 · {incident.length} 条关系</span></div>
+ <div className="panel-section-title">关联资源<span>当前视图 {grouped.size}{totalNeighbors&&totalNeighbors>grouped.size?' / '+totalNeighbors:''} 个 · {incident.length} 条关系</span></div>
  {grouped.size>8&&<div className="inline-search compact"><Search size={14}/><input type="search" value={term} onChange={e=>setTerm(e.target.value)} placeholder="筛选关联资源" aria-label="筛选关联资源"/></div>}
  {term&&![...grouped.keys()].some(id=>lookup.get(id)!.external_id.toLowerCase().includes(term.toLowerCase()))&&<p className="no-hits">没有匹配的关联资源</p>}
  {grouped.size?[...grouped].filter(([id])=>lookup.get(id)!.external_id.toLowerCase().includes(term.toLowerCase())).sort((a,b)=>Number(a[1].every(r=>r.role==='reference'))-Number(b[1].every(r=>r.role==='reference'))).map(([key,relations])=>{const neighbor=lookup.get(key)!;return <div className="neighbor-row" key={key}><button className="neighbor-name" onClick={()=>onNode(neighbor)}><span className={`mini-kind ${neighbor.kind}`}><KindIcon kind={neighbor.kind} size={15}/></span><strong>{neighbor.external_id}</strong><ChevronRight size={14}/></button><div className="neighbor-meta"><span>{[...new Set(relations.map(r=>roleName(r)+(r.review_status==='pending'?'（待复核）':'')))].join(' · ')}</span><button onClick={()=>onEvidence(relations[0].id)} aria-label={`查看与 ${neighbor.external_id} 的关联证据`}>查看证据<ArrowRight size={12}/></button></div></div>;}):<Empty text="当前视图中没有关联" hint="可以调整筛选条件或查看完整资源详情。"/>}
  <a className="source-link" href={entity.url} target="_blank" rel="noreferrer">打开原始资源<ExternalLink size={13}/></a></div></>;
 }
 
-export function EvidencePanel({id,onClose,relations,onRoleChange,header}:{header?:React.ReactNode;id:string;onClose:()=>void;relations?:Relation[];onRoleChange?:(id:string)=>void}){
+export function EvidencePanel({id,onClose,onBack,backLabel,relations,onRoleChange,header}:{onBack?:()=>void;backLabel?:string;header?:React.ReactNode;id:string;onClose:()=>void;relations?:Relation[];onRoleChange?:(id:string)=>void}){
  const prefix=useId();
  const [activeId,setActiveId]=useState(id);
  useEffect(()=>setActiveId(id),[id]);
@@ -57,7 +57,7 @@ export function EvidencePanel({id,onClose,relations,onRoleChange,header}:{header
   const score=(e:typeof a)=>/git clone|from .+ import|pip install/.test(e.excerpt)?10:0;
   return score(b)-score(a)||a.line_start-b.line_start;
  }),[evidence.data]);
- return <>{header??<div className="inspector-heading"><span>{onRoleChange&&<button className="icon-button" title="返回中心资源" onClick={onClose}><ArrowLeft size={16}/></button>}关联详情</span><button className="icon-button" aria-label="关闭证据" onClick={onClose}><X size={17}/></button></div>}
+ return <>{header??<div className="inspector-heading"><span>{onBack&&<button className="icon-button" title={backLabel} onClick={onBack}><ArrowLeft size={16}/></button>}关联详情</span><button className="icon-button" aria-label="关闭证据" onClick={onClose}><X size={17}/></button></div>}
  {evidence.loading?<Loading/>:evidence.error?<ErrorState message={evidence.error} retry={evidence.retry}/>:evidence.data&&<div className="evidence-content">
   <div className="relation-overview"><div className="relation-route"><span className={`mini-kind ${evidence.data.source.kind}`}><KindIcon kind={evidence.data.source.kind}/></span><Link to={`/entities/${evidence.data.source.id}`} title={evidence.data.source.external_id}>{evidence.data.source.name}</Link><ArrowRight size={16}/><span className={`mini-kind ${evidence.data.target.kind}`}><KindIcon kind={evidence.data.target.kind}/></span><Link to={`/entities/${evidence.data.target.id}`} title={evidence.data.target.external_id}>{evidence.data.target.name}</Link></div>
   <div className="relation-tabs" role="tablist" aria-label="关联角色">{pair.map((r,index)=><button id={`${prefix}-relation-tab-${r.id}`} key={r.id} role="tab" aria-selected={effectiveId===r.id} aria-controls={`${prefix}-relation-evidence-body`} tabIndex={effectiveId===r.id?0:-1} className={effectiveId===r.id?'active':''} onClick={()=>changeRole(r.id)} onKeyDown={event=>{if(event.key==='ArrowRight'||event.key==='ArrowLeft'){event.preventDefault();const next=pair[(index+(event.key==='ArrowRight'?1:pair.length-1))%pair.length];keyboardTarget.current=next.id;changeRole(next.id);}}}>{roleName(r)}{pair.length>1&&r.is_primary===true&&<span className="role-rank primary">主</span>}{pair.length>1&&r.is_primary===false&&<span className="role-rank secondary">次</span>}</button>)}</div>

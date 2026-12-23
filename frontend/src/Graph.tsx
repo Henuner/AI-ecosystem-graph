@@ -19,6 +19,7 @@ interface Props {
  selectedId?:string;
  selectedEdgeId?:string;
  expandedIds?:Set<string>;
+ expandableIds?:Set<string>;
  onNode:(entity:Entity)=>void;
  onEdge:(id:string)=>void;
  onExpand?:(entity:Entity)=>void;
@@ -123,7 +124,7 @@ function graphStyle(compact:boolean,small:boolean,shortView:boolean,global:boole
    ];
 }
 
-export const NetworkGraph=forwardRef<GraphHandle,Props>(function NetworkGraph({data,baseData=data,overview,highlightShared,selectedId,selectedEdgeId,expandedIds,onNode,onEdge,onExpand,onClear,onZoom,compact=false},ref){
+export const NetworkGraph=forwardRef<GraphHandle,Props>(function NetworkGraph({data,baseData=data,overview,highlightShared,selectedId,selectedEdgeId,expandedIds,expandableIds,onNode,onEdge,onExpand,onClear,onZoom,compact=false},ref){
  const host=useRef<HTMLDivElement>(null);
  const cy=useRef<Core|null>(null);
  const theme=useTheme();
@@ -493,7 +494,7 @@ export const NetworkGraph=forwardRef<GraphHandle,Props>(function NetworkGraph({d
   {hoverTip&&(()=>{
    const e=hoverTip.entity;
    const isCenter=e.id===data.center_id;
-   const canExpand=!compact&&!isCenter&&!expandedIds?.has(e.id)&&(e.neighbor_count||0)>1;
+   const canExpand=!compact&&!isCenter&&!expandedIds?.has(e.id)&&expandableIds?.has(e.id);
    const hint=compact?'':isCenter?' · 当前中心节点':expandedIds?.has(e.id)?' · 双击收起此分支':canExpand?' · 双击展开关联':' · 暂无更多关联';
    return <div className="graph-tooltip" style={{left:Math.max(16,hoverTip.x),top:Math.max(16,hoverTip.y-22)}}>
     <span className={`tip-kind ${e.kind}`}>{kindLabels[e.kind]}</span>

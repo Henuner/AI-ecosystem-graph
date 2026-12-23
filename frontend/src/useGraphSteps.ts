@@ -76,7 +76,7 @@ export function useGraphSteps(ref:RefObject<GraphHandle|null>,branchUrl:(id:stri
   return()=>controller.abort();
  },[expanded,entries,version]);
 
- const replace=(next:Change)=>setParams(next,{replace:true,state:location.state});
+ const replace=(next:Change,evidenceFrom?:string)=>setParams(next,{replace:true,state:{...location.state,evidenceFrom}});
  const push=(next:Search,label:string,branches:Branches=empty,added?:string)=>{
   const view=ref.current?.capture();
   if(view){
@@ -99,6 +99,6 @@ export function useGraphSteps(ref:RefObject<GraphHandle|null>,branchUrl:(id:stri
    cameras.current.delete(location.key);
   }
  };
- return {step,expanded:expanded??empty,restoring:!expanded,restoreError,
+ return {step,evidenceFrom:location.state?.evidenceFrom as string|undefined,expanded:expanded??empty,restoring:!expanded,restoreError,
   retry:()=>refresh(n=>n+1),push,replace,back,restoreCamera};
 }
