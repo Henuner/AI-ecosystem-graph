@@ -9,9 +9,10 @@ import {EvidencePanel,NodeInspector} from './Inspector';
 import {NetworkGraph} from './Graph';
 import type {GraphHandle} from './Graph';
 import {ResourceSearch} from './ResourceSearch';
+import ResourceFilters from './ResourceFilters';
 import {kindLabels,roleLabels} from './types';
 import type {Entity,GraphData,Kind,Role} from './types';
-import {Empty,ErrorState,KindIcon,Legend,Loading,SnapshotContext,TaskOptions,taskName} from './ui';
+import {Empty,ErrorState,KindIcon,Legend,Loading,SnapshotContext,taskName} from './ui';
 
 const kinds:Kind[]=['model','dataset','repository'];
 const roles=Object.keys(roleLabels) as Role[];
@@ -229,10 +230,7 @@ export default function Explorer(){
     </div>
     <div className="filter-fields">
      <div className="filter-search">
-      <div className="filter-selects">
-       <label>任务类型<select aria-label="按任务筛选" value={task} onChange={event=>update('task',event.target.value)}><TaskOptions tasks={snapshot.facets.tasks}/></select></label>
-       <label>发布者<select aria-label="按发布者筛选" value={namespace} onChange={event=>update('namespace',event.target.value)}><option value="">全部发布者</option>{snapshot.facets.namespaces.map(t=><option key={t}>{t}</option>)}</select></label>
-      </div>
+      <ResourceFilters task={task} namespace={namespace} nodes={mergedGraph?.nodes} onChange={update}/>
       <p>按任务和发布者筛选模型与数据集，保留关联仓库。</p>
      </div>
      <div className="filter-group" role="group" aria-labelledby="filter-kinds">

@@ -42,6 +42,12 @@ const taskLabels:Record<string,string>={
  'text-to-image':'文生图',
  'image-to-image':'图生图',
  'image-to-text':'图像描述',
+ 'image-to-video':'图生视频',
+ 'video-classification':'视频分类',
+ 'document-question-answering':'文档问答',
+ 'audio-text-to-text':'音频文本理解',
+ 'visual-document-retrieval':'视觉文档检索',
+ 'any-to-any':'多模态转换',
  'image-segmentation':'图像分割',
  'image-feature-extraction':'图像特征提取',
  'mask-generation':'掩码生成',
@@ -61,14 +67,14 @@ const taskLabels:Record<string,string>={
 
 const taskGroups:{label:string;keys:string[]}[]=[
  {label:'文本与语言',keys:['text-generation','text-classification','question-answering','feature-extraction','sentence-similarity','text-ranking','text-retrieval','zero-shot-classification','summarization','translation','token-classification','multiple-choice','table-question-answering']},
- {label:'视觉与图像',keys:['image-classification','object-detection','text-to-image','image-to-image','image-to-text','image-segmentation','image-feature-extraction','mask-generation']},
- {label:'语音与音频',keys:['automatic-speech-recognition','text-to-speech','audio-classification','audio-to-audio']},
- {label:'多模态与其它',keys:['image-text-to-text','visual-question-answering','text-to-video','text-to-3d','tabular-classification','time-series-forecasting','reinforcement-learning','code']},
+ {label:'视觉与图像',keys:['image-classification','object-detection','text-to-image','image-to-image','image-to-text','image-segmentation','image-feature-extraction','mask-generation','image-to-video','video-classification']},
+ {label:'语音与音频',keys:['automatic-speech-recognition','text-to-speech','audio-classification','audio-to-audio','audio-text-to-text']},
+ {label:'多模态与其它',keys:['image-text-to-text','visual-question-answering','document-question-answering','visual-document-retrieval','any-to-any','text-to-video','text-to-3d','tabular-classification','time-series-forecasting','reinforcement-learning','code']},
 ];
 
 export const taskName=(value:string)=>taskLabels[value]||value||'未标注';
 
-export function TaskOptions({tasks}:{tasks:string[]}){
+export function groupTasks(tasks:string[]){
  const available=new Set(tasks);
  const placed=new Set<string>();
  const groups=taskGroups
@@ -80,8 +86,5 @@ export function TaskOptions({tasks}:{tasks:string[]}){
   .filter(g=>g.items.length>0);
  const extras=tasks.filter(t=>t&&!placed.has(t));
  if(extras.length)groups.push({label:'其它任务',items:extras});
- return <>
-  <option value="">全部任务</option>
-  {groups.map(g=><optgroup key={g.label} label={g.label}>{g.items.map(t=><option key={t} value={t}>{taskName(t)}</option>)}</optgroup>)}
- </>;
+ return groups;
 }
