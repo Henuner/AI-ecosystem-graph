@@ -1,1 +1,11 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/><meta name="theme-color" content="#f4f7fb"/><link rel="icon" href="/atlas.svg" type="image/svg+xml"/><title>AI 生态图谱 · 开源关系研究台</title><meta name="description" content="探索 Hugging Face 模型、数据集与 GitHub 代码仓库之间可追溯的关联。"/></head><body><div id="root"></div><script type="module" src="/src/main.tsx"></script></body></html>
+<!doctype html><html lang="zh-CN"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/><meta name="theme-color" content="#f3f7f6"/>
+<script>
+  // Set the saved theme before first paint, even on a deep link.
+  try {
+    if (localStorage.getItem('atlas-theme') === 'dark') {
+      document.documentElement.dataset.theme = 'dark';
+      document.querySelector('meta[name="theme-color"]').content = '#0d101a';
+    }
+  } catch {}
+</script>
+<link rel="icon" href="/atlas.svg" type="image/svg+xml"/><title>AI 生态图谱 · 开源关系研究台</title><meta name="description" content="探索 Hugging Face 模型、数据集与 GitHub 代码仓库之间可追溯的关联。"/></head><body><div id="root"></div><script type="module" src="/src/main.tsx"></script></body></html>

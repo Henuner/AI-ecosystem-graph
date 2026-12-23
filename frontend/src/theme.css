@@ -55,6 +55,9 @@ select,button{font-family:inherit}
 .header-summary{gap:10px;flex-shrink:0}
 .header-summary .local-indicator{margin-right:8px}
 .header-summary .local-indicator>span{color:var(--body)}
+.theme-toggle{display:inline-flex;flex-shrink:0;align-items:center;justify-content:center;gap:8px;height:35px;padding:0 12px;border-radius:10px;background:var(--subtle);border:1px solid var(--line);font-size:12.5px;font-weight:600;color:var(--body)}
+.theme-toggle:hover{background:var(--tint);color:var(--accent);border-color:var(--accent-border)}
+.theme-toggle svg{color:var(--accent)}
 .header-summary .icon-button{border-radius:10px}
 .page{max-width:1650px;padding-inline:var(--gutter)}
 .page-heading,.lab-head{position:relative;isolation:isolate}
@@ -66,6 +69,7 @@ select,button{font-family:inherit}
 .page-heading .button,.lab-head>.button{min-height:40px;padding-inline:16px}
 .workspace{background-color:var(--page)}
 :root[data-theme=dark] .workspace{background-image:radial-gradient(ellipse 55% 460px at 78% -140px,#3e387935,transparent)}
+:root[data-theme=dark] .theme-toggle svg{color:var(--dataset)}
 :root[data-theme=dark]{--canvas-glow:#252341}
 :root[data-theme=dark] .canvas-workspace{--line:#333b55}
 :root[data-theme=dark] .canvas-status{border-color:var(--line)}
@@ -82,6 +86,7 @@ select,button{font-family:inherit}
  .main-nav>a{padding-inline:9px;font-size:13px;gap:6px}
 }
 @media(max-width:960px){
+ .theme-toggle{width:35px;padding:0}.theme-toggle span{display:none}
  .main-nav>a{padding-inline:7px}.header-summary{gap:6px}.brand{gap:7px}
  .app-header{padding-inline:15px;gap:10px}
 }
@@ -138,3 +143,22 @@ select,button{font-family:inherit}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:0s!important;animation-duration:.01ms!important}}
 
 .signal-wave{position:absolute;pointer-events:none;color:var(--accent);z-index:-1;mask-image:linear-gradient(90deg,transparent,#000 35%,#000 64%,transparent)}
+
+/* Capture only the workspace so the sticky theme button remains clickable. */
+@keyframes theme-fade{from{opacity:0}to{opacity:1}}
+:root.theme-transition{view-transition-name:none}
+:root.theme-transition .workspace{view-transition-name:workspace}
+::view-transition{pointer-events:none;clip-path:inset(var(--top) 0 0)}
+::view-transition-group(workspace),::view-transition-old(workspace){animation:none}
+::view-transition-old(workspace),::view-transition-new(workspace){mix-blend-mode:normal}
+::view-transition-new(workspace){animation:theme-fade .32s cubic-bezier(.4,0,.2,1) both}
+:root.theme-transition .workspace *{transition:none!important}
+@media(prefers-reduced-motion:no-preference){
+ :root.theme-transition,:root.theme-transition body,
+ :root.theme-transition .app-header,:root.theme-transition .app-header *,
+ :root.theme-fallback,:root.theme-fallback *{
+  transition-property:background-color,color,border-color,box-shadow,fill,stroke;
+  transition-duration:.32s;
+  transition-timing-function:cubic-bezier(.4,0,.2,1);
+ }
+}

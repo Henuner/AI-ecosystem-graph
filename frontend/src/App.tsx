@@ -2,9 +2,10 @@ import {roleName} from './types';
 import {lazy,Suspense,useContext,useEffect,useRef,useState} from 'react';
 import type {FormEvent} from 'react';
 import {Link,NavLink,Route,Routes,useLocation,useNavigate,useParams,useSearchParams} from 'react-router-dom';
-import {Network,Layers,BarChart3,Search,ArrowUpRight,ExternalLink,ChevronLeft,ChevronRight,Star,ArrowLeft,ShieldCheck,Info,FlaskConical,Orbit,Columns2,PanelTop,Keyboard,X} from 'lucide-react';
+import {Network,Waypoints,Boxes,ChartNoAxesCombined,Search,ArrowUpRight,ExternalLink,ChevronLeft,ChevronRight,Star,ArrowLeft,ShieldCheck,Info,FlaskConical,Moon,Sun,Columns2,PanelTop,Keyboard,X} from 'lucide-react';
 import {useApi,query,useDebounced} from './api';
 
+import {useTheme,toggleTheme} from './theme';
 import {NetworkGraph} from './Graph';
 import Explorer from './Explorer';
 const Research=lazy(()=>import('./Research'));
@@ -19,6 +20,8 @@ const kinds:Kind[]=['model','dataset','repository'];
 const roles=Object.keys(roleLabels) as Role[];
 
 export default function App(){
+ const dark=useTheme()==='dark';
+ const switchLabel=dark?'切换到浅色模式（松石白）':'切换到深色模式（靛夜蓝）';
  const snapshot=useApi<SnapshotData>('/api/snapshot');
  const location=useLocation();
  const navigate=useNavigate();
@@ -53,16 +56,19 @@ export default function App(){
  },[]);
  return <SnapshotContext.Provider value={snapshot.data}><div className="app-shell">
   <header className="app-header">
-   <Link className="brand" to="/" aria-label="AI 生态图谱首页"><span className="brand-icon"><Orbit size={24} strokeWidth={1.8}/></span><strong>AI 生态图谱</strong></Link>
+   <Link className="brand" to="/" aria-label="AI 生态图谱首页"><span className="brand-icon"><svg aria-hidden="true" width="34" height="34" viewBox="0 0 36 36" fill="none" stroke="currentColor" strokeLinejoin="round" strokeLinecap="round"><path d="m18 3 14 8v14l-14 8-14-8V11L18 3ZM4 11l14 8 14-8M18 19v14" strokeWidth="2.6"/><path d="m11 7 14 8v8M25 7l-14 8v8" strokeWidth="2"/><circle cx="18" cy="19" r="3" fill="currentColor"/></svg></span><strong>AI 生态图谱</strong></Link>
    <nav className="main-nav" aria-label="主导航">
-    <NavLink to={remembered('/')} end><Network size={17}/>图谱探索</NavLink>
-    <NavLink to={remembered('/resources')} className={({isActive})=>isActive||location.pathname.startsWith('/entities/')?'active':undefined}><Layers size={17}/>资源目录</NavLink>
+    <NavLink to={remembered('/')} end><Waypoints size={17}/>图谱探索</NavLink>
+    <NavLink to={remembered('/resources')} className={({isActive})=>isActive||location.pathname.startsWith('/entities/')?'active':undefined}><Boxes size={17}/>资源目录</NavLink>
     <NavLink to={remembered('/compare')}><Columns2 size={17}/>资源对比</NavLink>
-    <NavLink to={remembered('/analysis')}><BarChart3 size={17}/>生态分析</NavLink>
+    <NavLink to={remembered('/analysis')}><ChartNoAxesCombined size={17}/>生态分析</NavLink>
     <NavLink to={remembered('/research')}><FlaskConical size={17}/>研究实验</NavLink>
    </nav>
    <div className="header-summary">
-    {snapshot.data&&<span className="local-indicator"><i className="status-dot"/>本地快照 <time>{date(snapshot.data.run?.collected_at)}</time></span>}
+    {snapshot.data&&<span className="local-indicator"><i className="status-dot"/><span>本地快照</span><time>{date(snapshot.data.run?.collected_at)}</time></span>}
+    <button type="button" className="theme-toggle" aria-label={switchLabel} title={switchLabel} onClick={toggleTheme}>
+     {dark?<Sun size={16}/>:<Moon size={16}/>}<span>{dark?'浅色模式':'深色模式'}</span>
+    </button>
     <button title="使用指南与快捷键 (?)" aria-label="使用指南与快捷键" className="icon-button" onClick={()=>guide.current?.showModal()}><Keyboard size={19}/></button>
    </div>
   </header>
@@ -75,7 +81,7 @@ export default function App(){
      <Route path="/research" element={<Research/>}/>
      <Route path="/compare" element={<Compare/>}/>
      <Route path="/analysis" element={<AnalysisPage/>}/>
-     <Route path="*" element={<Empty text="页面不存在" hint="请从顶部导航返回图谱或资源目录。"/>}/>
+     <Route path="*" element={<Empty text="页面不存在" hint="请从主导航返回图谱或资源目录。"/>}/>
     </Routes>
    </Suspense>}
   </main>
