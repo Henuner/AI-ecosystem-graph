@@ -73,9 +73,14 @@ kbd {background:var(--subtle);border:1px solid var(--line);border-radius:6px;pad
 .explorer-workspace.with-inspector {grid-template-columns:minmax(0,1fr) clamp(340px,26.4vw,418px)}
 .graph-card {height:var(--height)}
 .graph-toolbar {padding:10px 18px;min-height:60px}
-.graph-view-title {flex:1}
+.graph-view-title {flex:1;flex-wrap:nowrap;min-height:34px}
 .graph-view-title h2 {gap:8px;white-space:nowrap;min-width:0;font-size:16px}
-.graph-view-title h2 svg {color:var(--accent)}
+.graph-view-title h2 svg {color:var(--accent);flex:none}
+.graph-subject {display:flex;flex-direction:column;gap:2px;min-width:0;line-height:18px}
+.graph-subject small {font-size:11px;line-height:13px;font-weight:500;color:var(--muted);overflow:hidden;text-overflow:ellipsis}
+.graph-pair {display:flex;gap:6px;align-items:center}
+.graph-pair>span:last-child {flex-shrink:0;max-width:46%}
+.graph-view-title .count-pill {flex:none;white-space:nowrap}
 .graph-view-title h2 span {text-overflow:ellipsis;overflow:hidden}
 .count-pill {padding:4px 9px;border-radius:6px;font-weight:500;font-size:12px;color:var(--muted);background:var(--inset);white-space:nowrap}
 .graph-view-actions {gap:8px}

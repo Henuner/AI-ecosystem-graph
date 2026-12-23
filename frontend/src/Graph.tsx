@@ -108,6 +108,7 @@ function graphStyle(compact:boolean,small:boolean,shortView:boolean,global:boole
     ...overviewStyles,
     {selector:'node[isExpanded=1]',style:{'underlay-color':p.repository,'underlay-padding':8,'underlay-opacity':.32,'border-width':3.5}},
     {selector:'node.active,node.hovered',style:{label:'data(label)','underlay-padding':11,'underlay-opacity':0.24,'border-width':3.4,color:p.ink,'z-index':22}},
+    {selector:'node.active',style:{'border-color':p.ink,'border-width':3.5,'underlay-opacity':.32,'text-events':'yes','text-border-width':1,'text-border-color':p.ink,'text-border-opacity':.6,'z-index':35}},
     {selector:'edge.active,edge.lit',style:{width:2.1,opacity:.88,'z-index':3}},
     {selector:'edge[reference=1].active',style:{width:1.45,opacity:.8,'line-dash-pattern':[6,5]}},
     {selector:'edge[reference=0][pending=0]',style:{label:small&&!shortView?'data(label)':'',
@@ -117,6 +118,7 @@ function graphStyle(compact:boolean,small:boolean,shortView:boolean,global:boole
     {selector:'edge[branch=1]',style:{label:'','curve-style':'straight'}},
     {selector:'edge.selected-edge,edge.hovered',style:{label:'data(label)',width:2.8,opacity:1,'font-size':compact?10.5:11.5,'font-weight':600,'font-family':'Segoe UI, Noto Sans SC, Microsoft YaHei, sans-serif',color:p.ink,'text-background-color':p.surface,'text-background-opacity':1,'text-background-padding':'5px','text-background-shape':'roundrectangle','text-border-color':p.model,'text-border-width':1.2,'text-border-opacity':1,'text-margin-y':-6,'z-index':30}},
     {selector:'.dim',style:{opacity:global?.22:.45}},
+    {selector:'node.dim',style:{'underlay-opacity':.035}},
     {selector:'node.hovered,edge.hovered',style:{opacity:1}},
    ];
 }
