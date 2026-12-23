@@ -53,6 +53,21 @@ def test_snapshot_and_search(prototype):
     assert client.get('/api/entities', params={'q': 'no-such-resource'}).json()['total'] == 0
 
 
+def test_filter_options_match_catalog(prototype):
+    client, factory = prototype
+    facets = client.get('/api/snapshot').json()['facets']
+    options = facets['namespaces_by_task']
+    with factory() as session:
+        entities = session.scalars(select(Entity)).all()
+        assert facets['tasks'] == sorted({e.task for e in entities if e.task})
+        assert facets['namespaces'] == sorted({e.namespace for e in entities if e.namespace})
+        for kind, by_task in options.items():
+            rows = [e for e in entities if e.kind == kind]
+            assert set(by_task) == {e.task or '' for e in rows}
+            for task, publishers in by_task.items():
+                assert publishers == sorted({e.namespace for e in rows if (e.task or '') == task and e.namespace})
+
+
 def test_bidirectional_relationships_and_role_filter(prototype):
     client, _ = prototype
     forward = client.get('/api/entities/model-bge-m3/relations', params={'role': 'training_tool'}).json()['items']

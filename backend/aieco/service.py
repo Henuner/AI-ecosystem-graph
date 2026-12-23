@@ -159,13 +159,22 @@ def snapshot_summary(session: Session):
     run = session.scalar(select(CollectionRun))
     counts = Counter(session.scalars(select(Entity.kind)))
     statuses = Counter(session.scalars(select(Relation.review_status)))
-    tasks = session.scalars(select(Entity.task).distinct())
-    namespaces = session.scalars(select(Entity.namespace).distinct())
+    # Include untagged resources under '' so their publishers are still searchable.
+    by_kind = {kind: {} for kind in sorted(ALL_KINDS)}
+    tasks, namespaces = set(), set()
+    rows = select(Entity.kind, Entity.task, Entity.namespace).distinct().order_by(Entity.namespace)
+    for kind, task, namespace in session.execute(rows):
+        publishers = by_kind[kind].setdefault(task or '', [])
+        if task:
+            tasks.add(task)
+        if namespace:
+            namespaces.add(namespace)
+            publishers.append(namespace)
     return {'run': run.payload if run else None, 'snapshot_id': run.id if run else None,
             'counts': {'model': counts['model'], 'dataset': counts['dataset'], 'repository': counts['repository'],
                        'relations': sum(statuses.values()), 'reviewed': statuses['reviewed'], 'pending': statuses['pending']},
-            'facets': {'tasks': sorted(t for t in tasks if t),
-                       'namespaces': sorted(n for n in namespaces if n)}}
+            'facets': {'tasks': sorted(tasks), 'namespaces': sorted(namespaces),
+                       'namespaces_by_task': by_kind}}
 
 
 def filtered_entities(session: Session, q='', kinds=None, task='', namespace='', sort='name', page=1, page_size=20):
