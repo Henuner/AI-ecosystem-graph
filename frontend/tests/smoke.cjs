@@ -21,6 +21,42 @@ const server=spawn(path.join(root,'.venv','Scripts','python.exe'),['-m','uvicorn
   p.on('response',r=>{if(r.status()>=400)errors.push(r.url()+r.status())});
   const shot=async(name)=>{await p.waitForTimeout(900);await p.screenshot({path:path.join(root,'data/cache/browser-test',name+'.png')});assert(await p.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),name+' overflow');console.log(name,'ok');};
   if(!process.argv.includes('--course-only')&&!process.argv.includes('--impact-only')){
+   const themeToggle=p.locator('.theme-toggle');
+   const layout=()=>p.locator('.app-header,.main-nav,.theme-toggle,.kpi-card,.scatter-panel,.rank-panel,.graph-card,.inspector-card').evaluateAll(nodes=>
+    nodes.map(el=>{const {x,y,width,height}=el.getBoundingClientRect();return [el.className,x,y,width,height]}));
+   const switchTheme=async target=>{
+    const before=await layout();
+    // Locator.click() auto-scrolls even a sticky header. Click its visible center.
+    const box=await themeToggle.boundingBox();
+    assert(box&&box.y>=0&&box.y+box.height<=p.viewportSize().height);
+    await p.mouse.click(box.x+box.width/2,box.y+box.height/2);
+    await p.waitForFunction(mode=>getComputedStyle(document.documentElement).colorScheme===mode,target);
+    await p.waitForFunction(()=>!document.documentElement.matches('.theme-transition,.theme-fallback'));
+    assert.equal(await p.evaluate(()=>localStorage.getItem('atlas-theme')),target);
+    assert.match(await themeToggle.getAttribute('aria-label'),target==='dark'?/浅色模式/:/深色模式/);
+    assert.deepEqual(await layout(),before,'Changing the theme must not move the controls or content');
+   };
+   await p.goto(url+'/analysis');
+   await p.locator('.analysis-table td').first().waitFor();
+   assert.equal(await p.evaluate(()=>getComputedStyle(document.documentElement).colorScheme),'light');
+   await p.getByLabel('筛选代码仓库').fill('vllm');
+   await switchTheme('dark');
+   assert.equal(await p.getByLabel('筛选代码仓库').inputValue(),'vllm');
+   // Two presses during a fade must leave the original palette active.
+   const toggleBox=await themeToggle.boundingBox();
+   await p.mouse.dblclick(toggleBox.x+toggleBox.width/2,toggleBox.y+toggleBox.height/2,{delay:60});
+   await p.waitForFunction(()=>!document.documentElement.matches('.theme-transition,.theme-fallback'));
+   assert.equal(await p.evaluate(()=>getComputedStyle(document.documentElement).colorScheme),'dark');
+   await p.locator('.scale-toggle input').click();
+   await shot('analysis-night');
+   await p.reload();
+   await p.locator('.scatter-panel canvas').waitFor();
+   assert.equal(await p.evaluate(()=>getComputedStyle(document.documentElement).colorScheme),'dark');
+   assert.ok(await p.locator('.scale-toggle input').isChecked());
+   await p.setViewportSize({width:390,height:844});await shot('analysis-night-mobile');
+   await switchTheme('light');
+   await switchTheme('dark');
+   await p.setViewportSize({width:1440,height:920});
    await p.goto(url+'/?center=model-bge-m3');
    const selectNeighbor=async name=>p.locator('.neighbor-name').filter({hasText:name}).first().click();
    const waitForView=async (center,count)=>{
@@ -36,7 +72,11 @@ const server=spawn(path.join(root,'.venv','Scripts','python.exe'),['-m','uvicorn
    await waitForView('BAAI/bge-m3',18);
    await p.getByLabel('放大图谱').click();
    const zoom=await p.locator('.zoom-level').innerText();
+   await shot('graph-night');
+   await switchTheme('light');
    await shot('graph-expanded');
+   await waitForView('BAAI/bge-m3',18);
+   assert.equal(await p.locator('.zoom-level').innerText(),zoom);
    await focus();
    await waitForView('FlagEmbedding',11);
    await shot('graph-recenter');
