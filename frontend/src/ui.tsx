@@ -14,6 +14,12 @@ export function ReviewBadge({status,method}:{status:string;method?:string}){retu
 export function Empty({text='当前筛选条件下没有结果',hint='试试调整搜索词或筛选条件。'}:{text?:string;hint?:string}){return <div className="empty"><Layers size={28}/><strong>{text}</strong><span>{hint}</span></div>;}
 export function Loading(){return <div className="loading"><span className="spinner"/>正在读取本地快照</div>;}
 export function ErrorState({message,retry}:{message:string;retry:()=>void}){return <div className="error-state"><Info size={24}/><strong>暂时无法读取数据</strong><p>{message}</p><button className="button" onClick={retry}><RefreshCw size={15}/>重新加载</button></div>;}
+export function SignalWave(){
+ return <svg className="signal-wave" viewBox="0 0 340 150" preserveAspectRatio="none" fill="none" stroke="currentColor" aria-hidden="true">
+  {Array.from({length:22},(_,i)=><path key={i} d={`M-10 ${94+i*2} C72 ${154+i*3} 123 ${-92+i*8} 212 ${27+i*4} S318 ${115+i*2} 365 ${32+i*3}`}/>)}
+ </svg>;
+}
+
 export function PageHeading({title,subtitle,action}:{eyebrow?:string;title:string;subtitle:string;action?:ReactNode}){return <div className="page-heading"><div><h1>{title}</h1><p>{subtitle}</p></div>{action}</div>;}
 export function Legend(){return <div className="legend">{(['model','dataset','repository'] as Kind[]).map(k=><span key={k}><i className={`legend-shape ${k}`}/>{kindLabels[k]}</span>)}<span><i className="legend-line dashed"/>一般参考</span></div>;}
 
