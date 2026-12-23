@@ -105,7 +105,9 @@ kbd {background:var(--subtle);border:1px solid var(--line);border-radius:6px;pad
 .zoom-controls .zoom-level {width:52px;font-size:12px;font-weight:600}
 .canvas-status {min-height:42px;font-size:12px;padding:10px 18px}
 .canvas-status>span {gap:6px}
-.graph-tooltip {max-width:min(300px,96%);max-height:120px;overflow:auto}
+.graph-tooltip.name-only {max-width:min(180px,calc(100% - 16px));padding:5px 9px}
+.graph-tooltip.name-only :is(.tip-kind,small) {display:none}
+.graph-tooltip.name-only strong {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .empty-canvas {margin:auto;text-align:center}
 .empty-canvas .empty {min-height:145px}
 .inspector-card {min-width:0;max-height:var(--height);height:var(--height);scrollbar-color:var(--line) transparent;overscroll-behavior:contain;scroll-padding-top:60px}

@@ -28,7 +28,39 @@ interface Props {
  onZoom?:(percentage:number)=>void;
 }
 interface LinkGroup {id:string;source:string;target:string;relations:Relation[];label:string;primaryRole:Role;reference:number}
-interface HoverTip {entity:Entity;x:number;y:number}
+
+// Measure after Cytoscape applies the hover style, before the browser paints.
+// The rendered bounds include the node's halo and the label underneath it.
+function placeTooltip(c:Core,id:string,tip:HTMLDivElement){
+ const node=c.getElementById(id);
+ if(!node.length)return;
+ const box=node.renderedBoundingBox({includeLabels:true,includeUnderlays:true,includeOverlays:false});
+ const anchor=node.renderedPosition();
+ const pad=8,gap=12;
+ const right=c.width()-pad,bottom=c.height()-pad;
+ const fit=()=>{
+  const {width,height}=tip.getBoundingClientRect();
+  if(width>right-pad||height>bottom-pad)return;
+  const left=Math.max(pad,Math.min(anchor.x-width/2,right-width));
+  if(box.y1-gap-height>=pad)return {left,top:box.y1-gap-height};
+  if(box.y2+gap+height<=bottom)return {left,top:box.y2+gap};
+  const top=Math.max(pad,Math.min(anchor.y-height/2,bottom-height));
+  if(box.x2+gap+width<=right)return {left:box.x2+gap,top};
+  if(box.x1-gap-width>=pad)return {left:box.x1-gap-width,top};
+ };
+ tip.classList.remove('name-only');
+ let position=fit();
+ if(!position){
+  // Keep the identifier readable on very small, heavily zoomed canvases.
+  tip.classList.add('name-only');
+  position=fit();
+ }
+ tip.style.visibility=position?'visible':'hidden';
+ if(position){
+  tip.style.left=position.left+'px';
+  tip.style.top=position.top+'px';
+ }
+}
 
 const symbol=(drawing:string,stroke:string)=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(
  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="80" height="80" fill="none" stroke="${stroke}" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85">${drawing}</svg>`);
@@ -139,7 +171,11 @@ export const NetworkGraph=forwardRef<GraphHandle,Props>(function NetworkGraph({d
  const focusedEdge=useRef<string|undefined>(undefined);
  const [layoutVersion,redraw]=useState(0);
  const [overflow,setOverflow]=useState(false);
- const [hoverTip,setHoverTip]=useState<HoverTip|null>(null);
+ const tooltip=useRef<HTMLDivElement>(null);
+ const [hoverTip,setHoverTip]=useState<Entity|null>(null);
+ useLayoutEffect(()=>{
+  if(hoverTip&&tooltip.current&&cy.current)placeTooltip(cy.current,hoverTip.id,tooltip.current);
+ },[hoverTip,expandedIds,expandableIds,overview]);
 
  useImperativeHandle(ref,()=>({
   capture:()=>{
@@ -411,17 +447,22 @@ export const NetworkGraph=forwardRef<GraphHandle,Props>(function NetworkGraph({d
   });
   c.on('drag pan zoom',cancelTap);
 
-  c.on('mouseover','node',event=>{
+  // A fast exit can skip the node's mouseout. Clear on the canvas boundary
+  // and restore on re-entry even if Cytoscape remembers the same target.
+  c.on('mouseout',event=>{
+   if(event.target!==c)return;
+   c.elements('.hovered, .lit').removeClass('hovered lit');
+   container.style.cursor='grab';
+   setHoverTip(null);
+  });
+  c.on('mouseover mousemove','node',event=>{
+   if(event.target.grabbed()||(event.type==='mousemove'&&event.target.hasClass('hovered')))return;
    container.style.cursor='pointer';
    event.target.addClass('hovered');
    event.target.connectedEdges().addClass('lit');
-   const node=lookup.get(event.target.id());
-   if(node){
-    const pos=event.target.renderedPosition();
-    const margin=Math.min(158,c.width()/2);
-    setHoverTip({entity:node,x:Math.max(margin,Math.min(pos.x,c.width()-margin)),y:Math.max(144,pos.y-16)});
-   }
+   setHoverTip(lookup.get(event.target.id())??null);
   });
+  c.on('grab','node',()=>setHoverTip(null));
   c.on('mouseout','node',event=>{
    container.style.cursor='grab';
    event.target.removeClass('hovered');
@@ -437,6 +478,7 @@ export const NetworkGraph=forwardRef<GraphHandle,Props>(function NetworkGraph({d
   let width=container.clientWidth,height=container.clientHeight;
   const observer=new ResizeObserver(()=>{
    if(width===container.clientWidth&&height===container.clientHeight)return;
+   setHoverTip(null);
    cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>{
     const oldCenter={x:width/2,y:height/2};
     width=container.clientWidth;height=container.clientHeight;
@@ -492,11 +534,10 @@ export const NetworkGraph=forwardRef<GraphHandle,Props>(function NetworkGraph({d
   <div className="cy-host" ref={host}/>
   {overflow&&<button type="button" className="branch-fit" onClick={()=>fit.current()}>部分新节点在画布外 · 显示全部</button>}
   {hoverTip&&(()=>{
-   const e=hoverTip.entity;
+   const e=hoverTip;
    const isCenter=e.id===data.center_id;
-   const canExpand=!compact&&!isCenter&&!expandedIds?.has(e.id)&&expandableIds?.has(e.id);
-   const hint=compact?'':isCenter?' · 当前中心节点':expandedIds?.has(e.id)?' · 双击收起此分支':canExpand?' · 双击展开关联':' · 暂无更多关联';
-   return <div className="graph-tooltip" style={{left:Math.max(16,hoverTip.x),top:Math.max(16,hoverTip.y-22)}}>
+   const hint=compact?'':isCenter?' · 当前中心节点':expandedIds?.has(e.id)?' · 双击收起此分支':expandableIds?.has(e.id)?' · 双击展开关联':' · 暂无更多关联';
+   return <div ref={tooltip} role="tooltip" className="graph-tooltip">
     <span className={`tip-kind ${e.kind}`}>{kindLabels[e.kind]}</span>
     <strong>{e.external_id}</strong>
     <small>{e.kind==='repository'?`Stars ${number(e.metadata.stars)}`:taskName(e.task)}{overview?.shared.has(e.id)&&` · 图中关联 ${overview.owners.get(e.id)?.size} 个仓库`}{hint}</small>
