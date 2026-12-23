@@ -54,10 +54,9 @@ kbd {background:var(--subtle);border:1px solid var(--line);border-radius:6px;pad
 /* The graph, controls and side inspector share the available viewport. */
 .explorer-shell {--pad:clamp(16px,1.7vw,32px);max-width:none;padding:20px var(--pad);display:flex;flex-direction:column;gap:16px}
 .studio-tools,.view-switch,.row-actions,.graph-view-title h2,.canvas-status>span,.inspector-heading>span,.identity {display:flex;align-items:center}
-.studio-tools {gap:12px}
+.studio-tools {position:relative;gap:12px}
 .studio-tools>.button {height:44px;padding:0 18px;font-size:14px;gap:8px}
-.studio-tools>.button b {font-size:11px;font-weight:600;color:var(--on-accent);background:var(--accent);padding:2px 5px;border-radius:6px}
-.studio-tools .hero-search-wrap {width:clamp(315px,39vw,680px);margin-right:auto;min-width:0}
+.studio-tools>.hero-search-wrap {width:clamp(315px,39vw,680px);margin-right:auto;min-width:0}
 .hero-search {border:1px solid var(--line);box-shadow:0 2px 5px #142f5905;gap:10px;border-radius:11px}
 .hero-search:focus-within,.inline-search:focus-within,.path-picker:focus-within {border-color:var(--accent-border);box-shadow:0 0 0 3px var(--soft-focus)}
 .hero-search input {font-size:14px}
@@ -70,9 +69,6 @@ kbd {background:var(--subtle);border:1px solid var(--line);border-radius:6px;pad
 .view-switch button {display:flex;gap:7px;align-items:center;justify-content:center;white-space:nowrap;color:var(--body);font-size:13.5px;border-radius:8px;font-weight:550;height:34px;padding:0 14px}
 .view-switch button[aria-pressed=true] {background:var(--surface);color:var(--accent);box-shadow:0 1px 5px #112d5a16}
 .view-switch button:hover {color:var(--accent)}
-.explorer-filter-bar {margin:0;justify-content:flex-start;gap:16px 24px;border-radius:14px;padding:16px 20px}
-.hero-hubs {flex-basis:100%;border-bottom:1px solid var(--line);padding-bottom:12px}
-.filter-selects select {max-width:175px}
 .path-box {overflow:visible}
 .path-options {max-height:320px;overflow:auto}
 .explorer-workspace {align-items:stretch;gap:18px;--height:max(560px,calc(100dvh - var(--top) - 100px))}
@@ -244,7 +240,7 @@ tr:hover td {background:var(--tint)}
  .inspector-card .inspector-heading {top:var(--top)}
  .graph-view-title .count-pill {display:inline-flex}
  .studio-tools {flex-wrap:wrap}
- .studio-tools .hero-search-wrap {flex:1}
+ .studio-tools>.hero-search-wrap {flex:1}
  .table-toolbar,.table-filters {flex-wrap:wrap}
  .directory .inline-search {min-width:220px;max-width:none}
  .table-filters {flex:1;flex-wrap:nowrap}
@@ -267,7 +263,7 @@ tr:hover td {background:var(--tint)}
  .app-header .header-summary {gap:10px}
  .header-summary .local-indicator {font-size:12px}
  .app-header .header-summary button {height:30px;width:32px}
- .studio-tools .hero-search-wrap {flex-basis:100%}
+ .studio-tools>.hero-search-wrap {flex-basis:100%}
  .studio-tools>.button,.view-switch {flex:1}
  .view-switch button {flex:1}
  .page {padding:20px 15px 34px}
@@ -320,9 +316,11 @@ tr:hover td {background:var(--tint)}
  .lab-page td:first-child button {font-size:12px;text-align:left}
 }
 @media(max-width:565px){
- .view-switch {order:3;flex:1 0 100%}
+ .studio-tools {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .studio-tools>.hero-search-wrap {width:100%;grid-column:1/-1}
+ .view-switch {order:3;grid-column:1/-1}
  .studio-tools>.button {min-height:38px;height:38px;font-size:13px}
- .studio-tools .hero-search {height:42px}
+ .studio-tools>.hero-search-wrap .hero-search {height:42px}
  .view-switch {padding:2px}
  .view-switch button {height:29px;font-size:12.5px}
  .explorer-workspace {--height:clamp(430px,57dvh,540px)}
@@ -338,11 +336,6 @@ tr:hover td {background:var(--tint)}
  .graph-card .legend>span:last-child {display:none}
  .zoom-controls>button {width:32px;height:34px}
  .zoom-controls .zoom-level {display:none}
- .hero-hubs {gap:6px}
- .filter-selects {margin:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;width:100%}
- .filter-selects select {max-width:100%;padding-inline:6px}
- .explorer-filter-bar {padding:12px;gap:12px}
- .pill-toggle {padding:6px 9px;font-size:12px}
  .directory-tabs,.lab-tabs {gap:12px;justify-content:space-between}
  .directory-tabs>button {gap:4px}
  .directory-tabs>button>svg {display:none}

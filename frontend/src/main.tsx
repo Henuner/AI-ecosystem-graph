@@ -6,4 +6,5 @@ import './styles.css';
 import './atlas.css';
 import './studio.css';
 import './theme.css';
+import './filters.css';
 ReactDOM.createRoot(document.getElementById('root')!).render(<React.StrictMode><BrowserRouter><App/></BrowserRouter></React.StrictMode>);

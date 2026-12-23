@@ -28,8 +28,6 @@
 .candidate-toggle,.export-link{white-space:nowrap;cursor:pointer}
 .export-link{padding:6px;color:var(--accent);font-size:12px;border-radius:6px;font-weight:650;gap:5px}
 .export-link:hover{background:var(--tint)}
-.hero-hubs .path-toggle{background:var(--accent);color:var(--on-accent);border-color:transparent;font-weight:600;padding-inline:13px}
-.hero-hubs .path-toggle:hover,.hero-hubs .path-toggle[aria-expanded=true]{background:var(--accent-hover);color:var(--on-accent)}
 .graph-toolbar,.relations-table .section-head{flex-wrap:wrap;gap:8px;height:auto}
 .truncation a{font-weight:650;color:var(--accent)}
 @media(max-width:900px){
@@ -46,12 +44,7 @@
 }
 
 
-.hero-hubs .mobile-toggle{display:none}
 @media(max-width:740px){
- .hero-hubs .mobile-toggle{display:inline-flex}
- .explorer-shell:not(.filters-open) .explorer-filter-bar,
- .explorer-shell:not(.filters-open) .hero-hubs .hubs-label,
- .explorer-shell:not(.filters-open) .hero-hubs .hub-chip:not(.path-toggle):not(.mobile-toggle){display:none}
  .app-header .main-nav{overflow-x:auto;flex-shrink:1;scrollbar-width:none;white-space:nowrap}
  .app-header .brand{flex-shrink:0}
 }

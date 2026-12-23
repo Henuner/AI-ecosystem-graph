@@ -3,7 +3,7 @@ import {Route,Image,Download,SlidersHorizontal,Expand,Shrink,Scan,MousePointer2,
 import {useContext,useEffect,useMemo,useRef,useState} from 'react';
 import {Link,useSearchParams} from 'react-router-dom';
 import {useGraphSteps,withoutBranch} from './useGraphSteps';
-import {ArrowLeft,ArrowUpRight,Maximize2,Minus,Plus,RotateCcw,Sparkles} from 'lucide-react';
+import {ArrowLeft,ArrowUpRight,Check,ChevronDown,Maximize2,Minus,Plus,RotateCcw,Sparkles,X} from 'lucide-react';
 import {query,useApi} from './api';
 import {EvidencePanel,NodeInspector} from './Inspector';
 import {NetworkGraph} from './Graph';
@@ -11,7 +11,7 @@ import type {GraphHandle} from './Graph';
 import {ResourceSearch} from './ResourceSearch';
 import {kindLabels,roleLabels} from './types';
 import type {Entity,GraphData,Kind,Role} from './types';
-import {Empty,ErrorState,KindIcon,Legend,Loading,SnapshotContext,TaskOptions} from './ui';
+import {Empty,ErrorState,KindIcon,Legend,Loading,SnapshotContext,TaskOptions,taskName} from './ui';
 
 const kinds:Kind[]=['model','dataset','repository'];
 const roles=Object.keys(roleLabels) as Role[];
@@ -27,8 +27,29 @@ export default function Explorer(){
  const snapshot=useContext(SnapshotContext)!;
  const [params]=useSearchParams();
  const graphRef=useRef<GraphHandle>(null);
- const [filtersOpen,setFiltersOpen]=useState(false);
- const [showPath,setShowPath]=useState(false);
+ const [tool,setTool]=useState<'filters'|'path'|null>(null);
+ const filtersOpen=tool==='filters';
+ const showPath=tool==='path';
+ const filterButton=useRef<HTMLButtonElement>(null);
+ const pathButton=useRef<HTMLButtonElement>(null);
+ const filterPanel=useRef<HTMLElement>(null);
+ const closeTool=()=>{
+  setTool(null);
+  (filtersOpen?filterButton:pathButton).current?.focus({preventScroll:true});
+ };
+ useEffect(()=>{
+  if(tool!=='filters')return;
+  const dismiss=(event:Event)=>{
+   const target=event.target;
+   if(target instanceof Node&&![filterPanel,filterButton,pathButton].some(ref=>ref.current?.contains(target)))setTool(null);
+  };
+  document.addEventListener('pointerdown',dismiss,true);
+  document.addEventListener('focusin',dismiss,true);
+  return()=>{
+   document.removeEventListener('pointerdown',dismiss,true);
+   document.removeEventListener('focusin',dismiss,true);
+  };
+ },[tool]);
  const [wide,setWide]=useState(false);
  const [zoom,setZoom]=useState(100);
  const expansion=useRef<AbortController|null>(null);
@@ -86,8 +107,7 @@ export default function Explorer(){
  useEffect(()=>{
   const onKey=(event:KeyboardEvent)=>{
    if(event.key!=='Escape'||event.defaultPrevented||document.querySelector('dialog[open]'))return;
-   if(showPath){setShowPath(false);return}
-   if(filtersOpen){setFiltersOpen(false);return}
+   if(tool){closeTool();return}
    if(wide){setWide(false);return}
    if(hasInspector){
     replace(p=>{const next=new URLSearchParams(p);next.delete('relation');next.set('selected','none');return next;});
@@ -95,7 +115,7 @@ export default function Explorer(){
   };
   window.addEventListener('keydown',onKey);
   return()=>window.removeEventListener('keydown',onKey);
- },[hasInspector,replace,showPath,filtersOpen,wide]);
+ },[hasInspector,replace,tool,wide]);
 
  const collapse=(id?:string)=>{
   cancelExpansion();
@@ -179,8 +199,15 @@ export default function Explorer(){
  const reset=()=>applyFilter(center?{center,selected:center}:{view:'all'});
  const activeKinds=kind==='none'?[]:kind?kind.split(','):kinds;
  const activeRoles=role==='none'?[]:role?role.split(','):roles;
+ const canBroaden=center&&(task||namespace)&&activeKinds.some(k=>k!=='repository')&&activeRoles.length>0
+  &&!busy&&!graph.error&&mergedGraph&&!mergedGraph.nodes.some(n=>n.kind!=='repository');
+ const searchGlobal=()=>{
+  const next=new URLSearchParams(params);
+  next.delete('center');next.delete('relation');next.set('view','all');next.set('selected','none');
+  closeTool();changeView(next);
+ };
 
- return <div className={'page explorer-shell'+(filtersOpen?' filters-open':'')+(wide?' wide-graph':'')}>
+ return <div className={'page explorer-shell'+(wide?' wide-graph':'')}>
   <div className="studio-tools">
    <h1 className="screen-only">跨平台开源 AI 生态图谱</h1>
    <ResourceSearch id="explorer-search" label="搜索模型、数据集或仓库" placeholder="搜索模型、数据集或代码仓库" choose={e=>goCenter(e.id)}
@@ -189,36 +216,73 @@ export default function Explorer(){
     <button aria-pressed={!!center} onClick={()=>!center&&goCenter(selectedEntity?.id||defaultCenter)}><Focus size={16}/>局部图谱</button>
     <button aria-pressed={!center} onClick={()=>center&&changeView({view:'all',selected:'none'})}><Share2 size={16}/>全局骨架</button>
    </div>
-   <button className="button" aria-expanded={filtersOpen} onClick={()=>{setFiltersOpen(!filtersOpen);setShowPath(false)}}><SlidersHorizontal size={16}/>筛选与示例{filterCount>0&&<b>{filterCount}</b>}</button>
-   <button className="button primary" aria-expanded={showPath} onClick={()=>{setShowPath(!showPath);setFiltersOpen(false)}}><Route size={17}/>查找路径</button>
+   <button ref={filterButton} className="button filter-trigger" aria-expanded={filtersOpen} aria-controls={filtersOpen?'graph-filters':undefined}
+    onClick={()=>setTool(filtersOpen?null:'filters')}>
+    <SlidersHorizontal size={16}/>筛选与示例
+    {filterCount>0?<b>{filterCount}</b>:<ChevronDown size={15}/>}
+   </button>
+   {filtersOpen&&<section ref={filterPanel} id="graph-filters" className="explorer-tool-panel explorer-filter-bar" aria-label="图谱筛选条件">
+    <div className="filter-heading">
+     <h2><SlidersHorizontal size={16}/>图谱筛选</h2>
+     <button className="filter-reset" onClick={reset} disabled={!filterCount&&reviewed==='reviewed'}><RotateCcw size={14}/>重置</button>
+     <button className="icon-button" aria-label="关闭筛选面板" onClick={closeTool}><X size={17}/></button>
+    </div>
+    <div className="filter-fields">
+     <div className="filter-search">
+      <div className="filter-selects">
+       <label>任务类型<select aria-label="按任务筛选" value={task} onChange={event=>update('task',event.target.value)}><TaskOptions tasks={snapshot.facets.tasks}/></select></label>
+       <label>发布者<select aria-label="按发布者筛选" value={namespace} onChange={event=>update('namespace',event.target.value)}><option value="">全部发布者</option>{snapshot.facets.namespaces.map(t=><option key={t}>{t}</option>)}</select></label>
+      </div>
+      <p>按任务和发布者筛选模型与数据集，保留关联仓库。</p>
+     </div>
+     <div className="filter-group" role="group" aria-labelledby="filter-kinds">
+      <div className="filter-title">
+       <h3 id="filter-kinds">节点类型</h3><span>{activeKinds.length} / {kinds.length}</span>
+       {kind&&<button onClick={()=>update('kind','')} aria-label="全选节点类型">全选</button>}
+      </div>
+      <div className="filter-kinds">
+       {kinds.map(k=><button key={k} aria-pressed={activeKinds.includes(k)} className={`pill-toggle ${activeKinds.includes(k)?`active ${k}`:''}`} onClick={()=>toggle('kind',k,kinds)}>
+        <KindIcon kind={k} size={15}/>{kindLabels[k]}<Check size={14} aria-hidden="true"/>
+       </button>)}
+      </div>
+     </div>
+     <div className="filter-group" role="group" aria-labelledby="filter-roles">
+      <div className="filter-title">
+       <h3 id="filter-roles">关系类型</h3><span>{activeRoles.length} / {roles.length}</span>
+       {role&&<button onClick={()=>update('role','')} aria-label="全选关系类型">全选</button>}
+      </div>
+      <div className="filter-roles">
+       {roles.map(r=><button key={r} className="pill-toggle" aria-pressed={activeRoles.includes(r)} onClick={()=>toggle('role',r,roles)}>
+        <Check size={13} aria-hidden="true"/>{roleLabels[r]}
+       </button>)}
+      </div>
+     </div>
+    </div>
+    <details className="filter-examples">
+     <summary><Sparkles size={15}/>示例资源<span>{filterCount||reviewed==='all'?'切换中心并重置筛选':examples.length+' 个示例'}</span><ChevronDown size={15}/></summary>
+     {examples.map(h=><button key={h.id} aria-current={center===h.id?'true':undefined} onClick={()=>{closeTool();goCenter(h.id)}}>
+      <KindIcon kind={h.id.startsWith('model-')?'model':'repository'} size={15}/>
+      <span>{h.label}</span>
+      {center===h.id?<Check size={15}/>:<ArrowUpRight size={14}/>}
+     </button>)}
+    </details>
+    <div className="filter-footer">
+     <span role="status">{busy?'正在更新…':graph.error?'加载失败':canBroaden||!mergedGraph?.nodes.length?'当前视图无匹配项':
+      <>当前显示 <b>{mergedGraph.nodes.length}</b> 个节点 · <b>{pairs.size}</b> 条连线</>}</span>
+     {canBroaden?<button className="button primary" onClick={searchGlobal}>全局查找</button>:
+      <button className="button primary" onClick={closeTool}>完成</button>}
+    </div>
+   </section>}
+   <button ref={pathButton} className="button primary" aria-expanded={showPath} onClick={()=>setTool(showPath?null:'path')}><Route size={17}/>查找路径</button>
   </div>
-  {showPath&&<PathTools initial={selectedEntity||centerEntity} close={()=>setShowPath(false)}/>}
-  {filtersOpen&&<section className="explorer-filter-bar surface" aria-label="图谱筛选条件">
-   <div className="hero-hubs">
-    <span className="hubs-label"><Sparkles size={14}/>示例</span>
-    {examples.map(h=><button key={h.id} className={`hub-chip ${center===h.id?'active':''}`} onClick={()=>{goCenter(h.id);setFiltersOpen(false)}}>{h.label}</button>)}
-   </div>
-   <div className="filter-group">
-    <span className="filter-group-label">节点</span>
-    {kinds.map(k=><button key={k} aria-pressed={activeKinds.includes(k)} className={`pill-toggle ${activeKinds.includes(k)?`active ${k}`:''}`} onClick={()=>toggle('kind',k,kinds)}><KindIcon kind={k} size={13}/>{kindLabels[k]}<small>{snapshot.counts[k]}</small></button>)}
-   </div>
-   <div className="filter-group">
-    <span className="filter-group-label">关系</span>
-    {roles.map(r=><button key={r} aria-pressed={activeRoles.includes(r)} className={`pill-toggle ${activeRoles.includes(r)?'active':''}`} onClick={()=>toggle('role',r,roles)}>{roleLabels[r]}</button>)}
-   </div>
-   <div className="filter-selects">
-    <select aria-label="按任务筛选" value={task} onChange={event=>update('task',event.target.value)}><TaskOptions tasks={snapshot.facets.tasks}/></select>
-    <select aria-label="按发布者筛选" value={namespace} onChange={event=>update('namespace',event.target.value)}><option value="">全部发布者</option>{snapshot.facets.namespaces.map(t=><option key={t}>{t}</option>)}</select>
-    <button className="button quiet" onClick={reset}><RotateCcw size={13}/>重置</button>
-   </div>
-  </section>}
+  {showPath&&<PathTools initial={selectedEntity||centerEntity} close={closeTool}/>}
 
   <div className={`explorer-workspace ${hasInspector&&!wide?'with-inspector':''}`}>
    <section ref={canvas} className="surface graph-card" aria-busy={busy}>
     <div className="graph-toolbar">
      <div className="graph-view-title">
       {step&&<button className="graph-back" aria-label={step.label} title={step.label} onClick={goBack}><ArrowLeft size={16}/><span>{step.label}</span></button>}
-      <h2 title={centerEntity?.external_id}><Scan size={18}/><span>{centerEntity?centerEntity.external_id:center?'局部图谱':'核心生态骨架图'}</span></h2>
+      <h2 title={centerEntity?.external_id}><Scan size={18}/><span>{centerEntity?centerEntity.external_id:center?'局部图谱':'核心生态图谱'}</span></h2>
       <span className="count-pill">{mergedGraph?.nodes.length??0} 节点 · {pairs.size} 连线</span>
       {expandedIds.size>0&&<button className="expand-reset-pill" onClick={()=>collapse()}>全部收起 ({expandedIds.size})</button>}
       {expandingId&&<span className="muted small">正在展开节点…</span>}
@@ -233,7 +297,7 @@ export default function Explorer(){
     </div>
 
     <div className="canvas-workspace">
-     {restoreError?<ErrorState message={restoreError} retry={retry}/>:restoring||graph.loading&&!mergedGraph?<Loading/>:graph.error?<ErrorState message={graph.error} retry={graph.retry}/>:mergedGraph?.nodes.length?<NetworkGraph ref={graphRef} data={mergedGraph} selectedId={selectedEntity?.id} selectedEdgeId={selectedRelation?.id} expandedIds={expandedIds} onZoom={setZoom} onNode={n=>{setWide(false);selectNode(n);revealPanel()}} onEdge={id=>{setWide(false);selectEdge(id);revealPanel()}} onExpand={expandNode} onClear={hasInspector?closeInspector:undefined}/>:<div className="empty-canvas"><Empty hint="试试恢复所有节点和关系。"/><button className="button" onClick={reset}>重置筛选</button></div>}
+     {restoreError?<ErrorState message={restoreError} retry={retry}/>:restoring||graph.loading&&!mergedGraph?<Loading/>:graph.error?<ErrorState message={graph.error} retry={graph.retry}/>:mergedGraph?.nodes.length?<NetworkGraph ref={graphRef} data={mergedGraph} selectedId={selectedEntity?.id} selectedEdgeId={selectedRelation?.id} expandedIds={expandedIds} onZoom={setZoom} onNode={n=>{setWide(false);selectNode(n);revealPanel()}} onEdge={id=>{setWide(false);selectEdge(id);revealPanel()}} onExpand={expandNode} onClear={hasInspector?closeInspector:undefined}/>:<div className="empty-canvas"><Empty hint={canBroaden?'当前中心下没有匹配资源，可以保留条件在全局图谱中查找。':'试试调整任务、发布者或节点与关系类型。'}/>{canBroaden&&<button className="button primary" onClick={searchGlobal}>在全局图谱中查找</button>}<button className="button" onClick={reset}>重置筛选</button></div>}
      <div className="canvas-bottom">
       <Legend/>
       <div className="zoom-controls">
@@ -246,7 +310,10 @@ export default function Explorer(){
     </div>
 
     <div className="canvas-status">
-     <span><MousePointer2 size={14}/>{mergedGraph?.edges.filter(e=>e.review_status==='reviewed').length??0} 条已通过{reviewed==='all'?' · '+(mergedGraph?.edges.filter(e=>e.review_status==='pending').length??0)+' 条待复核':''} · 单击连线看证据，双击外围节点展开或收起</span>
+     {task||namespace?<div className="applied-facets" aria-label="已选条件">
+      {task&&<button aria-label="移除任务条件" title={taskName(task)} onClick={()=>update('task','')}><span>任务 · {taskName(task)}</span><X size={13}/></button>}
+      {namespace&&<button aria-label="移除发布者条件" title={namespace} onClick={()=>update('namespace','')}><span>发布者 · {namespace}</span><X size={13}/></button>}
+     </div>:<span><MousePointer2 size={14}/>{mergedGraph?.edges.filter(e=>e.review_status==='reviewed').length??0} 条已通过{reviewed==='all'?' · '+(mergedGraph?.edges.filter(e=>e.review_status==='pending').length??0)+' 条待复核':''} · 单击连线看证据，双击外围节点展开或收起</span>}
      <Link to="/resources">全部 {(snapshot.counts.model+snapshot.counts.dataset+snapshot.counts.repository).toLocaleString()} 项资源<ArrowUpRight size={13}/></Link>
     </div>
     {mergedGraph?.truncated&&<div className="truncation">当前展示 {mergedGraph.nodes.length} 个节点。{center?<Link to={'/entities/'+center}>查看该资源的完整关联列表 →</Link>:'全局视图优先展示相互连接的资源，搜索可定位单个项目。'}</div>}
