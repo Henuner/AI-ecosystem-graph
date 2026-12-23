@@ -6,6 +6,7 @@ import type {Entity,GraphData,Relation,Role} from './types';
 import {readPalette,useTheme} from './theme';
 import {taskName} from './ui';
 import {branchPositions} from './branchLayout';
+import {placeEdgeLabels} from './edgeLabels';
 import {overviewGroups,overviewLayout} from './overviewLayout';
 import type {Overview} from './overviewLayout';
 
@@ -149,7 +150,7 @@ function graphStyle(compact:boolean,small:boolean,shortView:boolean,global:boole
       'text-background-padding':'5px','text-border-color':p.line,'text-border-width':1,'text-border-opacity':1,
       'font-size':11.5,'font-family':'Segoe UI, Microsoft YaHei, sans-serif',color:p.body,'font-weight':600}},
     {selector:'edge[branch=1]',style:{label:'','curve-style':'straight'}},
-    {selector:'edge.selected-edge,edge.hovered',style:{label:'data(label)',width:2.8,opacity:1,'font-size':compact?10.5:11.5,'font-weight':600,'font-family':'Segoe UI, Noto Sans SC, Microsoft YaHei, sans-serif',color:p.ink,'text-background-color':p.surface,'text-background-opacity':1,'text-background-padding':'5px','text-background-shape':'roundrectangle','text-border-color':p.model,'text-border-width':1.2,'text-border-opacity':1,'text-margin-y':-6,'z-index':30}},
+    {selector:'edge.selected-edge,edge.hovered',style:{label:'data(label)',width:2.8,opacity:1,'font-size':compact?10.5:11.5,'font-weight':600,'font-family':'Segoe UI, Noto Sans SC, Microsoft YaHei, sans-serif',color:p.ink,'text-background-color':p.surface,'text-background-opacity':1,'text-background-padding':'5px','text-background-shape':'roundrectangle','text-border-color':p.model,'text-border-width':1.2,'text-border-opacity':1,'z-index':30}},
     {selector:'.dim',style:{opacity:global?.22:.45}},
     {selector:'node.dim',style:{'underlay-opacity':.035}},
     {selector:'node.hovered,edge.hovered',style:{opacity:1}},
@@ -344,7 +345,7 @@ export const NetworkGraph=forwardRef<GraphHandle,Props>(function NetworkGraph({d
   });
   cy.current=c;
   focusedEdge.current=undefined;
-  repaint.current=()=>{c.style(graphStyle(compact,small,shortView,!!overview,hubFont)).update()};
+  repaint.current=()=>{c.style(graphStyle(compact,small,shortView,!!overview,hubFont)).update();placeEdgeLabels(c)};
   // Reveal labels in a dense network only where they clear the other nodes and labels.
   let detailed=false;
   const revealLabels=(force=false)=>{
@@ -469,10 +470,25 @@ export const NetworkGraph=forwardRef<GraphHandle,Props>(function NetworkGraph({d
    event.target.connectedEdges().removeClass('lit');
    setHoverTip(null);
   });
-  c.on('mouseover','edge',event=>{container.style.cursor='pointer';event.target.addClass('hovered');});
+  c.on('mouseover mousemove','edge',event=>{
+   if(event.target.hasClass('hovered'))return;
+   container.style.cursor='pointer';
+   event.target.addClass('hovered');
+   placeEdgeLabels(c);
+  });
   c.on('mouseout','edge',event=>{container.style.cursor='grab';event.target.removeClass('hovered');});
   c.on('pan zoom',()=>{setHoverTip(null);setOverflow(false)});
   container.style.cursor='grab';
+
+  let labelFrame=0;
+  const requestLabels=()=>{
+   if(!labelFrame)labelFrame=requestAnimationFrame(()=>{
+    labelFrame=0;
+    if(cy.current===c)placeEdgeLabels(c);
+   });
+  };
+  const layoutEvents='mouseover mouseout pan zoom resize drag free';
+  c.on(layoutEvents,requestLabels);
 
   let frame=0;
   let width=container.clientWidth,height=container.clientHeight;
@@ -493,8 +509,8 @@ export const NetworkGraph=forwardRef<GraphHandle,Props>(function NetworkGraph({d
   });
   observer.observe(container);
   return()=>{
-   cancelTap();observer.disconnect();
-   cancelAnimationFrame(frame);
+   cancelTap();observer.disconnect();c.off(layoutEvents,requestLabels);
+   cancelAnimationFrame(frame);cancelAnimationFrame(labelFrame);
    sync.current=null;fit.current=()=>undefined;repaint.current=null;cy.current=null;
    c.destroy();
   };
@@ -528,6 +544,7 @@ export const NetworkGraph=forwardRef<GraphHandle,Props>(function NetworkGraph({d
    shared.addClass('emphasis').connectedEdges().addClass('emphasis');
   }
   c.endBatch();
+  placeEdgeLabels(c);
  },[selectedId,selectedEdgeId,baseData,compact,data,overview,highlightShared,links,expandedIds,layoutVersion]);
 
  return <div className={`network-canvas ${compact?'compact':''}`} role="img" aria-label={`关系图，包含 ${data.nodes.length} 个资源、${links.length} 组连线和 ${data.edges.length} 条关系记录。全部关联也可通过资源目录和详情列表访问。`}>
