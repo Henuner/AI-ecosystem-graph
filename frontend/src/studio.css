@@ -523,3 +523,33 @@ tr:hover td {background:var(--tint)}
  .graph-view-title:has(.graph-back) h2{max-width:50%;font-size:13px}
  .graph-view-title .expand-reset-pill{margin-left:auto}
 }
+
+/* The overview controls sit outside the interactive canvas and its pan/zoom area. */
+.overview-tools {position:absolute;inset:14px 16px auto;display:flex;align-items:center;justify-content:space-between;gap:8px;pointer-events:none}
+.overview-scale,.overview-highlight {pointer-events:auto;display:flex;align-items:center;height:36px;padding:3px;border:1px solid var(--line);border-radius:10px;background:var(--surface);box-shadow:var(--shadow-sm);font-size:12px;font-weight:600;color:var(--body)}
+.overview-scale span {margin:0 10px 0 8px;color:var(--muted)}
+.overview-scale button {height:100%;padding-inline:11px;border-radius:7px;font-variant-numeric:tabular-nums}
+.overview-scale button:hover,.overview-highlight:hover {color:var(--accent);background:var(--tint)}
+.overview-scale button[aria-pressed=true] {color:var(--on-accent);background:var(--accent)}
+.overview-highlight {padding-inline:11px;gap:7px}
+.overview-highlight svg {color:var(--accent)}
+.overview-highlight b {padding:1px 6px;border-radius:6px;background:var(--tint);color:var(--accent)}
+.overview-highlight[aria-pressed=true] {background:var(--tint);color:var(--accent);border-color:var(--accent-border)}
+.overview-highlight[aria-pressed=true] b {color:var(--on-accent);background:var(--accent)}
+.overview-workspace .network-canvas {top:46px}
+.overview-hint svg {color:var(--accent);flex:none}
+.overview-workspace .legend b {font-variant-numeric:tabular-nums;font-weight:650;color:var(--ink)}
+@media(max-width:640px){
+ .explorer-workspace:has(.overview-workspace) {--height:clamp(535px,72dvh,740px)}
+ .overview-tools {inset:10px 10px auto}
+ .overview-scale,.overview-highlight {height:32px;font-size:11.5px}
+ .overview-scale span {margin-inline:5px}
+ .overview-scale button {padding-inline:7px}
+ .overview-highlight {padding-inline:7px;gap:5px}
+ .overview-workspace .legend b {display:none}
+ .overview-workspace .network-canvas {top:42px;bottom:44px}
+}
+@media(max-width:370px){
+ .overview-highlight svg {display:none}
+ .overview-scale button {padding-inline:6px}
+}

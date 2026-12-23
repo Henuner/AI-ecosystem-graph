@@ -2,7 +2,7 @@ import {createContext} from 'react';
 import type {ReactNode} from 'react';
 import {Box,Database,Code2,Layers,RefreshCw,ShieldCheck,Clock3,Info} from 'lucide-react';
 import {kindLabels} from './types';
-import type {Kind,SnapshotData} from './types';
+import type {Entity,Kind,SnapshotData} from './types';
 
 export const SnapshotContext=createContext<SnapshotData|null>(null);
 export function KindIcon({kind,size=16}:{kind:Kind;size?:number}){
@@ -21,7 +21,7 @@ export function SignalWave(){
 }
 
 export function PageHeading({title,subtitle,action}:{eyebrow?:string;title:string;subtitle:string;action?:ReactNode}){return <div className="page-heading"><div><h1>{title}</h1><p>{subtitle}</p></div>{action}</div>;}
-export function Legend(){return <div className="legend">{(['model','dataset','repository'] as Kind[]).map(k=><span key={k}><i className={`legend-shape ${k}`}/>{kindLabels[k]}</span>)}<span><i className="legend-line dashed"/>一般参考</span></div>;}
+export function Legend({nodes}:{nodes?:Entity[]}){return <div className="legend">{(['model','dataset','repository'] as Kind[]).map(k=><span key={k}><i className={`legend-shape ${k}`}/>{kindLabels[k]}{nodes&&<b>{nodes.filter(n=>n.kind===k).length}</b>}</span>)}<span><i className="legend-line dashed"/>一般参考</span></div>;}
 
 const taskLabels:Record<string,string>={
  'text-generation':'文本生成',

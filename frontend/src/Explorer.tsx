@@ -3,10 +3,11 @@ import {Route,Image,Download,SlidersHorizontal,Expand,Shrink,Scan,MousePointer2,
 import {useContext,useEffect,useMemo,useRef,useState} from 'react';
 import {Link,useSearchParams} from 'react-router-dom';
 import {useGraphSteps,withoutBranch} from './useGraphSteps';
-import {ArrowLeft,ArrowUpRight,Check,ChevronDown,Maximize2,Minus,Plus,RotateCcw,Sparkles,X} from 'lucide-react';
+import {ArrowLeft,ArrowUpRight,Check,GitFork,Info,ChevronDown,Maximize2,Minus,Plus,RotateCcw,Sparkles,X} from 'lucide-react';
 import {query,useApi} from './api';
 import {EvidencePanel,NodeInspector} from './Inspector';
 import {NetworkGraph} from './Graph';
+import {overviewGroups} from './overviewLayout';
 import type {GraphHandle} from './Graph';
 import {ResourceSearch} from './ResourceSearch';
 import ResourceFilters from './ResourceFilters';
@@ -14,6 +15,7 @@ import {kindLabels,roleLabels} from './types';
 import type {Entity,GraphData,Kind,Role} from './types';
 import {Empty,ErrorState,KindIcon,Legend,Loading,SnapshotContext,taskName} from './ui';
 
+const overviewSizes=[32,56,88];
 const kinds:Kind[]=['model','dataset','repository'];
 const roles=Object.keys(roleLabels) as Role[];
 const showcaseHubs=[
@@ -68,6 +70,9 @@ export default function Explorer(){
  const isLargeSnapshot=snapshot.counts.repository>=50;
  const defaultCenter='model-bge-m3';
  const center=params.get('view')==='all'?'':params.get('center')||defaultCenter;
+ const size=Number(params.get('size'));
+ const overviewLimit=overviewSizes.includes(size)?size:56;
+ const [highlight,setHighlight]=useState(false);
  const reviewed=params.get('pending')==='1'?'all':'reviewed';
 
  const branchUrl=(id:string)=>query('/api/graph',{role,kind,center_id:id,task,namespace,review_status:reviewed});
@@ -78,7 +83,7 @@ export default function Explorer(){
  useEffect(()=>{setExpandMessage('');setExpandingId(null);return()=>expansion.current?.abort()},[center,role,kind,task,namespace,reviewed,expandedData]);
  useEffect(()=>{if(!expandMessage)return;const t=window.setTimeout(()=>setExpandMessage(''),3500);return()=>window.clearTimeout(t);},[expandMessage]);
 
- const graph=useApi<GraphData>(kind==='none'||role==='none'?null:query('/api/graph',{role,kind,center_id:center,task,namespace,review_status:reviewed,limit:center?100:56}),true);
+ const graph=useApi<GraphData>(kind==='none'||role==='none'?null:query('/api/graph',{role,kind,center_id:center,task,namespace,review_status:reviewed,limit:center?100:overviewLimit}),true);
 
  const busy=graph.loading||restoring;
  useEffect(()=>{restoreCamera(!busy&&!graph.error)});
@@ -96,6 +101,7 @@ export default function Explorer(){
   return {...baseGraphData,nodes:[...nodeMap.values()],edges:[...edgeMap.values()]};
  },[baseGraphData,expandedData]);
 
+ const overview=useMemo(()=>!center&&mergedGraph&&!mergedGraph.center_id?overviewGroups(mergedGraph):undefined,[center,mergedGraph]);
  const expandedIds=useMemo(()=>new Set(Object.keys(expandedData)),[expandedData]);
 
  const requestedNode=params.get('selected');
@@ -105,6 +111,8 @@ export default function Explorer(){
  const nodeId=requestedNode&&requestedNode!=='none'?requestedNode:!edgeId&&center&&requestedNode!=='none'?center:undefined;
  const selectedEntity=mergedGraph?.nodes.find(n=>n.id===nodeId);
  const hasInspector=!!selectedRelation||!!selectedEntity;
+ const highlighting=highlight&&!hasInspector&&!!overview?.shared.size;
+ useEffect(()=>{if(center||hasInspector)setHighlight(false)},[center,hasInspector]);
 
  useEffect(()=>{
   const onKey=(event:KeyboardEvent)=>{
@@ -176,13 +184,19 @@ export default function Explorer(){
   if(expandedIds.size){next.delete('relation');next.set('selected',center||'none')}
   applyFilter(next);
  };
+ const changeOverviewSize=(limit:number)=>{
+  const next=new URLSearchParams(params);
+  if(limit===56)next.delete('size');else next.set('size',String(limit));
+  next.delete('relation');next.set('selected','none');
+  applyFilter(next);
+ };
  const toggle=(key:string,value:string,all:string[])=>{const current=params.get(key)==='none'?[]:params.get(key)?.split(',')||all;const next=current.includes(value)?current.filter(v=>v!==value):[...current,value];update(key,next.length===all.length?'':next.length?next.join(','):'none');};
  const closeInspector=()=>replace(p=>{const next=new URLSearchParams(p);next.delete('relation');next.set('selected','none');return next;});
  const selectEdge=(id:string)=>replace(p=>{const next=new URLSearchParams(p);next.set('relation',id);next.delete('selected');return next;});
  const selectNode=(entity:Entity)=>replace(p=>{const next=new URLSearchParams(p);next.set('selected',entity.id);next.delete('relation');return next;});
  const changeView=(next:URLSearchParams|Record<string,string>)=>{
   cancelExpansion();setWide(false);
-  push(next,center?'返回 '+(centerEntity?.external_id||center):'返回全局骨架');
+  push(next,center?'返回 '+(centerEntity?.external_id||center):'返回全局概览');
   showCanvas();
  };
  const goCenter=(id:string)=>{
@@ -193,7 +207,7 @@ export default function Explorer(){
  };
  const focusNode=(id:string)=>{
   const next=new URLSearchParams(params);
-  next.set('center',id);next.set('selected',id);next.delete('relation');next.delete('view');
+  next.set('center',id);next.set('selected',id);next.delete('relation');next.delete('view');next.delete('size');
   changeView(next);
  };
  const filterCount=[role,kind,task,namespace].filter(Boolean).length;
@@ -216,7 +230,7 @@ export default function Explorer(){
     suggestions={examples.map(h=>({id:h.id,external_id:h.label,kind:h.id.startsWith('model-')?'model':'repository'}))}/>
    <div className="view-switch" role="group" aria-label="图谱范围">
     <button aria-pressed={!!center} onClick={()=>!center&&goCenter(selectedEntity?.id||defaultCenter)}><Focus size={16}/>局部图谱</button>
-    <button aria-pressed={!center} onClick={()=>center&&changeView({view:'all',selected:'none'})}><Share2 size={16}/>全局骨架</button>
+    <button aria-pressed={!center} title="全局骨架 · 查看核心仓库及其关联资源" onClick={()=>center&&changeView({view:'all',selected:'none'})}><Share2 size={16}/>全局概览</button>
    </div>
    <button ref={filterButton} className="button filter-trigger" aria-expanded={filtersOpen} aria-controls={filtersOpen?'graph-filters':undefined}
     onClick={()=>setTool(filtersOpen?null:'filters')}>
@@ -298,10 +312,22 @@ export default function Explorer(){
      </div>
     </div>
 
-    <div className="canvas-workspace">
-     {restoreError?<ErrorState message={restoreError} retry={retry}/>:restoring||graph.loading&&!mergedGraph?<Loading/>:graph.error?<ErrorState message={graph.error} retry={graph.retry}/>:mergedGraph?.nodes.length?<NetworkGraph ref={graphRef} data={mergedGraph} selectedId={selectedEntity?.id} selectedEdgeId={selectedRelation?.id} expandedIds={expandedIds} onZoom={setZoom} onNode={n=>{setWide(false);selectNode(n);revealPanel()}} onEdge={id=>{setWide(false);selectEdge(id);revealPanel()}} onExpand={expandNode} onClear={hasInspector?closeInspector:undefined}/>:<div className="empty-canvas"><Empty hint={canBroaden?'当前中心下没有匹配资源，可以保留条件在全局图谱中查找。':'试试调整任务、发布者或节点与关系类型。'}/>{canBroaden&&<button className="button primary" onClick={searchGlobal}>在全局图谱中查找</button>}<button className="button" onClick={reset}>重置筛选</button></div>}
+    <div className={'canvas-workspace'+(overview?' overview-workspace':'')}>
+     {overview&&<div className="overview-tools">
+      <div className="overview-scale" role="group" aria-label="初始节点上限" title="控制初始展示的节点数量，双击节点可以继续展开">
+       <span>节点上限</span>
+       {overviewSizes.map(limit=><button key={limit} aria-pressed={overviewLimit===limit} disabled={busy}
+        onClick={()=>{if(overviewLimit!==limit)changeOverviewSize(limit)}}>{limit}</button>)}
+      </div>
+      <button className="overview-highlight" title="突出图中连接到至少两个代码仓库的模型或数据集"
+       aria-pressed={highlighting} disabled={!overview.shared.size||busy}
+       onClick={()=>{if(hasInspector)closeInspector();setHighlight(!highlighting)}}>
+       <GitFork size={15}/><span>共享资源</span><b>{overview.shared.size}</b>
+      </button>
+     </div>}
+     {restoreError?<ErrorState message={restoreError} retry={retry}/>:restoring||graph.loading&&!mergedGraph?<Loading/>:graph.error?<ErrorState message={graph.error} retry={graph.retry}/>:mergedGraph?.nodes.length?<NetworkGraph ref={graphRef} data={mergedGraph} overview={overview} highlightShared={highlighting} selectedId={selectedEntity?.id} selectedEdgeId={selectedRelation?.id} expandedIds={expandedIds} onZoom={setZoom} onNode={n=>{setWide(false);selectNode(n);revealPanel()}} onEdge={id=>{setWide(false);selectEdge(id);revealPanel()}} onExpand={expandNode} onClear={hasInspector?closeInspector:undefined}/>:<div className="empty-canvas"><Empty hint={canBroaden?'当前中心下没有匹配资源，可以保留条件在全局图谱中查找。':'试试调整任务、发布者或节点与关系类型。'}/>{canBroaden&&<button className="button primary" onClick={searchGlobal}>在全局图谱中查找</button>}<button className="button" onClick={reset}>重置筛选</button></div>}
      <div className="canvas-bottom">
-      <Legend/>
+      <Legend nodes={overview?mergedGraph?.nodes:undefined}/>
       <div className="zoom-controls">
        <button aria-label="缩小图谱" title="缩小" onClick={()=>graphRef.current?.zoom(.82)}><Minus size={16}/></button>
        <button className="zoom-level" aria-label="重置缩放" onClick={()=>graphRef.current?.fit()}>{zoom}%</button>
@@ -315,10 +341,10 @@ export default function Explorer(){
      {task||namespace?<div className="applied-facets" aria-label="已选条件">
       {task&&<button aria-label="移除任务条件" title={taskName(task)} onClick={()=>update('task','')}><span>任务 · {taskName(task)}</span><X size={13}/></button>}
       {namespace&&<button aria-label="移除发布者条件" title={namespace} onClick={()=>update('namespace','')}><span>发布者 · {namespace}</span><X size={13}/></button>}
-     </div>:<span><MousePointer2 size={14}/>{mergedGraph?.edges.filter(e=>e.review_status==='reviewed').length??0} 条已通过{reviewed==='all'?' · '+(mergedGraph?.edges.filter(e=>e.review_status==='pending').length??0)+' 条待复核':''} · 单击连线看证据，双击外围节点展开或收起</span>}
+     </div>:overview?<span className="overview-hint"><Info size={14}/>{highlighting?'已突出连接多个仓库的资源，点击「共享资源」恢复全部连线。':(mergedGraph?.truncated?'优先展示关联较多的仓库及相邻资源。':'')+(overview.shared.size?'双圈节点连接多个仓库。':'单击节点查看资源详情。')}</span>:<span><MousePointer2 size={14}/>{mergedGraph?.edges.filter(e=>e.review_status==='reviewed').length??0} 条已通过{reviewed==='all'?' · '+(mergedGraph?.edges.filter(e=>e.review_status==='pending').length??0)+' 条待复核':''} · 单击连线看证据，双击外围节点展开或收起</span>}
      <Link to="/resources">全部 {(snapshot.counts.model+snapshot.counts.dataset+snapshot.counts.repository).toLocaleString()} 项资源<ArrowUpRight size={13}/></Link>
     </div>
-    {mergedGraph?.truncated&&<div className="truncation">当前展示 {mergedGraph.nodes.length} 个节点。{center?<Link to={'/entities/'+center}>查看该资源的完整关联列表 →</Link>:'全局视图优先展示相互连接的资源，搜索可定位单个项目。'}</div>}
+    {center&&mergedGraph?.truncated&&<div className="truncation">当前展示 {mergedGraph.nodes.length} 个节点。<Link to={'/entities/'+center}>查看该资源的完整关联列表 →</Link></div>}
    </section>
 
    {hasInspector&&!wide&&<aside ref={sidebar} key={selectedEntity?.id||edgeId} className="surface inspector-card" aria-label={selectedRelation?'关联详情':'资源详情'}>

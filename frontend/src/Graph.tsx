@@ -5,11 +5,15 @@ import {kindLabels,number,roleName} from './types';
 import type {Entity,GraphData,Relation,Role} from './types';
 import {readPalette,useTheme} from './theme';
 import {taskName} from './ui';
+import {overviewLayout} from './overviewLayout';
+import type {Overview} from './overviewLayout';
 
 export interface GraphViewport {zoom:number;pan:{x:number;y:number};width:number;height:number}
 export interface GraphHandle {capture:()=>GraphViewport|undefined;restore:(v:GraphViewport)=>void;png:()=>string|undefined;fit:()=>void;zoom:(factor:number)=>void}
 interface Props {
  data:GraphData;
+ overview?:Overview;
+ highlightShared?:boolean;
  selectedId?:string;
  selectedEdgeId?:string;
  expandedIds?:Set<string>;
@@ -64,9 +68,27 @@ function groupedLinks(relations:Relation[]):LinkGroup[]{
  });
 }
 
-function graphStyle(compact:boolean,small:boolean,shortView:boolean):cytoscape.StylesheetJson{
+function graphStyle(compact:boolean,small:boolean,shortView:boolean,global:boolean,hubFont:number):cytoscape.StylesheetJson{
  const p=readPalette();
  const symbols=nodeSymbols(p.onAccent);
+ const overviewStyles:cytoscape.StylesheetJson=global?[
+  {selector:'node',style:{'border-width':2,'underlay-padding':3,'underlay-opacity':.09,'font-size':14}},
+  {selector:'node[kind="repository"]',style:{'background-image':symbols.repository,'border-width':3,
+    'underlay-padding':10,'underlay-opacity':.14,'font-weight':700,'font-size':hubFont,
+    'text-background-opacity':1,'text-background-padding':'5px','text-margin-y':10,
+    'text-border-width':0}},
+  {selector:'node[kind="dataset"]',style:{'background-image':symbols.dataset}},
+  {selector:'node[shared=1]',style:{'underlay-padding':4,'underlay-opacity':.55,'border-width':3,'z-index':6}},
+  {selector:'node[shared=1][kind="model"]',style:{'background-image':symbols.model}},
+  {selector:'edge',style:{'curve-style':'straight',width:1.55,opacity:.54,'arrow-scale':.65}},
+  {selector:'edge[reference=1]',style:{width:1.55,opacity:.58,'line-dash-pattern':[6,5]}},
+  {selector:'edge[shared=1][reference=0]',style:{width:2,opacity:.72}},
+  {selector:'edge[shared=1][reference=1]',style:{opacity:.76}},
+  {selector:'node.subdued,edge.subdued',style:{opacity:.14}},
+  {selector:'node.emphasis',style:{'underlay-padding':5,'underlay-opacity':.6}},
+  {selector:'edge.emphasis',style:{width:2.5,opacity:.96}},
+ ]:[];
+
  return [
     {selector:'node',style:{shape:'ellipse',width:'data(size)',height:'data(size)','background-width':'52%','background-height':'52%','background-color':p.model,'border-color':p.surface,'border-width':2.2,'underlay-shape':'ellipse',label:'','font-size':compact?10.5:small?(shortView?16:14):12,'font-family':'Segoe UI, Noto Sans SC, Microsoft YaHei, sans-serif','font-weight':600,color:p.ink,'text-valign':'bottom','text-halign':'center','text-margin-y':9,'text-background-color':p.surface,'text-background-opacity':0.94,'text-background-padding':'4px','text-background-shape':'roundrectangle','text-border-color':p.line,'text-border-width':0,'text-border-opacity':0,'overlay-opacity':0,'transition-property':'border-width, underlay-padding, underlay-opacity, opacity','transition-duration':0} as unknown as cytoscape.Css.Node},
     {selector:'node[showNodeLabel=1],node.detail-label',style:{label:'data(label)'}},
@@ -82,6 +104,7 @@ function graphStyle(compact:boolean,small:boolean,shortView:boolean):cytoscape.S
     {selector:'edge[primaryRole="uses_dataset"]',style:{'line-color':p.dataset,'target-arrow-color':p.dataset}},
     {selector:'edge[reference=1]',style:{'line-style':'dashed','line-color':p.reference,'target-arrow-color':p.reference,width:1.35,opacity:0.58}},
     {selector:'edge[pending=1]',style:{'line-style':'dotted','line-color':p.pending,'target-arrow-color':p.pending,width:2,opacity:.65}},
+    ...overviewStyles,
     {selector:'node.active,node.hovered',style:{label:'data(label)','underlay-padding':11,'underlay-opacity':0.24,'border-width':3.4,color:p.ink,'z-index':22}},
     {selector:'edge.active,edge.lit',style:{width:2.1,opacity:.88,'z-index':3}},
     {selector:'edge[reference=1].active',style:{width:1.45,opacity:.8,'line-dash-pattern':[6,5]}},
@@ -90,11 +113,12 @@ function graphStyle(compact:boolean,small:boolean,shortView:boolean):cytoscape.S
       'text-background-padding':'5px','text-border-color':p.line,'text-border-width':1,'text-border-opacity':1,
       'font-size':11.5,'font-family':'Segoe UI, Microsoft YaHei, sans-serif',color:p.body,'font-weight':600}},
     {selector:'edge.selected-edge,edge.hovered',style:{label:'data(label)',width:2.8,opacity:1,'font-size':compact?10.5:11.5,'font-weight':600,'font-family':'Segoe UI, Noto Sans SC, Microsoft YaHei, sans-serif',color:p.ink,'text-background-color':p.surface,'text-background-opacity':1,'text-background-padding':'5px','text-background-shape':'roundrectangle','text-border-color':p.model,'text-border-width':1.2,'text-border-opacity':1,'text-margin-y':-6,'z-index':30}},
-    {selector:'.dim',style:{opacity:.45}},
+    {selector:'.dim',style:{opacity:global?.22:.45}},
+    {selector:'node.hovered,edge.hovered',style:{opacity:1}},
    ];
 }
 
-export const NetworkGraph=forwardRef<GraphHandle,Props>(function NetworkGraph({data,selectedId,selectedEdgeId,expandedIds,onNode,onEdge,onExpand,onClear,onZoom,compact=false},ref){
+export const NetworkGraph=forwardRef<GraphHandle,Props>(function NetworkGraph({data,overview,highlightShared,selectedId,selectedEdgeId,expandedIds,onNode,onEdge,onExpand,onClear,onZoom,compact=false},ref){
  const host=useRef<HTMLDivElement>(null);
  const cy=useRef<Core|null>(null);
  const theme=useTheme();
@@ -138,7 +162,10 @@ export const NetworkGraph=forwardRef<GraphHandle,Props>(function NetworkGraph({d
   const small=!denseMode&&!compact&&data.nodes.length<=13;
   const center=data.nodes.find(n=>n.id===data.center_id);
   const isPureOneHop=Boolean(center&&data.edges.every(r=>r.source_id===center.id||r.target_id===center.id));
-  const positions=new Map<string,{x:number;y:number}>();
+  const aspect=()=>Math.max(.56,Math.min(3.4,container.clientWidth/Math.max(container.clientHeight,1)));
+  const ratio=aspect();
+  const hubFont=shortView?25:container.clientHeight<445||container.clientWidth<980?19:16;
+  const positions=overview?overviewLayout(overview,ratio):new Map<string,{x:number;y:number}>();
 
   if(center&&isPureOneHop){
    positions.set(center.id,{x:0,y:0});
@@ -163,107 +190,6 @@ export const NetworkGraph=forwardRef<GraphHandle,Props>(function NetworkGraph({d
      positions.set(id,{x:Math.cos(angle)*radius,y:Math.sin(angle)*radius*.75});
     });
     layer=next;
-   }
-  }else if(!center&&data.nodes.length>1){
-   const hubs=data.nodes
-    .filter(n=>n.kind==='repository'&&(adj.get(n.id)?.size||0)>0)
-    .sort((a,b)=>(adj.get(b.id)?.size||0)-(adj.get(a.id)?.size||0)||a.external_id.localeCompare(b.external_id));
-   if(hubs.length>0){
-    const hubIds=new Set(hubs.map(h=>h.id));
-    if(hubs.length===1){
-     positions.set(hubs[0].id,{x:0,y:0});
-    }else if(hubs.length===2){
-     positions.set(hubs[0].id,{x:-240,y:-20});
-     positions.set(hubs[1].id,{x:240,y:25});
-    }else{
-     positions.set(hubs[0].id,{x:(unitHash(hubs[0].id)-0.5)*36,y:-12+(unitHash(hubs[0].id+'y')-0.5)*28});
-     const outerHubs=hubs.slice(1);
-     const rx=425;
-     const ry=215;
-     outerHubs.forEach((h,i)=>{
-      const angle=(2*Math.PI*i)/outerHubs.length-Math.PI*0.72+(unitHash(h.id)-0.5)*0.18;
-      const rScale=0.92+unitHash(h.id+'s')*0.16;
-      positions.set(h.id,{
-       x:Math.cos(angle)*rx*rScale,
-       y:Math.sin(angle)*ry*rScale
-      });
-     });
-    }
-
-    const leavesByHub=new Map<string,Entity[]>();
-    const bridgeGroups=new Map<string,{hubs:Entity[];nodes:Entity[]}>();
-    const isolated:Entity[]=[];
-
-    data.nodes.forEach(n=>{
-     if(hubIds.has(n.id))return;
-     const connectedHubs=hubs.filter(h=>adj.get(n.id)?.has(h.id));
-     if(connectedHubs.length>=2){
-      const key=connectedHubs.map(h=>h.id).sort().join('|');
-      if(!bridgeGroups.has(key))bridgeGroups.set(key,{hubs:connectedHubs,nodes:[]});
-      bridgeGroups.get(key)!.nodes.push(n);
-     }else if(connectedHubs.length===1){
-      const hid=connectedHubs[0].id;
-      if(!leavesByHub.has(hid))leavesByHub.set(hid,[]);
-      leavesByHub.get(hid)!.push(n);
-     }else{
-      isolated.push(n);
-     }
-    });
-
-    hubs.forEach((h,hIdx)=>{
-     const leaves=(leavesByHub.get(h.id)||[]).sort((a,b)=>a.kind.localeCompare(b.kind)||a.external_id.localeCompare(b.external_id));
-     if(!leaves.length)return;
-     const centerPos=positions.get(h.id)!;
-     const isCentralCluster=hubs.length>=3&&hIdx===0;
-     if(isCentralCluster){
-      leaves.forEach((leaf,i)=>{
-       const angle=(2*Math.PI*i)/leaves.length-Math.PI/2+(unitHash(leaf.id)-0.5)*0.22;
-       const radius=88+unitHash(leaf.id+'r')*46;
-       positions.set(leaf.id,{
-        x:centerPos.x+Math.cos(angle)*radius,
-        y:centerPos.y+Math.sin(angle)*radius*0.86,
-       });
-      });
-     }else{
-      const outwardAngle=hubs.length>=3?Math.atan2(centerPos.y,centerPos.x):-Math.PI/2;
-      const spread=Math.min(Math.PI*1.32,Math.max(Math.PI*0.75,leaves.length*0.38));
-      leaves.forEach((leaf,i)=>{
-       const t=leaves.length===1?0:(i/(leaves.length-1)-0.5);
-       const angle=outwardAngle+t*spread+(unitHash(leaf.id)-0.5)*0.16;
-       const radius=82+unitHash(leaf.id+'r')*52;
-       positions.set(leaf.id,{
-        x:centerPos.x+Math.cos(angle)*radius,
-        y:centerPos.y+Math.sin(angle)*radius,
-       });
-      });
-     }
-    });
-
-    bridgeGroups.forEach(({hubs:bHubs,nodes:bNodes})=>{
-     const cx=bHubs.reduce((s,h)=>s+positions.get(h.id)!.x,0)/bHubs.length;
-     const cyPos=bHubs.reduce((s,h)=>s+positions.get(h.id)!.y,0)/bHubs.length;
-     const p0=positions.get(bHubs[0].id)!;
-     const p1=positions.get(bHubs[1].id)!;
-     const dx=p1.x-p0.x;
-     const dy=p1.y-p0.y;
-     const dist=Math.hypot(dx,dy)||1;
-     const px=-dy/dist;
-     const py=dx/dist;
-     const step=bNodes.length>1?Math.min(44,210/(bNodes.length-1)):0;
-     bNodes.forEach((bn,i)=>{
-      const offset=(i-(bNodes.length-1)/2)*step;
-      positions.set(bn.id,{x:cx+px*offset,y:cyPos+py*offset});
-     });
-    });
-
-    if(isolated.length){
-     const isoCols=Math.min(8,isolated.length);
-     isolated.forEach((n,i)=>{
-      const col=i%isoCols;
-      const row=Math.floor(i/isoCols);
-      positions.set(n.id,{x:(col-(isoCols-1)/2)*105,y:340+row*70});
-     });
-    }
    }
   }
 
@@ -299,7 +225,7 @@ export const NetworkGraph=forwardRef<GraphHandle,Props>(function NetworkGraph({d
        dy=Math.sin(a);
        dist=1;
       }
-      const pad=hubA||hubB?50:34;
+      const pad=overview?(hubA||hubB?50:25):hubA||hubB?50:34;
       const minDist=radiusOf.get(idA)!+radiusOf.get(idB)!+pad;
       if(dist<minDist){
        const push=(minDist-dist);
@@ -324,25 +250,27 @@ export const NetworkGraph=forwardRef<GraphHandle,Props>(function NetworkGraph({d
     const deg=adj.get(n.id)?.size||0;
     const isHub=n.kind==='repository'&&deg>0;
     const isBridge=n.kind!=='repository'&&deg>=2;
-    const showNodeLabel=Number(!denseMode||isCenter||(isHub&&!center)||isExpanded);
+    const shared=Number(!!overview?.shared.has(n.id));
+    const showNodeLabel=Number(overview&&overview.hubs.length&&data.nodes.length>10?isHub||isExpanded:!denseMode||isCenter||isExpanded);
     const pop=typeof n.metadata?.downloads==='number'?Math.min(7,Math.log10(Math.max(1,n.metadata.downloads))):typeof n.metadata?.stars==='number'?Math.min(7,Math.log10(Math.max(1,n.metadata.stars))):0;
     const baseSize=isCenter?(compact?40:50):isHub?(compact?26:34):isBridge?(compact?22:26):(compact?15:17);
-    const size=small?(isCenter?74:46):Math.round(baseSize+Math.min(10,deg*0.85)+pop*0.9);
+    const size=overview?(isHub?52+Math.min(14,deg):shared?34:n.kind==='dataset'?29:21):small?(isCenter?74:46):Math.round(baseSize+Math.min(10,deg*0.85)+pop*0.9);
     const p=positions.get(n.id);
     return {
      data:{
       id:n.id,
-      label:shortLabel(n.name,compact?14:shortView?13:denseMode&&!showNodeLabel?15:20),
+      label:shortLabel(n.name,compact?14:overview&&isHub?(shortView?11:21):shortView?13:denseMode&&!showNodeLabel?15:20),
       kind:n.kind,
       isCenter,
       isExpanded,
       showNodeLabel,
+      shared,
       size
      },
      position:p
     };
    }),
-   ...links.map(link=>({data:{id:link.id,source:link.source,target:link.target,label:link.label+(link.relations.some(r=>r.review_status==='pending')?' · 含待复核':''),pending:Number(link.relations.every(r=>r.review_status==='pending')),primaryRole:link.primaryRole,reference:link.reference}}))
+   ...links.map(link=>({data:{id:link.id,shared:Number(!!overview&&(overview.shared.has(link.source)||overview.shared.has(link.target))),source:link.source,target:link.target,label:link.label+(link.relations.some(r=>r.review_status==='pending')?' · 含待复核':''),pending:Number(link.relations.every(r=>r.review_status==='pending')),primaryRole:link.primaryRole,reference:link.reference}}))
   ];
 
   const c=cytoscape({
@@ -353,13 +281,13 @@ export const NetworkGraph=forwardRef<GraphHandle,Props>(function NetworkGraph({d
    userZoomingEnabled:!compact,
    wheelSensitivity:0.22,
    userPanningEnabled:true,
-   style:graphStyle(compact,small,shortView),
+   style:graphStyle(compact,small,shortView,!!overview,hubFont),
    layout:{name:'preset',fit:false,animate:false}
   });
   cy.current=c;
-  repaint.current=()=>{c.style(graphStyle(compact,small,shortView)).update()};
+  repaint.current=()=>{c.style(graphStyle(compact,small,shortView,!!overview,hubFont)).update()};
   // Reveal labels in a dense network only where they clear the other nodes and labels.
-  const details=denseMode&&!compact?c.nodes('[showNodeLabel=0]'):c.collection();
+  const details=(denseMode||overview)&&!compact?c.nodes('[showNodeLabel=0]'):c.collection();
   let detailed=false;
   const revealLabels=()=>{
    if(!details.length||detailed===(c.zoom()>1.1))return;
@@ -380,7 +308,7 @@ export const NetworkGraph=forwardRef<GraphHandle,Props>(function NetworkGraph({d
    if(!c.nodes().length)return;
    if(detailed){details.removeClass('detail-label');detailed=false}
    const max=compact?.96:small?1.18:1.08;
-   c.fit(undefined,compact?22:shortView?12:30);
+   c.fit(undefined,compact?22:shortView?12:overview?19:30);
    if(c.zoom()>max)c.zoom(max);
    c.center();
    fitted={zoom:c.zoom(),...c.pan()};
@@ -427,6 +355,7 @@ export const NetworkGraph=forwardRef<GraphHandle,Props>(function NetworkGraph({d
     if((width<510)!==shortView){redraw(version=>version+1);return}
     // A drag changes pan without changing zoom. Keep the same point in view.
     const autoFit=Math.abs(c.zoom()-fitted.zoom)<.001&&Math.hypot(c.pan().x-fitted.x,c.pan().y-fitted.y)<1;
+    if(overview&&autoFit&&Math.abs(Math.log(aspect()/ratio))>.28){redraw(version=>version+1);return}
     c.resize();
     if(autoFit)fitAll();
     else c.panBy({x:width/2-oldCenter.x,y:height/2-oldCenter.y});
@@ -434,12 +363,12 @@ export const NetworkGraph=forwardRef<GraphHandle,Props>(function NetworkGraph({d
   });
   observer.observe(container);
   return()=>{observer.disconnect();cancelAnimationFrame(frame);fit.current=()=>undefined;repaint.current=null;c.destroy();cy.current=null;};
- },[data,compact,expandedIds,links,layoutVersion]);
+ },[data,overview,compact,expandedIds,links,layoutVersion]);
 
  useEffect(()=>{
   const c=cy.current;if(!c)return;
   c.startBatch();
-  c.elements().removeClass('active dim selected-edge');
+  c.elements().removeClass('active dim selected-edge subdued emphasis');
   const relation=data.edges.find(r=>r.id===selectedEdgeId);
   if(relation){
    const group=links.find(g=>g.relations.some(r=>r.id===relation.id));
@@ -452,8 +381,14 @@ export const NetworkGraph=forwardRef<GraphHandle,Props>(function NetworkGraph({d
    const node=c.getElementById(selectedId);
    if(node.length){c.elements().addClass('dim');node.closedNeighborhood().removeClass('dim');node.addClass('active');node.connectedEdges().addClass('active');}
   }
+  if(overview&&highlightShared&&overview.shared.size&&!selectedId&&!relation){
+   const shared=c.nodes('[shared=1]');
+   c.elements().addClass('subdued');
+   shared.closedNeighborhood().removeClass('subdued');
+   shared.addClass('emphasis').connectedEdges().addClass('emphasis');
+  }
   c.endBatch();
- },[selectedId,selectedEdgeId,data,links,expandedIds,layoutVersion]);
+ },[selectedId,selectedEdgeId,data,overview,highlightShared,links,expandedIds,layoutVersion]);
 
  return <div className={`network-canvas ${compact?'compact':''}`} role="img" aria-label={`关系图，包含 ${data.nodes.length} 个资源、${links.length} 组连线和 ${data.edges.length} 条关系记录。全部关联也可通过资源目录和详情列表访问。`}>
   <div className="cy-host" ref={host}/>
@@ -465,7 +400,7 @@ export const NetworkGraph=forwardRef<GraphHandle,Props>(function NetworkGraph({d
    return <div className="graph-tooltip" style={{left:Math.max(16,hoverTip.x),top:Math.max(16,hoverTip.y-22)}}>
     <span className={`tip-kind ${e.kind}`}>{kindLabels[e.kind]}</span>
     <strong>{e.external_id}</strong>
-    <small>{e.kind==='repository'?`Stars ${number(e.metadata.stars)}`:taskName(e.task)}{hint}</small>
+    <small>{e.kind==='repository'?`Stars ${number(e.metadata.stars)}`:taskName(e.task)}{overview?.shared.has(e.id)&&` · 图中关联 ${overview.owners.get(e.id)?.size} 个仓库`}{hint}</small>
    </div>;
   })()}
  </div>;
