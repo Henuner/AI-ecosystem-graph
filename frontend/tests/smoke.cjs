@@ -17,7 +17,7 @@ const server=spawn(path.join(root,'.venv','Scripts','python.exe'),['-m','uvicorn
   const p=await browser.newPage({viewport:{width:1440,height:920},acceptDownloads:true});
   p.setDefaultTimeout(20000);
   const errors=[];
-  p.on('pageerror',e=>errors.push(e.message));
+  p.on('pageerror',e=>errors.push(p.url()+' '+(e.stack||e.message)));
   p.on('response',r=>{if(r.status()>=400)errors.push(r.url()+r.status())});
   const shot=async(name)=>{await p.waitForTimeout(900);await p.screenshot({path:path.join(root,'data/cache/browser-test',name+'.png')});assert(await p.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),name+' overflow');console.log(name,'ok');};
   const filterTrigger=p.getByRole('button',{name:/筛选与示例/});
@@ -41,6 +41,96 @@ const server=spawn(path.join(root,'.venv','Scripts','python.exe'),['-m','uvicorn
    assert(aligned,'Filter rows should align inside the viewport');
   };
   if(!process.argv.includes('--course-only')&&!process.argv.includes('--impact-only')){
+   const checkLabels=async()=>{
+    await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+    const result=await p.locator('.cy-host').evaluate(el=>{
+     const cy=el._cyreg.cy;
+     const occupied=cy.nodes().map(n=>({id:n.id(),box:n.boundingBox({includeOverlays:false})}));
+     const overlaps=[],labels=[];
+     for(const e of cy.edges()){
+      if(!e.style('label'))continue;
+      const b=e.boundingBox({includeEdges:false,includeOverlays:false,includeUnderlays:false});
+      if(!b.w||!b.h)throw Error('Missing bounds for '+e.id());
+      labels.push(e.style('label'));
+      for(const {id,box} of occupied){
+       if(b.x1<box.x2&&b.x2>box.x1&&b.y1<box.y2&&b.y2>box.y1)overlaps.push([e.id(),id]);
+      }
+      occupied.push({id:e.id(),box:b});
+     }
+     return {overlaps,labels};
+    });
+    assert(result.labels.length,'Expected visible relation text');
+    assert.deepEqual(result.overlaps,[],'Edge label collisions: '+JSON.stringify(result.overlaps));
+   };
+   await p.goto(url+'/?view=all&selected=none');
+   await p.locator('.cy-host canvas').first().waitFor();
+   // These two short edges sit just below the unilm repository name.
+   const host=p.locator('.cy-host');
+   for(const id of ['candidate-029dccb50797','candidate-4ab7ea379581']){
+    const [x,y]=await host.evaluate((el,id)=>{
+     const edge=el._cyreg.cy.getElementById('link-'+id),r=el.getBoundingClientRect();
+     const pt=edge.renderedMidpoint(),a=edge.source().renderedPosition();
+     return [r.x+pt.x*.55+a.x*.45,r.y+pt.y*.55+a.y*.45];
+    },id);
+    await p.mouse.move(x,y);
+    await p.waitForFunction(id=>document.querySelector('.cy-host')._cyreg.cy.getElementById('link-'+id).hasClass('hovered'),id,{timeout:2000});
+    await checkLabels();
+   }
+   await shot('edge-label-unilm');
+   await p.mouse.down();await p.mouse.up();
+   await p.locator('.evidence-content').waitFor();
+   await p.getByLabel('放大图谱').click();
+   await checkLabels();
+   const [x,y]=await host.evaluate(el=>{
+    const r=el.getBoundingClientRect(),pt=el._cyreg.cy.getElementById('repository-198350484').renderedPosition();
+    return [r.x+pt.x,r.y+pt.y];
+   });
+   await p.mouse.move(x,y);await p.mouse.down();
+   await p.mouse.move(x-22,y+8,{steps:5});await p.mouse.up();await p.mouse.move(0,0);
+   await checkLabels();
+   await shot('edge-label-selected');
+   console.log('relationship label clearance ok');
+   const checkTooltip=async(id,dragTo)=>{
+    const host=p.locator('.cy-host'),tip=p.locator('.graph-tooltip');
+    await p.waitForFunction(id=>document.querySelector('.cy-host')?._cyreg?.cy?.getElementById(id).length,id);
+    const point=()=>host.evaluate((el,id)=>{
+     const r=el.getBoundingClientRect(),pt=el._cyreg.cy.getElementById(id).renderedPosition();
+     return [r.left+pt.x,r.top+pt.y];
+    },id);
+    if(dragTo){
+     const box=await host.boundingBox();
+     await p.mouse.move(...await point());await p.mouse.down();
+     await p.mouse.move(box.x+box.width*dragTo[0],box.y+box.height*dragTo[1],{steps:6});
+     await p.mouse.up();
+    }
+    await p.mouse.move(0,0);
+    await p.mouse.move(...await point());
+    await tip.locator('.tip-kind.repository').waitFor({timeout:3000});
+    const {gap,inBounds}=await host.evaluate((el,id)=>{
+     const r=el.getBoundingClientRect(),t=el.parentElement.querySelector('.graph-tooltip').getBoundingClientRect();
+     const n=el._cyreg.cy.getElementById(id).renderedBoundingBox({includeOverlays:false});
+     return {gap:Math.max(t.left-r.left-n.x2,r.left+n.x1-t.right,t.top-r.top-n.y2,r.top+n.y1-t.bottom),
+      inBounds:t.left>=r.left&&t.top>=r.top&&t.right<=r.right&&t.bottom<=r.bottom};
+    },id);
+    assert(gap>=6,'Tooltip clearance for '+id+' was '+gap+'px');
+    assert(inBounds,'Tooltip clipped at canvas boundary');
+    if(dragTo?.[0]===.07)await shot('graph-hover-corner');
+    await p.mouse.move(0,0);await tip.waitFor({state:'detached',timeout:3000});
+   };
+   await p.goto(url+'/?center=model-bge-m3');
+   await checkTooltip('repository-762142560');
+   await checkTooltip('repository-673596675');
+   await checkLabels();
+   await p.goto(url+'/?view=all&selected=none');
+   await p.locator('.cy-host canvas').first().waitFor();
+   await p.getByLabel('放大图谱').click();
+   await checkTooltip('repository-155220641',[.07,.1]);
+   await checkTooltip('repository-155220641',[.93,.9]);
+   await p.setViewportSize({width:390,height:844});
+   await p.goto(url+'/?center=model-bge-m3');
+   await checkTooltip('repository-762142560');
+   await p.setViewportSize({width:1440,height:920});
+   console.log('graph hover clearance ok');
    const themeToggle=p.locator('.theme-toggle');
    const layout=()=>p.locator('.app-header,.main-nav,.theme-toggle,.kpi-card,.scatter-panel,.rank-panel,.graph-card,.inspector-card').evaluateAll(nodes=>
     nodes.map(el=>{const {x,y,width,height}=el.getBoundingClientRect();return [el.className,x,y,width,height]}));
@@ -129,6 +219,116 @@ const server=spawn(path.join(root,'.venv','Scripts','python.exe'),['-m','uvicorn
    await undo.click();await waitForView('BAAI/bge-m3',10);
    await p.setViewportSize({width:1440,height:920});
    console.log('graph history ok');
+   // Click the real canvas. The list controls don't exercise tap vs. double-tap.
+   const graphState=()=>p.locator('.cy-host').evaluate(host=>{
+    const cy=host._cyreg.cy,rect=host.getBoundingClientRect();
+    const points=Object.fromEntries(cy.nodes().map(node=>{
+     const pt=node.renderedPosition();
+     return [node.id(),[rect.left+pt.x,rect.top+pt.y]];
+    }));
+    return {points,zoom:cy.zoom(),pan:cy.pan(),url:location.search,scroll:scrollY,inspector:!!document.querySelector('.inspector-card')};
+   });
+   const assertStable=(before,after)=>{
+    for(const [id,point] of Object.entries(before.points))assert.deepEqual(after.points[id],point,'Moved '+id);
+    for(const key of ['zoom','pan','scroll','inspector'])assert.deepEqual(after[key],before[key],key+' changed on double click');
+   };
+   const assertNode=async id=>{
+    await p.waitForURL(u=>u.searchParams.get('selected')===id&&!u.searchParams.has('relation'),{timeout:4000})
+     .catch(()=>assert.fail('Expected '+id+' but selection was '+p.url()));
+    const selected=await p.locator('.cy-host').evaluate(host=>{
+     const cy=host._cyreg.cy,active=cy.nodes('.active');
+     return {ids:active.map(n=>n.id()),selectedEdges:cy.edges('.selected-edge').length,
+      stray:cy.elements().not('.dim').difference(active.closedNeighborhood()).length};
+    });
+    assert.deepEqual(selected,{ids:[id],selectedEdges:0,stray:0});
+    const heading=await p.locator('.graph-view-title h2').getAttribute('title');
+    if(await p.locator('.inspector-card').count()){
+     assert.equal(await p.locator('.inspector-card .entity-title').innerText(),heading);
+     assert.equal(await p.locator('.inspector-card .node-actions a.primary').getAttribute('href'),'/entities/'+id);
+    }
+   };
+   const toggleBranch=async(id,drag=false)=>{
+    await p.waitForFunction(()=>document.querySelector('.cy-host')?._cyreg?.cy?.nodes().length);
+    if(drag){
+     const [x,y]=(await graphState()).points[id];
+     await p.mouse.move(x,y);await p.mouse.down();
+     await p.mouse.move(x-43,y-30,{steps:6});await p.mouse.up();
+     assert(Math.abs((await graphState()).points[id][0]-x)>30,'Test node should be dragged');
+    }
+    const before=await graphState(),at=before.points[id];
+    await p.mouse.dblclick(...at,{delay:75});
+    await p.getByText('全部收起 (1)',{exact:true}).waitFor();
+    await p.waitForTimeout(350);
+    const after=await graphState();
+    assert(Object.keys(after.points).length>Object.keys(before.points).length,'Double click should add nodes');
+    assertStable(before,after);await assertNode(id);
+    await p.mouse.dblclick(...at,{delay:60});
+    await p.locator('.expand-reset-pill').waitFor({state:'detached'});
+    await p.waitForTimeout(350);
+    const collapsed=await graphState();
+    assert.deepEqual(collapsed.points,before.points,'Double click again should collapse in place');
+    assertStable(before,collapsed);await assertNode(id);
+    return at;
+   };
+   const flag='repository-673596675';
+   await p.goto(url+'/?center=model-bge-m3&selected=none');
+   await waitForView('BAAI/bge-m3',10);
+   await p.getByLabel('放大图谱').click();
+   const target=await toggleBranch(flag,true);
+   await p.mouse.click(...target);
+   await p.locator('.inspector-card').waitFor();
+   assert.equal(new URL(p.url()).searchParams.get('selected'),flag);
+   await p.goto(url+'/?view=all&selected=none');
+   await toggleBranch('repository-155220641');
+   await p.setViewportSize({width:390,height:844});
+   await p.goto(url+'/?center=model-bge-m3');
+   await waitForView('BAAI/bge-m3',10);
+   await toggleBranch(flag);
+   console.log('graph double click and viewport stability ok');
+   const clickNode=async(id,double=false)=>{
+    const pt=(await graphState()).points[id];
+    assert(pt,'Expected '+id+' in graph');
+    if(double)await p.mouse.dblclick(...pt,{delay:60});
+    else await p.mouse.click(...pt);
+    await assertNode(id);
+   };
+   await clickNode('repository-191751505',true);
+   assert.equal(await p.locator('.expand-reset-pill').count(),0);
+   await p.setViewportSize({width:1428,height:765});
+   const relation='candidate-86abe470ed99';
+   await p.goto(url+'/?view=all&relation='+relation);
+   await p.locator('.evidence-content').waitFor();
+   const diffusers='repository-498011141',unsloth='repository-725205304';
+   await clickNode(diffusers,true);await p.getByText('全部收起 (1)',{exact:true}).waitFor();
+   await clickNode(unsloth,true);await p.getByText('全部收起 (2)',{exact:true}).waitFor();
+   await p.getByLabel('缩小图谱').click();
+   if(process.argv.includes('--all-nodes')){
+    const original=await graphState();
+    const ids=Object.keys(original.points);
+    for(const id of ids){
+     await p.mouse.click(...original.points[id]);
+     await assertNode(id);
+    }
+    assertStable(original,await graphState());
+    console.log('Verified '+ids.length+' individual selections at '+Math.round(original.zoom*100)+'%');
+   }
+   const beit='model-692ec9a54e93f64f';
+   await clickNode(beit);
+   await p.getByRole('button',{name:'查看与 microsoft/unilm 的关联证据'}).click();
+   await p.locator('.evidence-content').waitFor();
+   assert.equal(new URL(p.url()).searchParams.get('relation'),relation);
+   assert.deepEqual(await p.locator('.cy-host').evaluate(host=>{
+    const cy=host._cyreg.cy;
+    return [cy.nodes().not('.dim').map(n=>n.id()).sort(),cy.edges().not('.dim').length];
+   }),[[beit,'repository-198350484'],1]);
+   await checkLabels();
+   await shot('graph-selected-edge');
+   await p.locator('.inspector-heading button').first().click();await assertNode(beit);
+   await clickNode('repository-168799526',true);
+   await p.locator('.panel-section-title').filter({hasText:'99 / 107'}).waitFor();
+   await shot('graph-selected-hub');
+   await p.setViewportSize({width:1440,height:920});
+   console.log('graph selection and evidence focus ok');
   }
   if(!process.argv.includes('--graph-only')){
   if(!process.argv.includes('--impact-only')){
