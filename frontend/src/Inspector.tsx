@@ -1,4 +1,4 @@
-import {useEffect,useMemo,useRef,useState} from 'react';
+import {useEffect,useId,useMemo,useRef,useState} from 'react';
 import {Link} from 'react-router-dom';
 import {ArrowRight,ArrowUpRight,ChevronRight,ChartColumn,Code2,ExternalLink,FileText,Info,Network,X,Columns2,Search,PanelRight,ArrowLeft} from 'lucide-react';
 import {useApi} from './api';
@@ -36,13 +36,14 @@ export function NodeInspector({entity,graph,onClose,onNode,onEvidence,onFocus,on
  <a className="source-link" href={entity.url} target="_blank" rel="noreferrer">打开原始资源<ExternalLink size={13}/></a></div></>;
 }
 
-export function EvidencePanel({id,onClose,relations,onRoleChange}:{id:string;onClose:()=>void;relations?:Relation[];onRoleChange?:(id:string)=>void}){
+export function EvidencePanel({id,onClose,relations,onRoleChange,header}:{header?:React.ReactNode;id:string;onClose:()=>void;relations?:Relation[];onRoleChange?:(id:string)=>void}){
+ const prefix=useId();
  const [activeId,setActiveId]=useState(id);
  useEffect(()=>setActiveId(id),[id]);
  const effectiveId=onRoleChange?id:activeId;
  const evidence=useApi<EvidenceData>(`/api/relations/${encodeURIComponent(effectiveId)}/evidence`);
  const keyboardTarget=useRef<string|null>(null);
- useEffect(()=>{if(!evidence.loading&&evidence.data&&keyboardTarget.current){document.getElementById(`relation-tab-${keyboardTarget.current}`)?.focus();keyboardTarget.current=null;}},[evidence.loading,evidence.data]);
+ useEffect(()=>{if(!evidence.loading&&evidence.data&&keyboardTarget.current){document.getElementById(`${prefix}-relation-tab-${keyboardTarget.current}`)?.focus();keyboardTarget.current=null;}},[evidence.loading,evidence.data]);
  const sourceRelations=useApi<{items:Relation[]}>(!relations&&evidence.data?`/api/entities/${evidence.data.source.id}/relations?review_status=reviewed`:null);
  const pair=useMemo(()=>{
   if(!evidence.data)return [];
@@ -56,12 +57,12 @@ export function EvidencePanel({id,onClose,relations,onRoleChange}:{id:string;onC
   const score=(e:typeof a)=>/git clone|from .+ import|pip install/.test(e.excerpt)?10:0;
   return score(b)-score(a)||a.line_start-b.line_start;
  }),[evidence.data]);
- return <><div className="inspector-heading"><span>{onRoleChange&&<button className="icon-button" title="返回中心资源" onClick={onClose}><ArrowLeft size={16}/></button>}关联详情</span><button className="icon-button" aria-label="关闭证据" onClick={onClose}><X size={17}/></button></div>
+ return <>{header??<div className="inspector-heading"><span>{onRoleChange&&<button className="icon-button" title="返回中心资源" onClick={onClose}><ArrowLeft size={16}/></button>}关联详情</span><button className="icon-button" aria-label="关闭证据" onClick={onClose}><X size={17}/></button></div>}
  {evidence.loading?<Loading/>:evidence.error?<ErrorState message={evidence.error} retry={evidence.retry}/>:evidence.data&&<div className="evidence-content">
   <div className="relation-overview"><div className="relation-route"><span className={`mini-kind ${evidence.data.source.kind}`}><KindIcon kind={evidence.data.source.kind}/></span><Link to={`/entities/${evidence.data.source.id}`} title={evidence.data.source.external_id}>{evidence.data.source.name}</Link><ArrowRight size={16}/><span className={`mini-kind ${evidence.data.target.kind}`}><KindIcon kind={evidence.data.target.kind}/></span><Link to={`/entities/${evidence.data.target.id}`} title={evidence.data.target.external_id}>{evidence.data.target.name}</Link></div>
-  <div className="relation-tabs" role="tablist" aria-label="关联角色">{pair.map((r,index)=><button id={`relation-tab-${r.id}`} key={r.id} role="tab" aria-selected={effectiveId===r.id} aria-controls="relation-evidence-body" tabIndex={effectiveId===r.id?0:-1} className={effectiveId===r.id?'active':''} onClick={()=>changeRole(r.id)} onKeyDown={event=>{if(event.key==='ArrowRight'||event.key==='ArrowLeft'){event.preventDefault();const next=pair[(index+(event.key==='ArrowRight'?1:pair.length-1))%pair.length];keyboardTarget.current=next.id;changeRole(next.id);}}}>{roleName(r)}{pair.length>1&&r.is_primary===true&&<span className="role-rank primary">主</span>}{pair.length>1&&r.is_primary===false&&<span className="role-rank secondary">次</span>}</button>)}</div>
+  <div className="relation-tabs" role="tablist" aria-label="关联角色">{pair.map((r,index)=><button id={`${prefix}-relation-tab-${r.id}`} key={r.id} role="tab" aria-selected={effectiveId===r.id} aria-controls={`${prefix}-relation-evidence-body`} tabIndex={effectiveId===r.id?0:-1} className={effectiveId===r.id?'active':''} onClick={()=>changeRole(r.id)} onKeyDown={event=>{if(event.key==='ArrowRight'||event.key==='ArrowLeft'){event.preventDefault();const next=pair[(index+(event.key==='ArrowRight'?1:pair.length-1))%pair.length];keyboardTarget.current=next.id;changeRole(next.id);}}}>{roleName(r)}{pair.length>1&&r.is_primary===true&&<span className="role-rank primary">主</span>}{pair.length>1&&r.is_primary===false&&<span className="role-rank secondary">次</span>}</button>)}</div>
   <p className="relationship-explanation">{items[0]?.rationale}</p></div>
-  <div id="relation-evidence-body" role="tabpanel" aria-labelledby={`relation-tab-${effectiveId}`} className="evidence-body"><div className="evidence-body-heading"><span><FileText size={14}/>原文证据{items.length>1&&<span className="evidence-meta-pill">共 {items.length} 条</span>}{typeof evidence.data.relation.confidence==='number'&&<span className="evidence-meta-pill">规则评分 {Math.round(evidence.data.relation.confidence*100)}%</span>}</span><ReviewBadge status={evidence.data.relation.review_status} method={evidence.data.relation.method}/></div>
+  <div id={`${prefix}-relation-evidence-body`} role="tabpanel" aria-labelledby={`${prefix}-relation-tab-${effectiveId}`} className="evidence-body"><div className="evidence-body-heading"><span><FileText size={14}/>原文证据{items.length>1&&<span className="evidence-meta-pill">共 {items.length} 条</span>}{typeof evidence.data.relation.confidence==='number'&&<span className="evidence-meta-pill">规则评分 {Math.round(evidence.data.relation.confidence*100)}%</span>}</span><ReviewBadge status={evidence.data.relation.review_status} method={evidence.data.relation.method}/></div>
   {items[0]&&<EvidenceExcerpt item={items[0]}/>}
   {items.length>1&&<details className="more-evidence"><summary>另有 {items.length-1} 条原文依据</summary>{items.slice(1).map(item=><EvidenceExcerpt key={item.id} item={item}/>)}</details>}
   <div className="evidence-method"><Info size={14}/><span>{evidence.data.relation.method==='manual'?'经人工核验':evidence.data.relation.method==='llm'?'经 LLM 语义分类识别':'由 V2 章节与摘录规则分类'}（{evidence.data.relation.review_status==='reviewed'?'已通过':'待人工复核'}）。证据来自本地保存的公开文档快照。</span></div>

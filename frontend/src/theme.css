@@ -138,7 +138,7 @@ select,button{font-family:inherit}
 .lab-page .lab-stats strong{font-weight:650}
 .lab-page .im-controls{scroll-margin-top:8px}
 .directory-tabs>button.active,.lab-tabs button[aria-pressed=true],.relation-tabs>button.active{font-weight:670}
-.graph-tooltip,.search-results,.path-options,.quick-guide,.proof-dialog{box-shadow:var(--shadow-float)}
+.graph-tooltip,.search-results,.quick-guide,.proof-dialog{box-shadow:var(--shadow-float)}
 @media(max-width:799px){.compare-examples button{padding:16px}.compare-slot:has(.choose-empty){min-height:86px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:0s!important;animation-duration:.01ms!important}}
 

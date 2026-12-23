@@ -7,8 +7,8 @@ import {KindIcon,taskName} from './ui';
 
 export type ResourcePick={id:string;external_id:string;kind:Entity['kind'];task?:string;namespace?:string};
 
-export function ResourceSearch({id,label,placeholder,choose,suggestions=[]}:{
- id:string;label:string;placeholder:string;choose:(e:ResourcePick)=>void;suggestions?:ResourcePick[];
+export function ResourceSearch({id,label,placeholder,choose,suggestions=[],suggestionTitle="常用资源"}:{
+ id:string;label:string;placeholder:string;choose:(e:ResourcePick)=>void;suggestions?:ResourcePick[];suggestionTitle?:string;
 }){
  const [term,setTerm]=useState('');
  const [open,setOpen]=useState(false);
@@ -34,7 +34,7 @@ export function ResourceSearch({id,label,placeholder,choose,suggestions=[]}:{
     value={term} onChange={e=>{setTerm(e.target.value);setPos(0);setOpen(true)}} onFocus={()=>setOpen(true)}
     onClick={()=>setOpen(true)} onKeyDown={e=>{
       if(e.nativeEvent.isComposing)return;
-      if(e.key==='Escape'){e.stopPropagation();setOpen(false);e.currentTarget.blur();}
+      if(e.key==='Escape'&&(visible||id==='explorer-search')){e.stopPropagation();setOpen(false);e.currentTarget.blur();}
       if(e.key==='Enter'&&visible&&rows[pos]){e.preventDefault();pick(rows[pos]);}
       if(e.key==='ArrowDown'||e.key==='ArrowUp'){
         e.preventDefault();setOpen(true);
@@ -44,7 +44,7 @@ export function ResourceSearch({id,label,placeholder,choose,suggestions=[]}:{
    {term?<button className="icon-button" onClick={()=>{setTerm('');setPos(0);field.current?.focus()}} aria-label="清空搜索"><X size={15}/></button>:id==='explorer-search'&&<kbd>/</kbd>}
   </div>
   {visible&&<div className="search-results" role="listbox" id={id+'-options'} aria-label="资源建议">
-   {!value&&<div className="suggestion-title">常用资源</div>}
+   {!value&&<div className="suggestion-title">{suggestionTitle}</div>}
    {rows.length?rows.map((item,i)=><button role="option" aria-selected={pos===i} id={id+'-opt-'+i} key={item.id} tabIndex={-1}
      onMouseDown={e=>e.preventDefault()} onClick={()=>pick(item)}>
      <span className={'mini-kind '+item.kind}><KindIcon kind={item.kind}/></span>

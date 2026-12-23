@@ -34,15 +34,16 @@ export default function Explorer(){
  const filterButton=useRef<HTMLButtonElement>(null);
  const pathButton=useRef<HTMLButtonElement>(null);
  const filterPanel=useRef<HTMLElement>(null);
+ const pathPanel=useRef<HTMLElement>(null);
  const closeTool=()=>{
   setTool(null);
   (filtersOpen?filterButton:pathButton).current?.focus({preventScroll:true});
  };
  useEffect(()=>{
-  if(tool!=='filters')return;
+  if(!tool)return;
   const dismiss=(event:Event)=>{
    const target=event.target;
-   if(target instanceof Node&&![filterPanel,filterButton,pathButton].some(ref=>ref.current?.contains(target)))setTool(null);
+   if(target instanceof Node&&![filterPanel,pathPanel,filterButton,pathButton].some(ref=>ref.current?.contains(target)))setTool(null);
   };
   document.addEventListener('pointerdown',dismiss,true);
   document.addEventListener('focusin',dismiss,true);
@@ -271,9 +272,12 @@ export default function Explorer(){
       <button className="button primary" onClick={closeTool}>完成</button>}
     </div>
    </section>}
-   <button ref={pathButton} className="button primary" aria-expanded={showPath} onClick={()=>setTool(showPath?null:'path')}><Route size={17}/>查找路径</button>
+   <button ref={pathButton} className="button primary path-trigger" aria-expanded={showPath} aria-controls="graph-path"
+    onClick={()=>setTool(showPath?null:'path')}><Route size={17}/>查找路径<ChevronDown size={15}/></button>
+   <section ref={pathPanel} id="graph-path" hidden={!showPath} className="explorer-tool-panel path-box" aria-label="路径查询">
+    <PathTools key={selectedEntity?.id||centerEntity?.id} open={showPath} initial={selectedEntity||centerEntity} nodes={mergedGraph?.nodes} close={closeTool}/>
+   </section>
   </div>
-  {showPath&&<PathTools initial={selectedEntity||centerEntity} close={closeTool}/>}
 
   <div className={`explorer-workspace ${hasInspector&&!wide?'with-inspector':''}`}>
    <section ref={canvas} className="surface graph-card" aria-busy={busy}>

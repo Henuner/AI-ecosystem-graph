@@ -1,11 +1,13 @@
-import {useState} from 'react';
+import {useEffect,useState} from 'react';
 import {Link} from 'react-router-dom';
-import {Download, ArrowLeftRight, Route, X, Search} from 'lucide-react';
-import {query,useApi,useDebounced} from './api';
+import {ArrowLeft,ArrowUpDown,ArrowUpRight,ChevronRight,Download,RotateCcw,Route,X} from 'lucide-react';
+import {query,useApi} from './api';
 import {kindLabels,roleName} from './types';
 import type {Entity,GraphData} from './types';
 import {EvidencePanel} from './Inspector';
-import {Loading,ErrorState} from './ui';
+import {KindIcon} from './ui';
+import {ResourceSearch} from './ResourceSearch';
+import type {ResourcePick} from './ResourceSearch';
 
 export function download(name:string,href:string){
  const anchor=document.createElement('a');
@@ -18,47 +20,105 @@ export function saveData(name:string,data:unknown){
  download(name+'.json',url);
  window.setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
-function Picker({label,value,select}:{label:string;value:Entity|null;select:(entity:Entity|null)=>void}){
- const [term,setTerm]=useState('');
- const q=useDebounced(term.trim());
- const results=useApi<{items:Entity[]}>(q&&q===term.trim()&&!value?query('/api/entities',{q,page_size:6}):null);
- function choose(e:Entity){select(e);setTerm('');}
- return <div className="path-picker">
-   <span>{label}</span>
-   {value?<button className="path-value" onClick={()=>select(null)} title="清除并重新选择"><strong>{value.external_id}</strong><X size={14}/></button>:
-    <label><Search size={15}/><input placeholder="输入资源名并选择" aria-label={label} value={term} onChange={e=>setTerm(e.target.value)} onKeyDown={e=>{
-     if(!e.nativeEvent.isComposing&&e.key==='Enter'&&results.data?.items[0])choose(results.data.items[0]);
-     if(e.key==='Escape'&&term){e.stopPropagation();setTerm('');}
-    }}/></label>}
-   {!value&&term.trim()&&<div className="path-options">{results.loading||q!==term.trim()?'搜索中…':results.error?'搜索失败':results.data?.items.length?results.data.items.map(e=><button key={e.id} onClick={()=>choose(e)}><small>{kindLabels[e.kind]}</small>{e.external_id}</button>):'无匹配资源'}</div>}
+
+// Let the click land before blur can collapse the suggestions and move its target.
+function holdPicker(event:React.MouseEvent){
+ if(document.activeElement?.getAttribute('aria-expanded')==='true'&&document.activeElement.matches('.path-picker input')){
+  event.preventDefault();
+ }
+}
+
+function Picker({side,value,other,nodes,select}:{
+ side:'start'|'end';value:ResourcePick|null;other:ResourcePick|null;nodes:Entity[];select:(entity:ResourcePick|null)=>void;
+}){
+ const id='path-'+side;
+ const label=side==='start'?'起点':'终点';
+ return <div className={'path-picker '+side}>
+  <label htmlFor={value?undefined:id}>{label}</label>
+  {value?<button id={id} className="path-value" aria-label={`重新选择${label}，当前为 ${value.external_id}`}
+   onMouseDown={holdPicker} title={value.external_id+' · 点击重新选择'} onClick={()=>{
+    select(null);
+    requestAnimationFrame(()=>document.getElementById(id)?.focus({preventScroll:true}));
+   }}>
+   <KindIcon kind={value.kind} size={15}/><strong>{value.external_id}</strong><X size={15}/>
+  </button>:<ResourceSearch id={id} label={label} placeholder="输入资源名并选择" choose={select}
+   suggestions={nodes.filter(n=>n.id!==other?.id)} suggestionTitle="当前图谱中的资源"/>}
  </div>;
 }
 
-export default function PathTools({initial,close}:{initial?:Entity;close:()=>void}){
- const [start,setStart]=useState<Entity|null>(initial??null);
- const [end,setEnd]=useState<Entity|null>(null);
+type Props={open:boolean;initial?:Entity;nodes?:Entity[];close:()=>void};
+
+export default function PathTools({open,initial,nodes=[],close}:Props){
+ const [start,setStart]=useState<ResourcePick|null>(initial??null);
+ const [end,setEnd]=useState<ResourcePick|null>(null);
  const [refs,setRefs]=useState(false);
  const [active,setActive]=useState('');
- const path=useApi<GraphData&{found:boolean}>(start&&end?query('/api/path',{start:start.id,end:end.id,include_reference:String(refs)}):null);
+ const [revision,setRevision]=useState(0);
+ const same=start&&end&&start.id===end.id;
+ const path=useApi<GraphData&{found:boolean}>(open&&start&&end&&!same
+  ?query('/api/path',{start:start.id,end:end.id,include_reference:String(refs)}):null);
  const graph=path.data;
- return <section className="path-box surface">
-  <div className="path-heading"><Route size={17}/><h2>最短关联路径</h2><span>按双向关联查找，路径不代表直接依赖</span><button className="icon-button" onClick={close} aria-label="收起路径查询"><X size={18}/></button></div>
-  <div className="path-form">
-   <Picker label="起点" value={start} select={e=>{setStart(e);setActive('')}}/>
-   <button className="icon-button" title="交换起终点" aria-label="交换起终点" onClick={()=>{setStart(end);setEnd(start);setActive('')}}><ArrowLeftRight size={17}/></button>
-   <Picker label="终点" value={end} select={e=>{setEnd(e);setActive('')}}/>
-   <label><input type="checkbox" checked={refs} onChange={e=>{setRefs(e.target.checked);setActive('')}}/>包含一般参考</label>
+ // Keep the chosen endpoints when switching tools, but dismiss transient UI.
+ useEffect(()=>{if(!open)setActive('')},[open]);
+ if(!open)return null;
+ const reset=()=>{
+  setStart(initial??null);setEnd(null);setRefs(false);setRevision(v=>v+1);
+ };
+ const back=()=>{
+  setActive('');
+  requestAnimationFrame(()=>document.getElementById('path-edge-'+active)?.focus());
+ };
+ const closeButton=<button className="icon-button" aria-label="关闭路径面板" onClick={close}><X size={17}/></button>;
+ if(active)return <div className="path-proof" onKeyDown={e=>{
+  if(e.key==='Escape'&&!e.defaultPrevented){e.stopPropagation();back()}
+ }}>
+  <EvidencePanel id={active} onClose={back} header={<div className="filter-heading">
+   <button autoFocus className="path-back" onClick={back}><ArrowLeft size={16}/>返回路径</button>
+   {closeButton}
+  </div>}/>
+ </div>;
+ return <>
+  <div className="filter-heading">
+   <h2><Route size={17}/>最短关联路径</h2>
+   <button className="filter-reset" onClick={reset}><RotateCcw size={14}/>重置</button>
+   {closeButton}
   </div>
-  {path.loading?<Loading/>:path.error?<ErrorState message={path.error} retry={path.retry}/>:graph&&(!graph.found?<p className="path-empty" role="status">当前已通过的关系中未找到路径。可更换端点或勾选一般参考。</p>:<>
-    <div className="path-result" role="status">
-     <b>{graph.edges.length} 跳</b>
-     {graph.nodes.map((node,i)=><div key={node.id} className="path-step">
-      {i>0&&<button onClick={()=>setActive(graph.edges[i-1].id)} title="点击查看这一步的原文证据">{roleName(graph.edges[i-1])}</button>}
-      <Link className={node.kind} to={'/entities/'+node.id}>{node.external_id}</Link>
-     </div>)}
-     <button className="button" onClick={()=>saveData('atlas-path',graph)}><Download size={14}/>导出路径</button>
-    </div>
-    {active&&graph.edges.some(r=>r.id===active)&&<div className="path-proof"><EvidencePanel id={active} onClose={()=>setActive('')}/></div>}
-  </>)}
- </section>
+  <div className="filter-fields">
+   <div className="path-endpoints" key={revision}>
+    <Picker side="start" value={start} other={end} select={setStart} nodes={nodes}/>
+    <button className="icon-button path-swap" title="交换起终点" aria-label="交换起终点" disabled={!start&&!end}
+     onClick={()=>{setStart(end);setEnd(start)}}><ArrowUpDown size={16}/></button>
+    <Picker side="end" value={end} other={start} select={setEnd} nodes={nodes}/>
+   </div>
+   <div className="path-settings">
+    <label className="candidate-toggle" onMouseDown={holdPicker}>包含一般参考<input type="checkbox" checked={refs} onChange={e=>{
+     setRefs(e.target.checked);e.currentTarget.focus({preventScroll:true});
+    }}/></label>
+    <p>按已通过的关联双向查找，路径不代表直接依赖。</p>
+   </div>
+  </div>
+  {graph?.found&&<div className="path-result">
+   <div className="filter-title"><h3>关联路径</h3><span>{graph.edges.length} 跳</span>
+    <button onClick={()=>saveData('atlas-path',graph)}><Download size={14}/>导出路径</button>
+   </div>
+   <ol>
+    {graph.nodes.map((node,i)=><li key={node.id} className="path-step">
+     {i>0&&<button id={'path-edge-'+graph.edges[i-1].id} onClick={()=>setActive(graph.edges[i-1].id)}>
+      <span>{roleName(graph.edges[i-1])}</span>查看证据<ChevronRight size={14}/>
+     </button>}
+     <Link className={node.kind} to={'/entities/'+node.id}>
+      <KindIcon kind={node.kind} size={15}/><span>{node.external_id}</span><small>{kindLabels[node.kind]}</small><ArrowUpRight size={14}/>
+     </Link>
+    </li>)}
+   </ol>
+  </div>}
+  <div className="filter-footer">
+   <span role="status">{path.loading?'正在查找路径…':path.error?'查询失败，请重试':same?'起点和终点相同，请更换一个资源':
+    graph?.found?<><b>{graph.nodes.length}</b> 个资源 · <b>{graph.edges.length}</b> 段关联</>:
+    graph?refs?'未找到路径，请更换起点或终点':'未找到路径，可尝试包含一般参考':
+    !start&&!end?'选择起点和终点后自动查找':`选择${start?'终点':'起点'}后自动查找`}</span>
+   {path.error?<button className="button primary" onClick={path.retry}>重试</button>:
+    <button className="button primary" onMouseDown={holdPicker} onClick={close}>完成</button>}
+  </div>
+ </>;
 }
