@@ -23,7 +23,7 @@ type Result={meta:Meta;selected:Tool[];summary:Counts;rows:Source[]};
 type Scope=State|'lost'|'affected'|'extra';
 const names:Record<Scope,string>={affected:'直接涉及',lost:'至少失去一类',total:'全部失去',partial:'部分失去',retained:'仍有覆盖',extra:'联合新增'};
 const states:State[]=['total','partial','retained'];
-const colors={total:'#d55a48',partial:'#e19a23',retained:'#0d9988'};
+const colors={total:'var(--loss)',partial:'var(--amber)',retained:'var(--success)'};
 const pct=(n:number|null)=>n==null?'—':(n*100).toFixed(1)+'%';
 const tf='repository-155220641',vl='repository-599547518';
 const tabs=['资源与证据','前后对照','任务与发布者','单仓库排名','双仓库组合'];
@@ -79,8 +79,8 @@ function CoverageFlow({s,focus}:{s:Counts;focus:(k:Scope)=>void}){
  return <div className="im-flow">
   <div><h3>当前快照</h3><strong>{s.affected}</strong><small>项直接关联资源</small></div>
   <svg viewBox="0 0 300 140" preserveAspectRatio="none" aria-hidden="true">
-   <defs>{states.map(k=><linearGradient key={k} id={'band'+k}><stop stopColor="#527bec" stopOpacity=".34"/><stop offset="1" stopColor={colors[k]} stopOpacity=".53"/></linearGradient>)}</defs>
-   <rect x="0" y="20" width="7" height="100" rx="3" fill="#4268e8"/>
+   <defs>{states.map(k=><linearGradient key={k} id={'band'+k}><stop stopColor="var(--bar)" stopOpacity=".34"/><stop offset="1" stopColor={colors[k]} stopOpacity=".53"/></linearGradient>)}</defs>
+   <rect x="0" y="20" width="7" height="100" rx="3" fill="var(--bar)"/>
    {active.map((k,i)=>{
     const h=s[k]/s.affected*100, y=20+offset, end=offset+40*(i+0.5)/active.length;
     offset+=h;
@@ -172,7 +172,7 @@ function DependencyView({rows,current,select,proof}:{rows:Source[];current:strin
       <div className={lost?'im-missing':''}>{roleLabels[g.role]}<small>{lost?'无同角色记录':g.providers.filter(p=>!after||!p.removed).length+' 个仓库'}</small></div>
       <svg aria-hidden="true" viewBox={'0 0 100 '+n*48} preserveAspectRatio="none">
        {g.providers.map((p,i)=><path key={p.id} d={`M0 ${n*24} C50 ${n*24} 50 ${i*48+24} 100 ${i*48+24}`}
-        fill="none" vectorEffect="non-scaling-stroke" strokeWidth="1.8" stroke={after&&p.removed?'#c7ceda':after?'#16a085':'#6d92e6'} strokeDasharray={after&&p.removed?'4 4':undefined}/>)}
+        fill="none" vectorEffect="non-scaling-stroke" strokeWidth="1.8" stroke={after&&p.removed?'var(--neutral)':after?'var(--success)':'var(--accent)'} strokeDasharray={after&&p.removed?'4 4':undefined}/>)}
       </svg>
       <div>{g.providers.map(p=><button key={p.id} title={p.name+' · 查看依据'} onClick={()=>proof(p.relations[0])}
         className={after?(p.removed?'gone':'kept'):''}>
