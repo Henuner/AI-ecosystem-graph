@@ -91,7 +91,7 @@ function graphStyle(compact:boolean,small:boolean,shortView:boolean,global:boole
 
  return [
     {selector:'node',style:{shape:'ellipse',width:'data(size)',height:'data(size)','background-width':'52%','background-height':'52%','background-color':p.model,'border-color':p.surface,'border-width':2.2,'underlay-shape':'ellipse',label:'','font-size':compact?10.5:small?(shortView?16:14):12,'font-family':'Segoe UI, Noto Sans SC, Microsoft YaHei, sans-serif','font-weight':600,color:p.ink,'text-valign':'bottom','text-halign':'center','text-margin-y':9,'text-background-color':p.surface,'text-background-opacity':0.94,'text-background-padding':'4px','text-background-shape':'roundrectangle','text-border-color':p.line,'text-border-width':0,'text-border-opacity':0,'overlay-opacity':0,'transition-property':'border-width, underlay-padding, underlay-opacity, opacity','transition-duration':0} as unknown as cytoscape.Css.Node},
-    {selector:'node[showNodeLabel=1],node.detail-label',style:{label:'data(label)'}},
+    {selector:'node[showNodeLabel=1],node.detail-label',style:{label:'data(label)','text-events':'yes'}},
     {selector:'node[kind="model"]',style:{'background-color':p.model,'background-image':small?symbols.model:'none','underlay-color':p.model,'underlay-padding':5,'underlay-opacity':.12}},
     {selector:'node[kind="dataset"]',style:{'background-color':p.dataset,'background-image':small?symbols.dataset:'none','underlay-color':p.dataset,'underlay-padding':5,'underlay-opacity':.14}},
     {selector:'node[kind="repository"]',style:{'background-color':p.repository,'background-image':small?symbols.repository:'none','underlay-color':p.repository,'underlay-padding':5,'underlay-opacity':0.12,'font-size':compact?11.5:small?(shortView?16:14):13,'font-weight':600,color:p.ink,'text-border-color':p.line,'z-index':8}},
@@ -281,6 +281,7 @@ export const NetworkGraph=forwardRef<GraphHandle,Props>(function NetworkGraph({d
    userZoomingEnabled:!compact,
    wheelSensitivity:0.22,
    userPanningEnabled:true,
+   autounselectify:true,
    style:graphStyle(compact,small,shortView,!!overview,hubFont),
    layout:{name:'preset',fit:false,animate:false}
   });
@@ -318,10 +319,43 @@ export const NetworkGraph=forwardRef<GraphHandle,Props>(function NetworkGraph({d
   c.on('zoom',()=>{revealLabels();callbacks.current.onZoom?.(Math.round(100*c.zoom()))});
   fitAll();
 
-  c.on('tap',event=>{if(event.target===c)callbacks.current.onClear?.();});
-  c.on('tap','node',event=>{const node=lookup.get(event.target.id());if(node)callbacks.current.onNode(node);});
-  c.on('dbltap','node',event=>{const node=lookup.get(event.target.id());if(node&&node.id!==data.center_id)callbacks.current.onExpand?.(node);});
-  c.on('tap','edge',event=>{const link=links.find(l=>l.id===event.target.id());if(link)callbacks.current.onEdge(link.relations[0].id);});
+  let tapTimer=0;
+  let pendingNode='';
+  const cancelTap=()=>{window.clearTimeout(tapTimer);pendingNode=''};
+
+  // Cytoscape emits two taps before dbltap. Only combine taps on the same node.
+  c.on('tap',event=>{
+   // At low zoom a line's hit area may cover most of a small node.
+   // Resolve taps in screen pixels so the closest node gets its full target.
+   const point=event.renderedPosition;
+   let target=event.target;
+   if(point){
+    const slop=event.originalEvent?.type?.startsWith('touch')?7:3;
+    let best=Infinity;
+    c.nodes().forEach(n=>{
+     const at=n.renderedPosition();
+     const distance=Math.hypot(at.x-point.x,at.y-point.y);
+     if(distance<best&&distance<=n.renderedOuterWidth()/2+slop){best=distance;target=n}
+    });
+   }
+   setHoverTip(null);
+   if(target===c){cancelTap();callbacks.current.onClear?.();return}
+   const id=target.id();
+   const twice=pendingNode===id;
+   cancelTap();
+   if(target.isEdge()){
+    const link=links.find(l=>l.id===id);
+    if(link)callbacks.current.onEdge(link.relations[0].id);
+    return;
+   }
+   const node=lookup.get(id);
+   if(!node)return;
+   if(!callbacks.current.onExpand||node.id===data.center_id){callbacks.current.onNode(node);return}
+   if(twice){callbacks.current.onExpand(node);return}
+   pendingNode=id;
+   tapTimer=window.setTimeout(()=>{pendingNode='';callbacks.current.onNode(node)},280);
+  });
+  c.on('drag pan zoom',cancelTap);
 
   c.on('mouseover','node',event=>{
    container.style.cursor='pointer';
@@ -362,7 +396,7 @@ export const NetworkGraph=forwardRef<GraphHandle,Props>(function NetworkGraph({d
    });
   });
   observer.observe(container);
-  return()=>{observer.disconnect();cancelAnimationFrame(frame);fit.current=()=>undefined;repaint.current=null;c.destroy();cy.current=null;};
+  return()=>{cancelTap();observer.disconnect();cancelAnimationFrame(frame);fit.current=()=>undefined;repaint.current=null;c.destroy();cy.current=null;};
  },[data,overview,compact,expandedIds,links,layoutVersion]);
 
  useEffect(()=>{
